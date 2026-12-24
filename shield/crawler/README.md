@@ -2,7 +2,7 @@
 
 Finds dangerous sites without a ready-made list: discovers new look-alike sites, renders each in a locked-down headless
 Chromium, judges what it sees, and writes the sites two separate runs agree on. The design, the sources and the limits
-are in `docs/DETECTION.md`. Read its section 1 before relying on a result.
+are in `SaqrCorp/SShield-Extended's docs/DETECTION.md`. Read its section 1 before relying on a result.
 
 Node 24 and one package (`playwright-core`, pinned). It signs and uploads nothing.
 
@@ -23,13 +23,13 @@ npm test                                               # unit tests, and the bro
 `state.json`. Keep `state.json` between runs: a host is listed only after a second, separate run confirms it.
 
 The GitHub workflow `shield-crawl.yml` runs one batch by hand and keeps the state in an artifact. It has no schedule on
-purpose (`docs/DETECTION.md` section 10.2).
+purpose (`SaqrCorp/SShield-Extended's docs/DETECTION.md` section 10.2).
 
 The same code also runs on its own as a Cloudflare Worker, with no machine to keep: `crawler-worker/` (its README
 has the one-time setup). It shares these files, not copies: `runner.mjs` is the visit the Worker's browser runs, and
 `lifecycle.mjs` is the two-check list rule both use. Files that the Worker's browser script is joined from, and the
 lifecycle the Worker imports, use no Node-only API (`domain.mjs`, `guard.mjs`, `capture.mjs`, `interact.mjs`,
-`collector.mjs`, `signals.mjs`, `verdict.mjs`, `runner.mjs`, `config.mjs`, `lifecycle.mjs`); keep it so. `docs/DETECTION.md` section 10.4 says what the Worker
+`collector.mjs`, `signals.mjs`, `verdict.mjs`, `runner.mjs`, `config.mjs`, `lifecycle.mjs`); keep it so. `SaqrCorp/SShield-Extended's docs/DETECTION.md` section 10.4 says what the Worker
 does and cannot do.
 
 | Folder | What |

@@ -152,6 +152,9 @@ sadim-layout-retype-english =
 sadim-read-later-context =
     .label = Save page to read later
     .accesskey = L
+sadim-read-later-context-unknown =
+    .label = Read later: the saved list has not loaded
+    .accesskey = L
 sadim-read-later-folder = Read later
 
 ## Reader view: the article's publication date (SadimDates.sys.mjs)
@@ -410,6 +413,46 @@ sadim-saqrid-web-sign-out =
     .label = Also sign out on the Saqr ID site
     .description = { -brand-short-name } is signed out. This ends your Saqr ID session on the web too, so Saqr Tech's sites no longer sign you in on their own.
 
+## The shortcuts card, General's group after Built into Sadim (features/sadim-shortcuts.mjs): two rows,
+## each opening the page that holds the thing.
+sadim-shortcuts-group =
+    .label = Shortcuts
+    .description = The pages you use most, one click from here.
+sadim-shortcuts-sitedata =
+    .label = Cookies and cache
+    .description = See what each site keeps, and clear it.
+sadim-shortcuts-passwords =
+    .label = Passwords
+    .description = The sites you have saved a password for.
+
+## The sync card, General's last group (features/sadim-sync.mjs): what sync gives this account. The
+## entitlement row names no number until the grant is known; "not known" is its own state.
+sadim-sync-group =
+    .label = Sync
+    .description = Your bookmarks, history, tabs and passwords on every device you sign in on.
+sadim-sync-no-account =
+    .label = Not signed in
+    .description = Sign in with Saqr ID above to sync.
+sadim-sync-account =
+    .label = Signed in as { $name }
+    .description = { $email }
+sadim-sync-account-email =
+    .label = { $email }
+    .description = Signed in with Saqr ID
+sadim-sync-entitlement-no-account =
+    .label = What sync includes
+    .description = Sign in to see what your account includes.
+sadim-sync-entitlement-unknown =
+    .label = What sync includes is not known yet
+    .description = Sync cannot read what this account includes until it signs a device in. Nothing here is a limit you have been given.
+# Variables:
+#   $gigabytes (String): the account's storage in gigabytes, one decimal, in the interface's digits
+#   $records (String): the records the account may hold, in the interface's digits
+#   $devices (String): the devices a sync chain may hold, in the interface's digits
+sadim-sync-entitlement-granted =
+    .label = { $gigabytes } GB, { $records } items, { $devices } devices
+    .description = What Saqr ID says this account includes. The free tier is the floor; the paid tier raises it.
+
 ## Sadim's settings, with a door of their own (SadimSettingsDoor.sys.mjs): one button in the sidebar's
 ## bottom row, beside Firefox's own customiser gear, which opens Settings at Sadim's own section.
 sadim-settings-door =
@@ -421,3 +464,31 @@ sadim-qr-button =
     .tooltiptext = Show a QR code for this page
 sadim-qr-panel-title = QR code for this page
 sadim-qr-panel-hint = Point your phone's camera at the code to open this page there.
+
+## Settings, About: the same state the About window shows, when the build's channel has nothing to check against
+## (patches/0199-sadim-update-state.patch).
+settings-update-not-checked = Not checked: this build does not receive updates.
+
+## Wasl's docked panel (features/SadimWaslPanel.sys.mjs; owner, 2026-12-21). The add-on's own name, which it carries in
+## its own locales, is "Wasl"; the box names it here because the page inside it draws no title row.
+sadim-wasl-panel-title = Wasl
+sadim-wasl-panel-close =
+    .aria-label = Close Wasl
+sadim-wasl-splitter =
+    .aria-label = Resize Wasl
+
+sadim-shortcuts-group =
+    .label = Shortcuts
+    .description = The browser's own pages, one click from here.
+sadim-shortcuts-sitedata =
+    .label = Cache and site data
+    .description = What sites stored on this device, and what to clear.
+sadim-shortcuts-passwords =
+    .label = Passwords
+    .description = The logins saved on this device.
+
+sadim-updates-header =
+    .label = Updates
+sadim-updates-whatsnew =
+    .label = What's new after an update
+    .description = A page once after each update, saying what changed in the version you are on. It never opens again for the same version.

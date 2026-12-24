@@ -100,19 +100,13 @@ sadim-panel-splitter =
 sadim-sidebar-splitter =
     .aria-label = تغيير حجم الشريط الجانبي
 
-## مبدّل المساحات أسفل الشريط الجانبي
-
-sadim-spaces-toolbar =
-    .aria-label = المساحات
-sadim-space-main =
-    .title = الرئيسية
-    .aria-label = الرئيسية
-sadim-space-button =
-    .title = { $name }
-    .aria-label = { $name }
 sadim-spaces-new =
     .label = مساحة جديدة
     .accesskey = { "" }
+sadim-spaces-new-name = مساحة جديدة
+sadim-spaces-new-button =
+    .aria-label = مساحة جديدة
+sadim-spaces-failed = تعذّر على صادم تنفيذ ذلك. أعد المحاولة، أو اضبط المساحات من الحاويات في الإعدادات.
 sadim-tabs-move-to-space =
     .label = نقل إلى مساحة
     .accesskey = { "" }
@@ -203,6 +197,3 @@ sadim-split-close =
     .title = أغلق هذا الجانب
     .aria-label = أغلق هذا الجانب
 
-# Wasl's own button in the toolbar, beside the menu (patches/0197)
-sadim-wasl-button =
-    .tooltiptext = وصل

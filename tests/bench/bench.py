@@ -137,23 +137,57 @@ def pss_mb(pid):
     return total / 1024
 
 
-def start_time(binary, display, profile, cold=True):
-    """Milliseconds to the first mapped window; cold drops the page cache first, warm keeps it."""
+def window_seen(pid, display, only_visible=False):
+    """Whether xdotool finds a window of this process. `only_visible` asks for a window the X server
+    reports viewable; without it, any window the process owns counts."""
+    args = ["xdotool", "search", "--pid", str(pid)]
+    if only_visible:
+        args.insert(2, "--onlyvisible")
+    return subprocess.run(args, env=env(display), capture_output=True).returncode == 0
+
+
+def start_time(binary, display, profile, cold=True, name=None):
+    """Milliseconds to the first mapped window; cold drops the page cache first, warm keeps it.
+
+    The poll asks for any window of the process, not only a viewable one: the bench runs under Xvfb
+    with no window manager, where a window can exist and be drawn and still not be reported viewable,
+    and on 2026-12-20 that cost a whole run 120 s and then reported "no window" (the capture agent hit
+    the same family of problem and needed a window manager for its own windows). When the window is
+    found, one `--onlyvisible` check says whether the strict test agrees, and the run prints which of
+    the two saw it, so the weaker condition is visible rather than silent.
+
+    The child's stdout and stderr go to a file beside its profile, and the tail is printed when no
+    window appears in 120 s: whether the build never started, started and crashed, or started without
+    a window is the one thing worth knowing, and discarding it is what made the first failure
+    unreadable.
+    """
     k, path = kind(binary)
     args = [path, f"--user-data-dir={profile}", *CHROMIUM_ARGS, "about:blank"] if k == "chromium" else \
         [path, "--profile", profile, "--no-remote", "about:blank"]
     if cold:
         subprocess.run(["sudo", "sh", "-c", "sync; echo 3 > /proc/sys/vm/drop_caches"], check=True)
+    who = name or Path(path).name
+    log_path = Path(str(profile) + ".launch.log")
     t0 = time.monotonic()
-    proc = subprocess.Popen(args, env=env(display), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    # First mapped window of the process, polled every 10 ms.
-    while subprocess.run(["xdotool", "search", "--onlyvisible", "--pid", str(proc.pid)],
-                         env=env(display), capture_output=True).returncode != 0:
-        if time.monotonic() - t0 > 120:
-            proc.kill()
-            raise TimeoutError("no window")
-        time.sleep(0.01)
-    ms = (time.monotonic() - t0) * 1000
+    with log_path.open("wb") as log:
+        proc = subprocess.Popen(args, env=env(display), stdout=log, stderr=subprocess.STDOUT)
+        # First window of the process, polled every 10 ms.
+        while not window_seen(proc.pid, display):
+            if time.monotonic() - t0 > 120:
+                proc.kill()
+                proc.wait(timeout=60)
+                tail = log_path.read_text(errors="replace").strip().splitlines()[-40:]
+                print(f"{who}: no window after 120 s. What the process printed:", flush=True)
+                for line in tail:
+                    print(f"  {line}", flush=True)
+                if not tail:
+                    print("  (nothing: it wrote no stdout or stderr at all)", flush=True)
+                raise TimeoutError(f"no window ({who}, log: {log_path})")
+            time.sleep(0.01)
+        ms = (time.monotonic() - t0) * 1000
+        strict = window_seen(proc.pid, display, only_visible=True)
+    print(f"{who}: window after {ms:.0f} ms, by the plain --pid search; "
+          f"--onlyvisible {'agrees' if strict else 'does not see it'}", flush=True)
     proc.terminate()
     proc.wait(timeout=60)
     return ms
@@ -463,14 +497,15 @@ def main():
             profiles[n] = tempfile.mkdtemp(dir=work)
             if kind(p)[0] == "gecko":
                 user_js(profiles[n], n)
-            start_time(p, a.display, profiles[n])  # first run creates the profile; not counted
+            start_time(p, a.display, profiles[n], name=f"{n} (profile)")  # first run creates the profile; not counted
             res[n]["start_ms"], res[n]["warm_start_ms"] = [], []
         for _ in range(a.starts):
             for n, p in builds.items():
                 if "start" in only:
-                    res[n]["start_ms"].append(round(start_time(p, a.display, profiles[n])))
+                    res[n]["start_ms"].append(round(start_time(p, a.display, profiles[n], name=f"{n} cold")))
                 if "warm" in only:
-                    res[n]["warm_start_ms"].append(round(start_time(p, a.display, profiles[n], cold=False)))
+                    res[n]["warm_start_ms"].append(
+                        round(start_time(p, a.display, profiles[n], cold=False, name=f"{n} warm")))
         save()
     if "tabs" in only:
         for count in TAB_COUNTS:

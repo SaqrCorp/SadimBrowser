@@ -18,7 +18,7 @@
 // overwriting.
 
 import { identify } from "./identity.js";
-import { configuration, DEFAULT_LIST_LIMIT, MAX_LIST_LIMIT, LIMITS, USER_LIMITS } from "./limits.js";
+import { configuration, DEFAULT_LIST_LIMIT, MAX_LIST_LIMIT, LIMITS, USER_LIMITS, limitsFor } from "./limits.js";
 import { Store } from "./store.js";
 
 const JSON_TYPE = "application/json";
@@ -160,11 +160,15 @@ export function createHandler({ db, sharedSecret, secrets, isRevoked, limits = U
     if (!path.startsWith("/")) path = `/${path}`;
     const parts = path.split("/").filter(Boolean).map(decodeURIComponent);
 
+    // The account's own limits: the free floor, raised by what its Saqr ID assertion granted
+    // (limits.js, limitsFor). Read per request from the token, never stored on this closure.
+    const userLimits = limitsFor(who.claims, limits);
+
     try {
-      if (parts[0] === "info") return await info(parts[1], who.uid, url, serverNow);
+      if (parts[0] === "info") return await info(parts[1], who.uid, url, serverNow, userLimits);
       if (parts.length === 0) return fail(404, "no such path");
-      if (parts.length === 1) return await collection(request, parts[0], who.uid, url, raw, serverNow);
-      if (parts.length === 2) return await record(request, parts[0], parts[1], who.uid, url, raw, serverNow);
+      if (parts.length === 1) return await collection(request, parts[0], who.uid, url, raw, serverNow, userLimits);
+      if (parts.length === 2) return await record(request, parts[0], parts[1], who.uid, url, raw, serverNow, userLimits);
       return fail(404, "no such path");
     } catch (error) {
       return fail(500, `storage error: ${error?.message ?? error}`, { "X-Weave-Timestamp": String(serverNow) });
@@ -173,7 +177,7 @@ export function createHandler({ db, sharedSecret, secrets, isRevoked, limits = U
 
   // ---- /info ---------------------------------------------------------------
 
-  async function info(which, uid, url, serverNow) {
+  async function info(which, uid, url, serverNow, userLimits) {
     switch (which) {
       case "collections": {
         const rows = await store.collections(uid);
@@ -189,7 +193,8 @@ export function createHandler({ db, sharedSecret, secrets, isRevoked, limits = U
         return respond(configuration(), { serverNow });
       case "quota": {
         const { bytes } = await store.totals(uid);
-        return respond([bytes / 1024, limits.maxBytes / 1024], { serverNow });
+        // The client reads [used, limit]; the limit is this account's, so a granted account sees its own ceiling
+        return respond([bytes / 1024, userLimits.maxBytes / 1024], { serverNow });
       }
       default:
         return fail(404, "no such info resource", { "X-Weave-Timestamp": String(serverNow) });
@@ -198,7 +203,7 @@ export function createHandler({ db, sharedSecret, secrets, isRevoked, limits = U
 
   // ---- /{collection} -------------------------------------------------------
 
-  async function collection(request, name, uid, url, raw, serverNow) {
+  async function collection(request, name, uid, url, raw, serverNow, userLimits) {
     if (request.method === "GET" || request.method === "HEAD") {
       const limit = Math.min(Math.max(numberParam(url, "limit") ?? DEFAULT_LIST_LIMIT, 1), MAX_LIST_LIMIT);
       const offset = Math.max(numberParam(url, "offset") ?? 0, 0);
@@ -228,7 +233,7 @@ export function createHandler({ db, sharedSecret, secrets, isRevoked, limits = U
     }
 
     if (request.method === "POST") {
-      return await postBatch(name, uid, raw, request.headers, serverNow);
+      return await postBatch(name, uid, raw, request.headers, serverNow, userLimits);
     }
 
     if (request.method === "DELETE") {
@@ -247,7 +252,7 @@ export function createHandler({ db, sharedSecret, secrets, isRevoked, limits = U
     return fail(405, "method not allowed");
   }
 
-  async function postBatch(name, uid, raw, headers, serverNow) {
+  async function postBatch(name, uid, raw, headers, serverNow, userLimits) {
     let parsed;
     try {
       parsed = JSON.parse(new TextDecoder().decode(raw) || "[]");
@@ -284,8 +289,8 @@ export function createHandler({ db, sharedSecret, secrets, isRevoked, limits = U
 
     if (name === "clients") {
       const devices = await store.collectionCount(uid, name);
-      if (devices + newRecords.length > limits.maxDevices) {
-        return fail(400, `a sync chain holds at most ${limits.maxDevices} devices`, {
+      if (devices + newRecords.length > userLimits.maxDevices) {
+        return fail(400, `a sync chain holds at most ${userLimits.maxDevices} devices`, {
           "X-Weave-Timestamp": String(serverNow),
         });
       }
@@ -293,7 +298,7 @@ export function createHandler({ db, sharedSecret, secrets, isRevoked, limits = U
 
     const totals = await store.totals(uid);
     const addedBytes = newRecords.reduce((sum, record) => sum + new TextEncoder().encode(record.payload).length, 0);
-    if (totals.records + newRecords.length > limits.maxRecords || totals.bytes + addedBytes > limits.maxBytes) {
+    if (totals.records + newRecords.length > userLimits.maxRecords || totals.bytes + addedBytes > userLimits.maxBytes) {
       return fail(403, "quota exceeded", { "X-Weave-Timestamp": String(serverNow) });
     }
 
@@ -312,7 +317,7 @@ export function createHandler({ db, sharedSecret, secrets, isRevoked, limits = U
 
   // ---- /{collection}/{id} --------------------------------------------------
 
-  async function record(request, name, id, uid, url, raw, serverNow) {
+  async function record(request, name, id, uid, url, raw, serverNow, userLimits) {
     if (!validId(id)) return fail(400, "record id is not valid");
 
     if (request.method === "GET" || request.method === "HEAD") {
@@ -338,8 +343,8 @@ export function createHandler({ db, sharedSecret, secrets, isRevoked, limits = U
       const existing = await store.getRecord(uid, name, id);
       if (name === "clients" && !existing) {
         const devices = await store.collectionCount(uid, name);
-        if (devices + 1 > limits.maxDevices) {
-          return fail(400, `a sync chain holds at most ${limits.maxDevices} devices`, {
+        if (devices + 1 > userLimits.maxDevices) {
+          return fail(400, `a sync chain holds at most ${userLimits.maxDevices} devices`, {
             "X-Weave-Timestamp": String(serverNow),
           });
         }
@@ -348,8 +353,8 @@ export function createHandler({ db, sharedSecret, secrets, isRevoked, limits = U
       const addedBytes = new TextEncoder().encode(incoming.payload).length;
       const previousBytes = existing ? new TextEncoder().encode(existing.payload).length : 0;
       if (
-        (!existing && totals.records + 1 > limits.maxRecords) ||
-        totals.bytes - previousBytes + addedBytes > limits.maxBytes
+        (!existing && totals.records + 1 > userLimits.maxRecords) ||
+        totals.bytes - previousBytes + addedBytes > userLimits.maxBytes
       ) {
         return fail(403, "quota exceeded", { "X-Weave-Timestamp": String(serverNow) });
       }

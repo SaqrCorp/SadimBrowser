@@ -114,7 +114,7 @@ var gSadimSitePanel = {
 
   _httpsOnlyActive() {
     return (
-      Services.prefs.getBoolPref("dom.security.https_only_mode", false) ||
+      Services.prefs.getBoolPref("dom.security.https_only_mode", true) ||
       (PrivateBrowsingUtils.isWindowPrivate(window) &&
         Services.prefs.getBoolPref("dom.security.https_only_mode_pbm", false))
     );

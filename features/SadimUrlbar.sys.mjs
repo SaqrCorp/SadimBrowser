@@ -145,6 +145,7 @@ export const SadimUrlbar = {
     const shield = new ShieldButton(win);
     const footer = new EnterLine(win);
     const engine = new EngineMark(win);
+    const band = new LoadingBand(win);
     if (Services.locale.isAppLocaleRTL) {
       dropAccessKeys(win, win.gURLBar?.querySelector(".searchmode-switcher-panel-list"));
     }
@@ -154,11 +155,93 @@ export const SadimUrlbar = {
         shield.uninit();
         footer.uninit();
         engine.uninit();
+        band.uninit();
       },
       { once: true }
     );
   },
 };
+
+/**
+ * The destination, inside the field, while a page loads (row أ7; owner, 2026-12-21: "في مشكلة ال loading مش باين في
+ * الadress bar وخلي لونه رمادي احسن من لون المتصفح نفسه عشان شكله زبالة اوي"). The field's own tint says that a load is
+ * happening; it cannot say where to. This is the part that can: the host the load is going to and Saqr Icons' info
+ * glyph before it, at the same place the at-rest host label sits.
+ *
+ * There is no stripe and no travel: he read the travelling striped block as macOS (أ2, أ3, أ4), and a tint plus two
+ * facts is the whole treatment. Nothing here measures a share of a total either, which a load has none of (owner,
+ * 2026-12-20). The state is webProgress.isLoadingDocument - the same one that puts the stop on the reload button -
+ * so the tint, this and the stop cannot disagree about whether a load is running.
+ */
+class LoadingBand {
+  constructor(win) {
+    this.win = win;
+    const doc = win.document;
+    const urlbar = doc.getElementById("urlbar");
+    if (!urlbar || doc.getElementById("urlbar-loading-band")) {
+      return;
+    }
+    const html = (tag, className) => {
+      const el = doc.createElementNS("http://www.w3.org/1999/xhtml", tag);
+      if (className) {
+        el.className = className;
+      }
+      return el;
+    };
+    const band = html("div");
+    band.id = "urlbar-loading-band";
+    // The reload button's own label already says the page is loading; the band would say it twice to a screen
+    // reader, and its host is the address the reader is on, which the field itself reads out.
+    band.setAttribute("aria-hidden", "true");
+    const info = html("span", "info");
+    const destination = html("span", "destination");
+    // A host is Latin, left to right in both languages, as #sadim-urlbar-host is (SadimTabs.sys.mjs).
+    destination.dir = "ltr";
+    band.append(info, destination);
+    urlbar.append(band);
+    this.band = band;
+    this.destination = destination;
+    win.gBrowser.addProgressListener(this);
+    this.listening = true;
+  }
+
+  uninit() {
+    if (this.listening) {
+      this.win.gBrowser.removeProgressListener(this);
+      this.listening = false;
+    }
+  }
+
+  onLocationChange(webProgress) {
+    if (webProgress?.isTopLevel) {
+      this.name();
+    }
+  }
+
+  onStateChange(webProgress) {
+    if (!webProgress?.isTopLevel) {
+      return;
+    }
+    // isLoadingDocument is the same state #reload-button[displaystop] shows, read from the object that owns it, so
+    // the band and the stop cannot disagree about whether a load is running.
+    const loading = webProgress.isLoadingDocument;
+    if (loading) {
+      this.name();
+    }
+    this.band.toggleAttribute("loading", loading);
+    // The at-rest host label and this sit in the same place; urlbar.css shows one of them.
+    this.band.parentElement.toggleAttribute("sadim-loading", loading);
+  }
+
+  /** The host the load is going to, with its port: displayHost drops the port and a local page needs it. */
+  name() {
+    let host = "";
+    try {
+      host = this.win.gBrowser.currentURI.host;
+    } catch {}
+    this.destination.textContent = host;
+  }
+}
 
 /**
  * Arabic: no access keys in the address bar's engine menu. Firefox underlines

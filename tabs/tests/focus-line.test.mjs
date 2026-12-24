@@ -3,7 +3,7 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 // Focus mode's compact line (owner, 2026-12-17, second round; the internal focus-mode decision): 24 px, no field at rest,
-// the host and its shield centred, back and reload within reach, a 1 px load line, the field unfolding from the host.
+// the host and its shield centred, back and reload within reach, a load that tints the line, the field unfolding from the host.
 // Run: node --test tabs/tests/*.test.mjs
 
 import { test } from 'node:test';
@@ -44,12 +44,16 @@ test('back and reload stay reachable by keyboard at rest and come in near the li
   assert.match(focus, /nearLineStart\(\{ x: event\.clientX, y: event\.clientY \}, box\)/);
 });
 
-test('a load is a 1 px accent line along the bottom edge, in place of reload and stop', () => {
-  assert.match(section, /#sadim-focus-load \{[^}]*inset-block-end: 0;\s*block-size: 1px;\s*background-color: var\(--sadim-accent\);/);
+test('a load tints the line instead of drawing a bar along its bottom edge, in place of reload and stop', () => {
+  // The bar is gone rather than restyled (owner, 2026-12-21: it read as a Chrome loading bar from 2015): no 1 px
+  // load element, no drawn fraction, and no progress listener feeding either.
+  assert.doesNotMatch(css, /#sadim-focus-load\b/);
+  assert.doesNotMatch(focus, /sadim-focus-load"|drawLoad|--sadim-focus-load|onProgressChange/);
+  // The line's own surface takes the accent mixed into the room, and only while the line is folded
+  assert.match(section, /&\[sadim-focus-loading\]:not\(\[sadim-focus-grown\]\) #nav-bar \{\s*background-color: color-mix\(in srgb, var\(--sadim-accent\) 26%, transparent\);/);
+  assert.match(section, /#nav-bar \{\s*transition: background-color 200ms cubic-bezier\(0, 0, 0\.58, 1\);/);
   assert.match(section, /&\[sadim-focus-loading\] #stop-reload-button \{\s*display: none;/);
-  assert.match(focus, /root\.style\.setProperty\("--sadim-focus-load", String\(fraction\)\)/);
-  // A remote tab's progress comes with no webProgress, so the line must not ask for one
-  assert.match(focus, /onProgressChange\(webProgress, request, curSelf, maxSelf, curTotal, maxTotal\) \{\s*if \(root\.hasAttribute\("sadim-focus-loading"\)\) \{/);
+  assert.match(focus, /root\.setAttribute\("sadim-focus-loading", "true"\);/);
 });
 
 test('the field unfolds from the host in 150 ms, by clip only, and not at all under reduced motion', () => {
@@ -76,7 +80,7 @@ test('every motion in focus mode is gated on reduced motion', () => {
     } while (depth > 0);
     rest = rest.slice(0, at) + rest.slice(end);
   }
-  assert.ok(section.includes('transition: scale 200ms'));
+  assert.ok(section.includes('transition: background-color 200ms'));
   // No width or height moves: back and reload slide by opacity and translate
   assert.match(section, /transition: opacity 150ms cubic-bezier\(0\.3, 0, 1, 1\), translate 150ms/);
   assert.doesNotMatch(section, /transition: [^;]*(max-inline-size|inline-size|block-size|width|height)/);
@@ -131,4 +135,24 @@ test('the shield sits in the host group, beside the host whatever the title, and
   assert.match(focus, /site\.append\(shield, name\);/);
   assert.match(focus, /words\.append\(site, title\);/);
   assert.match(css, /&\[sadim-focus-title\] \{[^}]*\.sadim-focus-title \{\s*opacity: 1;\s*\}\s*\.sadim-focus-site \{\s*opacity: 0;/);
+});
+
+test('the page takes the window: the line floats over it, and the line at rest is the host alone', () => {
+  // Owner, 2026-12-21: a focus mode that reserves a strip is a slightly shorter normal window. The page's card reaches
+  // the window's edge, the room gives up its top inset, and the line is laid over the page rather than above it.
+  assert.match(
+    section,
+    /#navigator-toolbox \{\s*position: absolute;\s*inset-block-start: 0;\s*[\s\S]*?inset-inline: var\(--sadim-inset, 0px\);[\s\S]*?border-start-start-radius: var\(--sadim-panel-radius, 0px\);\s*border-start-end-radius: var\(--sadim-panel-radius, 0px\);\s*z-index: 5;/,
+    'the line is laid over the page instead of holding a strip of the window'
+  );
+  assert.match(
+    read('theme/browser/themes/shared/sadim/browser.css'),
+    /&\[sadim-focus\] #browser \{\s*padding-block-start: 0;\s*\}/,
+    "the room's top inset goes with the strip, in the file that sets the room's padding"
+  );
+  assert.match(
+    section,
+    /#sadim-focus-tabs,\s*#sadim-focus-leave,\s*#PanelUI-button \{\s*display: none;\s*\}/,
+    'at rest the line carries the host and nothing else; the buttons come in with the line'
+  );
 });

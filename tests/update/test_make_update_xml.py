@@ -124,8 +124,10 @@ class MakeUpdateXmlTest(unittest.TestCase):
     def test_committed_channels_json_is_valid(self):
         config = json.loads((REPO / "updates" / "channels.json").read_text())
         mux.validate_channels(config)
-        self.assertEqual(sorted(config["channels"]), ["beta", "release"])
+        self.assertEqual(sorted(config["channels"]), ["beta", "dev", "release"])
         self.assertFalse(any(c["halt"] for c in config["channels"].values()))
+        # dev is declared for its stop switch; its update files are release.yml's, written from the build itself.
+        self.assertEqual(config["channels"]["dev"], {"written_by": "release.yml", "halt": False, "targets": {}})
 
     def test_validate_rejects_rollout_unknown_targets_and_http(self):
         config = empty_channels()
@@ -253,6 +255,26 @@ class MakeUpdateXmlTest(unittest.TestCase):
         self.assertEqual((out / "release-Linux_x86_64-gcc3.xml").read_text(), mux.update_xml(None))
         self.assertEqual((out / "dev-Linux_x86_64-gcc3.xml").read_text(), mux.update_xml(None))
         self.assertIn("153.9.0", (out / "beta-Linux_x86_64-gcc3.xml").read_text())
+
+    def test_dev_is_declared_but_its_files_are_release_yml_s(self):
+        # dev is in channels.json for its stop switch; its update files come from release.yml, which writes them from
+        # the build itself. A file written here from the empty dev entry would clobber them on every merge that
+        # touches channels.json, so manifests writes none until someone halts dev.
+        channels = self.tmp / "channels.json"
+        empty_channels(channels)
+        out = self.tmp / "manifests"
+        r = self.run_script("manifests", "--channels", str(channels), "--out", str(out))
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual([p.name for p in out.iterdir() if p.name.startswith("dev-")], [])
+        r = self.run_script("manifests", "--channels", str(channels), "--out", str(out), "--halt", "dev")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual((out / "dev-Linux_x86_64-gcc3.xml").read_text(), mux.update_xml(None))
+
+    def test_validate_rejects_a_written_by_that_is_not_release_yml(self):
+        config = empty_channels()
+        config["channels"]["dev"]["written_by"] = "publish-updates.yml"
+        with self.assertRaisesRegex(ValueError, "written_by"):
+            mux.validate_channels(config)
 
     def test_validate_rejects_bad_halt(self):
         config = empty_channels()

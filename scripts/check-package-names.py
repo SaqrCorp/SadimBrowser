@@ -47,6 +47,10 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 KNOWN = REPO / "scripts/firefox-art.sha256"
+# A patch that applied with an offset leaves the file it replaced beside it, and the build copies it into the
+# package (2026-12-21: AboutPreferences.sys.mjs.orig and TopSitesFeed.sys.mjs.orig shipped in 153.9.0.1a0).
+# scripts/apply.sh passes --no-backup-if-mismatch now; this is the check that notices if one comes back.
+BACKUPS = re.compile(r"\.(orig|rej|bak|swp)$|~$")
 ALLOW = REPO / "scripts/package-names-allow.toml"
 
 NAMES = re.compile(r"mozilla|firefox|موزيلا|موزيلّا|فايرفوكس|فَيرفُكس|فيرفكس", re.I)
@@ -130,7 +134,7 @@ class Allow:
         self.used = set()
 
     def allows(self, kind, where):
-        for i, e in enumerate(self.rules[kind]):
+        for i, e in enumerate(self.rules.get(kind, ())):
             if fnmatch.fnmatchcase(where, e["where"]):
                 self.used.add((kind, i))
                 return True
@@ -319,6 +323,9 @@ def check(packages, allow, summary):
             for name, blob in walk(strip_root(top), data):
                 low = name.lower()
                 base = low.rsplit("/", 1)[-1]
+                if BACKUPS.search(base):
+                    fail("backup", name, "a patch's backup file is in the package")
+                    continue
                 if low.endswith((".exe", ".dll")) and "!/" not in name:
                     counts["programs"] += 1
                     try:

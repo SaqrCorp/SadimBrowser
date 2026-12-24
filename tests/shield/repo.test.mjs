@@ -310,10 +310,22 @@ test("the shield panel: one question, its counts in the reader's digits, no cont
   assert.match(panel, /PANEL_ID: "sadim-shield-popup",/);
   assert.match(panel, /popupSet\.append\(/);
   assert.match(panel, /<panel id="sadim-shield-popup"/);
+  // Opened through PanelMultiView, not with panel.openPopup: the panel's content is a <panelview>, and a panelview
+  // that is not [visible] is collapsed (panelUI-shared.css), so a direct openPopup reached state=open at 2x2 px and
+  // painted nothing while the content was correct (measured, build 153.9.0.1a0, 2026-12-22).
+  assert.match(panel, /PanelMultiView\.openPopup\(panel, anchor,/);
+  assert.doesNotMatch(panel, /^\s*panel\.openPopup\(/m);
+  // The site panel's own opening sets both attributes: the headline's, and the one that hides Firefox's tracker
+  // count while SShield is counting (measured, build 153.9.0.1a0, 2026-12-22).
+  assert.match(panel, /popup\?\.toggleAttribute\("sadim-shield-on", this\._blocking\(browser\)\)/);
   // Nothing of Firefox's is moved: it refreshes its own rows when its own panel opens, and cannot be asked to do it
   // in ours, so its tracking protection row and tracker count stay where Firefox put them.
   assert.doesNotMatch(panel, /anchor\.before\(/);
-  assert.doesNotMatch(panel, /trustpanel-blocker-section/);
+  // The owner's item of 2026-12-22 puts SShield's count where Firefox's tracker count was, so the panel does read
+  // Firefox's blocker section, to put one row in it. That superseded the 2026-12-21 rule this line used to state
+  // (nothing in panel.js may name the section); what still holds is that Firefox's own rows are not moved, which the
+  // assertions above and the section's own CSS rule below check.
+  assert.match(panel, /this\._el\("trustpanel-blocker-section"\)/);
   assert.doesNotMatch(panel, /section\.append\(anchor\);/);
   assert.match(panel, /let applies = this\._applies\(browser\);/);
   // Firefox's headline ("Sadim is protecting you") still goes from the site panel, which says nothing about protection
@@ -326,7 +338,11 @@ test("the shield panel: one question, its counts in the reader's digits, no cont
   // Tracking protection is a quiet row: not a heading
   assert.match(css, /> #trustpanel-etp-label \{\s*font-weight: normal;/);
   // One status line: the total, in the reader's digits, or nothing blocked
-  assert.match(panel, /this\._note\("sadim-shield-blocked", \{ count: digits\.format\(total \+ record\.other\) \}\)/);
+  // One figure, one source: the status line, the shield button and the site panel's row all read _blockedTotal(record),
+  // so the three surfaces cannot drift apart (measured, build 153.9.0.1a0, 2026-12-22: the site panel said 0 while
+  // the button said 2).
+  assert.match(panel, /this\._note\("sadim-shield-blocked", \{ count: digits\.format\(this\._blockedTotal\(record\)\) \}\)/);
+  assert.match(panel, /_blockedTotal\(record\) \{/);
   assert.match(panel, /this\._note\("sadim-shield-nothing"\)/);
   // Counts in Arabic-Indic digits in an Arabic interface (patches/0132), not Fluent's Western ones
   assert.match(panel, /new Intl\.NumberFormat\(Services\.locale\.regionalPrefsLocales\)/);
@@ -336,12 +352,42 @@ test("the shield panel: one question, its counts in the reader's digits, no cont
   for (const lang of ["en-US", "ar"]) {
     assert.doesNotMatch(read(`privacy/locales/${lang}/privacy.ftl`), /\{ \$count \} /);
   }
-  // While SShield blocks, Firefox's own "trackers blocked" count is hidden
+  // While SShield counts, Firefox's own "trackers blocked" count goes and SShield's row takes its place in the same
+  // row, from the record the shield button reads (measured, build 153.9.0.1a0, 2026-12-22: 0 there, 2 on the button).
   assert.match(panel, /toggleAttribute\("sadim-shield-on", this\._blocking\(browser\)\)/);
-  assert.match(css, /#trustpanel-popup\[sadim-shield-on\] #trustpanel-blocker-section \{\s*display: none;/);
+  assert.match(
+    css,
+    /#trustpanel-popup\[sadim-shield-on\] #trustpanel-blocker-section > :not\(#sadim-shield-blocker-count\) \{\s*display: none;/
+  );
+  assert.match(panel, /_fillSiteCount\(browser\)/);
+  assert.match(panel, /document\.l10n\.setAttributes\(row, "sadim-shield-blocked", \{ count: digits\.format\(total\) \}\)/);
+  assert.match(panel, /document\.l10n\.setAttributes\(row, "sadim-shield-nothing"\)/);
+  assert.match(css, /#sadim-shield-blocker-count\[hidden\] \{\s*display: none;/);
   for (const lang of ["en-US", "ar"]) {
     assert.match(read(`components/sadimshield/locales/${lang}/shield.ftl`), /^sadim-shield-blocked = .*\{ \$count \}$/m);
   }
+});
+
+test("the shield panel's quiet lines are readable on the room's island", () => {
+  // The panel is the room's island (tokens.css paints every arrow panel with the island and --sadim-on-room), and the
+  // island has its own muted tone. --text-color-deemphasized is the page's tone, 1.75:1 there in the light half: that
+  // is what the toggle's description, the hosts and the wordmark painted, beside 10.43:1 for the panel's body text
+  // (measured, build 153.9.0.1a0, 2026-12-22).
+  const css = read("components/sadimshield/content/panel.css");
+  const tokens = read("theme/toolkit/themes/shared/sadim/tokens.css");
+  assert.match(css, /:root:not\(\[lwtheme\]\) #sadim-shield-popup \{\s*--text-color-deemphasized: var\(--sadim-on-room-muted\);/);
+  // The count line is the panel's answer: the room's own text tone, as the site panel's count row paints it.
+  assert.match(css, /:root:not\(\[lwtheme\]\) #sadim-shield-note \{\s*color: var\(--sadim-on-room\);/);
+  const pair = name => [...tokens.match(new RegExp(`--${name}: light-dark\\([^)]*\\)`))[0].matchAll(/#[0-9a-f]{6}/g)].map(m => m[0]);
+  const lum = hex => [1, 3, 5].map(at => parseInt(hex.slice(at, at + 2), 16) / 255)
+    .map(c => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+    .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
+  const ratio = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
+  // Both halves are drawn for the room and the window may resolve either: 5.65:1 and 5.36:1 for the muted tone,
+  // 10.43:1 and 11.16:1 for the panel's own.
+  const ground = pair("sadim-room-island-ground");
+  pair("sadim-on-room-muted").forEach((ink, i) => assert.ok(ratio(ink, ground[i]) >= 4.5, `${ink} on ${ground[i]}: ${ratio(ink, ground[i]).toFixed(2)}:1`));
+  pair("sadim-on-room").forEach((ink, i) => assert.ok(ratio(ink, ground[i]) >= 7, `${ink} on ${ground[i]}: ${ratio(ink, ground[i]).toFixed(2)}:1`));
 });
 
 test("cleaned addresses are counted apart from what was blocked", () => {
@@ -432,4 +478,22 @@ test("the stand-in redirect sets its flag before the redirect", () => {
   assert.ok(redirect > 0, "the stand-in is redirected");
   // RedirectTo reads the flag: set after the call, every stand-in was refused
   assert.ok(flag < redirect, "the flag is set before RedirectTo");
+});
+
+// The engine is built with every rule's text, and that is not a debug setting
+// to switch off to save memory. The core names the list a matched rule came
+// from by hashing the rule's text (rust/core/src/lib.rs, `Layer::source`), and
+// a page load is stopped only when that list is a harmful one (the `Document`
+// branch in `lib.rs`). With the texts gone the list is unknown, so harmful
+// pages load instead of being stopped, and nothing goes red to say so.
+//
+// A guard on the source rather than a test of a value, because the flag is
+// read in the browser's process: what is asserted is the property the row
+// above rests on, that the engine is asked for the texts, and the comment that
+// says why, so removing it has to be a decision and not a tidy-up.
+test("the engine is built with rule texts, because a page stop is decided from them", () => {
+  const source = read("components/sadimshield/SadimShield.sys.mjs");
+  assert.match(source, /^\s+debug: true,$/m, "settings() asks the core for the rule texts");
+  assert.doesNotMatch(source, /^\s+debug: false,$/m, "and nothing turns them off");
+  assert.match(source, /not a debug aid to switch off/, "with the reason beside it");
 });

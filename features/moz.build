@@ -10,6 +10,7 @@ JAR_MANIFESTS += ["jar.mn"]
 MOZ_SRC_FILES += [
     "SadimActionsList.sys.mjs",
     "SadimDates.sys.mjs",
+    "SadimDefaultSites.mjs",
     "SadimFeatures.sys.mjs",
     "SadimHelp.sys.mjs",
     "SadimLayout.sys.mjs",
@@ -27,7 +28,7 @@ MOZ_SRC_FILES += [
     "SadimSettingsDoor.sys.mjs",
     "SadimSuggestions.sys.mjs",
     "SadimUrlbar.sys.mjs",
-    "SadimWaslButton.sys.mjs",
+    "SadimWaslPanel.sys.mjs",
 ]
 
 with Files("**"):

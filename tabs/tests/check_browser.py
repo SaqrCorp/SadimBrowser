@@ -113,22 +113,16 @@ def run(d, spaces_module=SPACES_MODULE):
                      .filter(id=>!/^customizableui-special-|^vertical-spacer$/.test(id));""",
     )
     check(
-        "Back, Forward and Reload alone before the address field, the sidebar button at the row's end",
-        start == ["back-button", "forward-button", "stop-reload-button"]
-        and chrome(
-            d,
-            """let ids=CustomizableUI.getWidgetIdsInArea('nav-bar')
-                 .filter(id=>!/^customizableui-special-|^vertical-spacer$/.test(id));
-               return ids[ids.length-1];""",
-        )
-        == "sidebar-button",
+        "the sidebar button first, then Back, Forward and Reload alone before the address field",
+        start == ["sidebar-button", "back-button", "forward-button", "stop-reload-button"],
         str(start),
     )
     side_ok = s[0] > t[0] if rects["rtl"] else s[1] <= t[0] + 8
     check("sidebar on the inline-start side", side_ok, str(rects))
     check(
-        "spaces switcher hidden with one space",
-        chrome(d, "let b=document.getElementById('sadim-spaces'); return !!b && b.getBoundingClientRect().height == 0"),
+        "one spaces switcher: the space's chip, and no row of buttons",
+        chrome(d, """let c=document.getElementById('sadim-space-chip-row');
+                     return !!c && !document.getElementById('sadim-spaces')"""),
     )
     check(
         "one new tab button: the toolbar's + hidden while the sidebar's New Tab row shows",
@@ -170,15 +164,15 @@ def run(d, spaces_module=SPACES_MODULE):
            return {active: SadimSpaces.activeSpace(window), mainHidden: gBrowser.tabs[mi].hidden,
                    pinShown: !gBrowser.tabs[pi].hidden, sel: gBrowser.selectedTab.userContextId,
                    visible: gBrowser.visibleTabs.length,
-                   shown: document.getElementById('sadim-spaces').getBoundingClientRect().height > 0,
-                   buttons: document.querySelectorAll('#sadim-spaces button[data-user-context-id]').length};""",
+                   chips: document.querySelectorAll('.sadim-space-chip').length,
+                   dots: document.querySelectorAll('.sadim-space-chip-dots > i').length};""",
         space, ids["main"], ids["pin"],
     )
     check("switching selects the space", state["active"] == space, str(state))
     check("other spaces' tabs hidden", state["mainHidden"], str(state))
     check("main pinned tabs stay", state["pinShown"], str(state))
     check("an empty space opens a tab in its container", state["sel"] == space, str(state))
-    check("one button per space, shown from the second space", state["shown"] and state["buttons"] == 2, str(state))
+    check("a dot per space on each of the window's two chips", state["chips"] == 2 and state["dots"] == 2 * state["chips"], str(state))
     opened = chrome(d, "BrowserCommands.openTab(); return true")
     check(
         "a new tab opens in the space",

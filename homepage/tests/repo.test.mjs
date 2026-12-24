@@ -7,15 +7,36 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
-import { CARD, SHEET, SETTINGS, contrast, over } from "../lib/SadimHomeRules.mjs";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { CARD, SHEET, SADIM_BACKGROUNDS, SETTINGS, contrast } from "../lib/SadimHomeRules.mjs";
 
 const read = path => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 const ids = ftl => new Set([...ftl.matchAll(/^([a-zA-Z][a-zA-Z0-9_-]*) *=/gm)].map(m => m[1]));
 const en = ids(read("homepage/locales/en-US/newtab.ftl"));
 const ar = ids(read("homepage/locales/ar/newtab.ftl"));
 const page = read("homepage/lib/SadimHome.mjs");
+const feed = read("homepage/lib/SadimHomeFeed.sys.mjs");
 // The style sheet without its comments, which name what it leaves out.
 const css = read("homepage/lib/home.css").replace(/\/\*[\s\S]*?\*\//g, "");
+
+test("the new tab's frame is in the document before the first await", () => {
+  // A new tab whose strings are slow, or never arrive, must still paint something and still answer a tab switch.
+  // The page builds its frame in start(), so the frame's append and the switch listener both have to come before
+  // start()'s first await: the failure this guards is a page that is a bare background with nothing listening
+  // (reported on 2026-12-20, and not reproducible on the same build in five configurations - the ordering is
+  // fragile whether or not that report was the display server).
+  const at = page.indexOf("async function start()");
+  assert.ok(at > -1, "start() is not in the page");
+  const body = page.slice(at, page.indexOf("\n}\n", at));
+  const append = body.indexOf("document.body.append(root)");
+  const listen = body.indexOf('addEventListener("visibilitychange"');
+  const firstAwait = body.indexOf("await ");
+  assert.ok(firstAwait > -1, "start() has no await");
+  assert.ok(append > -1, "start() does not put the frame in the document");
+  assert.ok(append < firstAwait, "the frame must be in the document before start()'s first await");
+  assert.ok(listen > -1 && listen < firstAwait, "the tab switch must be listened for before start()'s first await");
+});
 
 test("English and Arabic have the same strings", () => {
   assert.deepEqual([...en].sort(), [...ar].sort());
@@ -36,6 +57,31 @@ test("every string the page and Settings use exists", () => {
   }
 });
 
+test("every string the page draws is one it asked the localization system for", () => {
+  // t(id) is `strings[id] ?? id`, and `strings` is filled once from STRING_IDS. An id the page draws but never asks
+  // for paints as its own name. The list and the calls that draw from it are written apart, so they are checked apart
+  // here: on the 2026-12-21 build the customise panel showed "sadim-home-language", "sadim-home-language-note" and the
+  // select's "sadim-home-language-ar"/"-en" as those literals in both locales, because the language block drew four
+  // ids the list never named (and the picture block five more, which only draw once the ground is Sadim's own).
+  const at = page.indexOf("const STRING_IDS = [");
+  assert.ok(at > -1, "the page has no STRING_IDS");
+  const list = page.slice(at, page.indexOf("\n];", at));
+  const asked = new Set([...list.matchAll(/"([a-z0-9-]+)"/g)].map(m => m[1]));
+  const prefixes = [...list.matchAll(/`(sadim-home-[a-z-]+)-\$\{/g)].map(m => m[1]);
+  const covered = id => asked.has(id) || prefixes.some(p => id.startsWith(`${p}-`));
+  const drawn = [...page.matchAll(/t\("(sadim-home-[a-z0-9-]+)"/g)].map(m => m[1]).filter(id => id !== "sadim-home-ready");
+  assert.ok(drawn.length > 40, "the page's t() calls were not found");
+  for (const id of drawn) {
+    assert.ok(covered(id), `${id} is drawn but never asked for, so it paints as its own name`);
+  }
+  for (const [, prefix] of page.matchAll(/t\(`(sadim-home-[a-z-]+)-\$\{/g)) {
+    assert.ok(
+      prefixes.includes(prefix) || [...asked].some(id => id.startsWith(`${prefix}-`)),
+      `${prefix}-* is drawn but never asked for`
+    );
+  }
+});
+
 test("settings/prefs.js sets every home pref to the rules' default", () => {
   const prefs = read("settings/prefs.js");
   for (const [name, rule] of Object.entries(SETTINGS)) {
@@ -46,7 +92,8 @@ test("settings/prefs.js sets every home pref to the rules' default", () => {
   }
   // Sadim's own new tab: the plain mark heads the sheet (Rooms, 2026-12-19); the shortcuts are one switch away.
   assert.match(prefs, /^pref\("browser\.newtabpage\.activity-stream\.hideLogo", false\);$/m);
-  assert.match(prefs, /^pref\("browser\.newtabpage\.activity-stream\.feeds\.topsites", false\);$/m);
+  // On by default (owner, 2026-12-21): the block is shown, the sites in it are the reader's own
+  assert.match(prefs, /^pref\("browser\.newtabpage\.activity-stream\.feeds\.topsites", true\);$/m);
 });
 
 test("every icon the page names is a generated Saqr Icon", () => {
@@ -97,39 +144,70 @@ test("the hello says whether the tab is visible, so a preloaded hidden tab never
   assert.match(read("components/tor/profile/tor-window-prefs.js"), /^user_pref\("sadim\.home\.weather", false\);$/m);
 });
 
-test("every block is a column of the one sheet at the page's bottom, which never covers the shortcuts", () => {
+test("every block is a row of the one sheet under the shortcuts, in the page's flow", () => {
   assert.doesNotMatch(css, /\.sadim-background::(before|after)/);
   assert.doesNotMatch(css + page, /sadim-shade|sadim-widgets|sadim-greeting|greetingOf/);
   // Nothing of Sadim's goes into Firefox's search wrapper; the sheet follows the shortcuts in the content column
   assert.doesNotMatch(page, /inner\.before\(/);
-  assert.match(page, /after\.after\(sheet\)/);
+  // The shortcuts, then the search pill, then the sheet (dev2.5 row ج3: the arrangement he pointed at)
+  assert.match(page, /after\.after\(search\)/);
+  assert.match(page, /search\.after\(sheet\)/);
   // In B's order: Today, Where you left off, SShield, prayer times, Headlines
   // The bar's three drawn slots, in the spec's order (shape 1, section 2)
   assert.match(page, /const slots = \[todaySlot\(\), weatherSlot\(\), contentSlot\(\)\]\.filter\(Boolean\);/);
-  // In a window with room the sheet sits at the bottom, and the page keeps its height free so nothing hides under it
-  assert.match(css, /@media \(min-height: 480px\) \{\s*:root\[sadim-home-ready\]:not\(\[sadim-sheet-flow\]\) \.sadim-sheet \{\s*position: fixed;/);
-  // A window too short for the sheet to clear the shortcuts, or a sheet whose columns wrapped higher than the page,
-  // keeps the sheet in the page (a real 1366 by 768 build)
-  assert.match(page, /const tooTall = \(\) => sheet\.getBoundingClientRect\(\)\.top < 24;/);
-  assert.match(page, /if \(fixed && \(overlap\(\) > 0 \|\| tooTall\(\)\)\) \{\s*if \(!tooTall\(\)\) \{\s*html\.style\.setProperty\("--sadim-middle-lift", `\$\{Math\.ceil\(overlap\(\)\)\}px`\);\s*\}\s*if \(tooTall\(\) \|\| overlap\(\) > 0\) \{[\s\S]*?html\.setAttribute\("sadim-sheet-flow", ""\);/);
+  // The sheet is in the page under the shortcuts and the page scrolls to it (owner, 2026-12-20: "تبقي تحت وانزل
+  // اسكرول لها متخلهاش fixed"). Nothing floats over the page any more, so nothing has to be measured to keep the
+  // sheet off the shortcuts: the machinery that did it is gone rather than left running.
+  assert.doesNotMatch(css, /inset-block-end: var\(--sadim-space-6\)/);
+  assert.doesNotMatch(page, /measureSheet|middleBottom|--sadim-sheet-block|--sadim-middle-lift|sadim-sheet-flow/);
   // In the page the sheet takes the window's width up to B's 1060 px, not Firefox's narrow shortcuts column
-  assert.match(css, /--sadim-sheet-width: min\(var\(--sadim-sheet-inline\), calc\(100vw - 2 \* var\(--sadim-space-6\)\)\);/);
+  // The sheet is sized to the column, never to the window: with the sidebar expanded 100vw is hundreds of pixels wider
+  // than the page, and a sheet sized off it runs past the column's inline end (owner's report, 2026-12-21).
+  assert.match(css, /--sadim-sheet-width: min\(var\(--sadim-sheet-inline\), calc\(100vw - 2 \* var\(--sadim-space-6\)\), calc\(100% - 2 \* var\(--sadim-space-6\)\)\);/);
+  // Widths are the column's, never the window's. Heights may stay on the viewport: the column has no definite height,
+  // so a percentage height there resolves to the content and the sheet stops being anchored to the bottom.
+  // Both terms, every time: the window's and the column's, the smaller winning. The window's guards the column that is
+  // wider than the viewport (dev2.5 row ج3); the column's guards the sidebar that takes space (2026-12-21).
+  assert.match(css, /inline-size: min\(480px, calc\(100vw - 2 \* var\(--sadim-space-4\)\), calc\(100% - 2 \* var\(--sadim-space-6\)\)\);/);
+  assert.match(css, /inline-size: min\(384px, calc\(100vw - 2 \* var\(--sadim-space-6\)\), calc\(100% - 2 \* var\(--sadim-space-6\)\)\);/);
+
   assert.match(css, /--sadim-sheet-inline: 1060px;/);
   // Firefox's row for the hidden mark goes, so two rows of shortcuts clear the sheet at 1366 by 768
   assert.match(css, /body\.activity-stream #root \.nova-enabled\.logo-in-content \.content \{\s*grid-row: 2 \/ span 2;/);
-  assert.match(css, /padding-block-start: max\(var\(--sadim-space-12\), calc\(22vh - var\(--sadim-middle-lift, 0px\)\)\);/);
-  assert.match(css, /padding-block-end: calc\(var\(--sadim-sheet-block\) \+ var\(--sadim-space-16\)\);/);
-  assert.match(page, /setProperty\("--sadim-sheet-block"/);
-  // The middle's lowest edge counts the shortcuts, which Firefox wraps in a box of display: contents: SadimBrowser
-  // #128's answer to the owner's "the shortcuts are being overlapped with the cards" (2026-12-18)
-  assert.match(page, /if \(style\.display === "contents"\) \{\s*walk\(child\);/);
-  assert.match(page, /return bottom \+ 24 - sheet\.getBoundingClientRect\(\)\.top;/);
-  // The shortcuts' names sit on the card tint, also when Firefox's section draws no box of its own
-  assert.match(css, /section\.top-sites > \.top-sites-list-wrapper \{\s*box-sizing: border-box;[^}]*background: var\(--sadim-card-tint\);/);
+  // The band above the shortcuts is closed (Brave comparison, 2026-12-21): 22vh of empty picture put the eye on the
+  // picture before the tiles
+  assert.match(css, /padding-block-start: max\(var\(--sadim-space-12\), 7vh\);/);
+  // The closing space is the smaller of the design's 64 px and 3vh: a fixed 64 px put the document 19 px past an 830
+  // viewport and the page scrolled (owner's rule, 2026-12-21: the page fits, it does not scroll).
+  assert.match(css, /padding-block-end: min\(var\(--sadim-space-16\), 3vh\);/);
+  // The shortcuts sit on his drawing with no slab behind them (dev2.5 row ج3)
+  assert.match(css, /section\.top-sites > \.top-sites-list-wrapper \{\s*box-sizing: border-box;[^}]*background: none;/);
   // A narrow page never scrolls sideways: Firefox's side columns, empty but for its hidden mark, take no room, then
   // the shortcuts go three a row
   assert.match(css, /@media \(max-width: 705px\) \{\s*body\.activity-stream #root \.nova-enabled\.container:not\(:has\(> aside > :not\(\.logo-and-wordmark-wrapper\)\)\) \{\s*grid-template-columns: 0 minmax\(0, 1fr\) 0;/);
   assert.match(css, /@media \(max-width: 667px\) \{\s*body\.activity-stream #root \.nova-enabled \.top-sites-list \{\s*grid-template-columns: repeat\(3, auto\);/);
+});
+
+test("the tiles clear the frame, Customise sits in the row, and the page can change its language", () => {
+  // The drawing's frame does not move; the tiles' offset inside it does (Brave comparison, 2026-12-21)
+  assert.match(css, /body\.sadim-image #root main\.content section\.top-sites \{\s*margin-block-start: var\(--sadim-space-4\);/);
+  // Customise is the row's last item and takes the row's own middle, so it reads with the cards rather than above them
+  assert.match(css, /\.sadim-sheet-customise \{[^}]*align-self: center;/);
+  // The focus ring and a link follow the ground too, for the same reason
+  assert.match(css, /& body\.sadim-image \{[^}]*--sadim-focus: #899caf;/);
+  assert.match(css, /& body\.sadim-image \{[^}]*--sadim-accent: #a795c1;/);
+  // A tile's hover and focus are the same on the drawing in either window scheme: the tint followed the ground, not the
+  // window, because the drawing is dark in both and 6% black on it was no change at all (state check, 2026-12-21)
+  assert.match(css, /body\.sadim-image #root \.top-sites-list:not\(\.dnd-active\) \.top-site-outer:is\(:hover, :focus-within, \.active\) \{\s*background: rgb\(255 255 255 \/ 0\.12\);/);
+  // The interface language is the page's own select, offering the two languages the build has strings for, and it
+  // writes the pref the first run writes (dev2.5 row خ1)
+  assert.match(page, /select\(\s*"sadim-language",\s*t\("sadim-home-language"\),/);
+  assert.match(page, /\["en-US", t\("sadim-home-language-en"\)\],\s*\["ar", t\("sadim-home-language-ar"\)\],/);
+  assert.match(page, /value => send\(\{ kind: "language", value \}\)/);
+  assert.match(feed, /const LANGUAGE_PREF = "intl\.locale\.requested";/);
+  assert.match(feed, /const LANGUAGES = \["en-US", "ar"\];/);
+  // A page cannot ask for a language the build has no strings for, and nothing is written when it asks for one
+  assert.match(feed, /if \(LANGUAGES\.includes\(value\)\) \{\s*Services\.prefs\.setStringPref\(LANGUAGE_PREF, value\);/);
 });
 
 test("the bar: the slots in one row, a rule between each pair, Customise last, the credit as its own second line", () => {
@@ -137,14 +215,17 @@ test("the bar: the slots in one row, a rule between each pair, Customise last, t
   assert.match(css, /body\.activity-stream #root :is\(\.search-wrapper, \.logo-and-wordmark-wrapper\) \{\s*display: none;/);
   assert.match(css, /body\.activity-stream #root \.nova-outer-wrapper\.stuck-search::before \{\s*content: none;/);
   // One surface: the row of slots and the credit, and nothing above them (no letterhead, no head row)
-  assert.match(page, /const sheet = el\("section", \{ class: "sadim-sheet sadim-bar" \}, sponsorStrip, barRow, credit\);/);
+  assert.match(page, /const sheet = el\("section", \{ class: "sadim-sheet sadim-bar" \}, sponsorStrip, barRow, sheetFoot\);/);
   assert.doesNotMatch(page, /sadim-sheet-head|sadim-sheet-spring/);
   assert.doesNotMatch(css, /\.sadim-sheet-mark \{|\.sadim-sheet-name \{/);
-  // A rule between each pair of slots and only there; Customise is the last thing in the row
-  assert.match(page, /slots\.forEach\(\(node, index\) => \{\s*if \(index\) \{\s*barRow\.append\(el\("span", \{ class: "sadim-rule", "aria-hidden": "true" \}\)\);\s*\}\s*barRow\.append\(node\);/);
-  assert.match(page, /barRow\.append\(customise\);/);
+  // Each slot is its own card, and Customise is the last thing in the row (dev2.5 row ج3)
+  assert.match(page, /for \(const node of slots\) \{\s*barRow\.append\(el\("div", \{ class: "sadim-card" \}, node\)\);\s*\}/);
+  assert.match(page, /sheetFoot\.append\(customise\);/);
+  assert.doesNotMatch(page, /sadim-rule/);
   // The credit on one line, cut with an ellipsis; the whole of it in the tooltip
-  assert.match(css, /\.sadim-sheet-credit \{[^}]*text-overflow: ellipsis;/);
+  // A licence credit is never cut: it wraps rather than ending in an ellipsis (owner's report, 2026-12-21)
+  assert.match(css, /\.sadim-sheet-credit \{[^}]*white-space: normal;/);
+  assert.match(css, /\.sadim-sheet-credit \{[^}]*overflow-wrap: anywhere;/);
   assert.match(page, /credit\.title = credit\.textContent;/);
   // One control on first sight: Customise, which opens the panel; none in a private or Tor window
   assert.match(page, /"aria-haspopup": "dialog",\s*"aria-expanded": "false",\s*onclick: \(\) => openPanel\(\),/);
@@ -160,8 +241,13 @@ test("the bar is the only surface: the tokens it stands on, and no slot with a f
     assert.match(css, new RegExp(`--sadim-home-sheet${suffix}: light-dark\\(${hex(light[key])}, ${hex(dark[key])}\\);`), key);
   }
   assert.match(css, new RegExp(`--sadim-focus: light-dark\\(${hex(light.focus)}, ${hex(dark.focus)}\\);`));
-  assert.doesNotMatch(css, /backdrop-filter|--sadim-glass|--sadim-home-search|--sadim-home-card|content-search-handoff-ui/);
-  const ruleOf = selector => css.slice(css.indexOf(`${selector} {`), css.indexOf("}", css.indexOf(`${selector} {`)));
+  // Glass was refused with the rest of Firefox's new-tab styling; the owner asked for it by name on 2026-12-21 ("he
+  // called ours transparent shit and said that is why it looks cheap"): the cards blur the picture behind them now,
+  // and the plate behind the text stays for contrast. Everything else in that list is still refused.
+  assert.match(css, /backdrop-filter: blur\(20px\) saturate\(1\.1\);/);
+  assert.doesNotMatch(css, /--sadim-glass|--sadim-home-search|--sadim-home-card|content-search-handoff-ui/);
+  // Anchored on a newline, so ".sadim-sheet {" is the sheet's own rule and not the tail of ".sadim-page > .sadim-sheet {"
+  const ruleOf = selector => css.slice(css.indexOf(`\n${selector} {`), css.indexOf("}", css.indexOf(`\n${selector} {`)));
   // The bar is the surface: one fill, one radius, one padding, and no line round it
   const bar = ruleOf(".sadim-sheet");
   assert.match(bar, /background: var\(--sadim-sheet-fill\);/);
@@ -173,11 +259,21 @@ test("the bar is the only surface: the tokens it stands on, and no slot with a f
   // A slot paints nothing: the bar behind it is the surface (shape 1, section 2)
   const slotRule = ruleOf(".sadim-slot");
   assert.doesNotMatch(slotRule, /background:|border-radius:|\bborder(?!-radius)[a-z-]*:/);
-  assert.doesNotMatch(css, /\.sadim-card \{|\.sadim-cards \{|\.sadim-card-resume \{/);
+  // The cards are the surface now (dev2.5 row ج3): the tint the ground shows through, the card's radius, and the row
+  // scrolls sideways instead of wrapping
+  const card = ruleOf(".sadim-card");
+  assert.match(card, /background: var\(--sadim-card-tint\);/);
+  assert.match(card, /border-radius: var\(--sadim-radius-card\);/);
+  assert.doesNotMatch(css, /\.sadim-card-resume \{/);
   // The row's floor keeps the bar's height when a slot comes or goes
   assert.match(css, /\.sadim-bar-row \{[^}]*min-block-size: 60px;/);
-  // The rule between slots: 1 px wide, 40 px tall, the page's line colour
-  assert.match(css, /\.sadim-rule \{[^}]*inline-size: 1px;[^}]*block-size: 40px;[^}]*background: var\(--sadim-line\);/);
+  // The gutter between the cards, and the row that scrolls rather than wrapping
+  assert.match(css, /\.sadim-bar-row \{[^}]*gap: var\(--sadim-space-4\);/);
+  // The row does not scroll: the owner refused it by name on 2026-12-21 (a box round Brave's news card and "no" over
+  // ours). The cards fit the column or take another row.
+  assert.doesNotMatch(css, /\.sadim-bar-row \{[^}]*overflow-x: auto;/);
+  assert.match(css, /\.sadim-bar-row \{[^}]*flex-wrap: wrap;/);
+  assert.doesNotMatch(css, /\.sadim-rule \{/);
   // The sheet's text at the frame's 13 px, 15 px in Arabic
   assert.match(css, /--sadim-type-card: 13px;/);
   assert.match(css, /:root:dir\(rtl\) \{[^}]*--sadim-type-card: 15px;/);
@@ -185,7 +281,10 @@ test("the bar is the only surface: the tokens it stands on, and no slot with a f
   assert.match(css, /\.sadim-slot \.k \{[^}]*color: var\(--sadim-sheet-ink-secondary\);/);
   assert.match(css, /\.sadim-slot \.sadim-line \{[^}]*white-space: nowrap;/);
   // 609 px and under: the content slot goes so the bar stays one row, and Customise is the icon alone
-  assert.match(css, /@media \(max-width: 609px\) \{[\s\S]*?\.sadim-slot-content \{\s*display: none;/);
+  // At 609 px and under the row scrolls rather than dropping a card (dev2.5 row ج3): nothing is hidden, the gutter
+  // narrows and the cards' padding with it
+  assert.doesNotMatch(css, /\.sadim-slot-content \{\s*display: none;/);
+  assert.match(css, /@media \(max-width: 609px\) \{[\s\S]*?\.sadim-card \{\s*padding: var\(--sadim-space-2\) var\(--sadim-space-3\);/);
   assert.match(css, /@media \(max-width: 609px\) \{[\s\S]*?\.sadim-sheet-customise span:not\(\.sadim-icon\) \{\s*display: none;/);
 });
 
@@ -215,8 +314,8 @@ test("Where you left off: on the device, ids only, never in a private or Tor win
   assert.match(page, /toggle\("sadim-toggle-resume"/);
 });
 
-test("the shortcuts keep the dark tint on the picture; the customise panel is a plain surface with one line, no shadow", () => {
-  assert.match(css, new RegExp(`--sadim-card-tint: rgb\\(${CARD.color.join(" ")} / ${CARD.alpha}\\);`));
+test("the shortcuts keep the tint on the picture, the page's ground in each scheme; the customise panel is a plain surface with one line, no shadow", () => {
+  assert.match(css, new RegExp(`--sadim-card-tint: light-dark\\(rgb\\(${CARD.light.color.join(" ")} / ${CARD.light.alpha}\\), rgb\\(${CARD.dark.color.join(" ")} / ${CARD.dark.alpha}\\)\\);`));
   const start = css.indexOf(".sadim-panel {");
   const panel = css.slice(start, css.indexOf("}", start));
   assert.match(panel, /background: var\(--sadim-surface\);/);
@@ -351,12 +450,6 @@ test("the SShield card: SShield's own count, this week or all time, no zero, nev
   assert.match(ar, /^sadim-home-shield-blocked = .*المتتبعات.*المحظورة/m);
   assert.match(ar, /^sadim-home-shield-blocked-total = .*المتتبعات المحظورة حتى الآن$/m);
   assert.match(ar, /^sadim-home-shield-description = ما حظره SShield/m);
-});
-
-test("the sheet is measured again when the page's middle changes size, not only on a resize", () => {
-  const home = read("homepage/lib/SadimHome.mjs");
-  assert.match(home, /const sizes = new ResizeObserver\(measureSheet\);\s*sizes\.observe\(sheet\);/);
-  assert.match(home, /sizes\.observe\(content\);/);
 });
 
 test("Where you left off's time headings start with a capital, as Intl writes them in lower case", () => {
@@ -533,7 +626,7 @@ test("every var(--sadim-space-N) the page uses is a step the scale defines", () 
 test("the credit and Customise stand on the bar's fill, and hold 4.5:1 in both themes", () => {
   // Shape 1 moved them inside the bar (owner, 2026-12-20): no text on the bare picture any more, so the bar's own ink is
   // the right ink and the shortcuts' tint under white is no longer needed for them.
-  assert.match(page, /const sheet = el\("section", \{ class: "sadim-sheet sadim-bar" \}, sponsorStrip, barRow, credit\);/);
+  assert.match(page, /const sheet = el\("section", \{ class: "sadim-sheet sadim-bar" \}, sponsorStrip, barRow, sheetFoot\);/);
   assert.doesNotMatch(css, /body\.sadim-image \.sadim-sheet-credit \{/);
   assert.doesNotMatch(css, /body\.sadim-image \.sadim-sheet-customise \{/);
   const { light, dark } = SHEET;
@@ -541,4 +634,61 @@ test("the credit and Customise stand on the bar's fill, and hold 4.5:1 in both t
     assert.ok(contrast(theme.text, theme.fill) >= 4.5, `the bar's ink on its fill, ${name}`);
     assert.ok(contrast(theme.secondary, theme.fill) >= 4.5, `the credit's grey on the bar's fill, ${name}`);
   }
+});
+
+test("each of Sadim's drawings ships as the owner drew it", () => {
+  // His drawings are the ground in both schemes (dev2.5 row ف14). 7d6257b replaced each one with a light and a dark
+  // copy written from tokens.css, and the light copy kept none of his four colours: a white ground, his windows at
+  // 0.012 opacity, the drawing gone. The shipped file is his file, byte for byte, so this is a comparison and not a
+  // contrast: nothing may rewrite a colour of his, in either scheme.
+  for (const drawing of SADIM_BACKGROUNDS) {
+    const name = `${drawing}.svg`;
+    assert.equal(read(`homepage/lib/${name}`), read(`brand/sadim/${name}`), `${name} is not the owner's drawing`);
+  }
+});
+
+test("the dates wrap instead of being cut mid-word (row ف4)", () => {
+  // The Arabic date is longer than the English one and the sheet has room for it: 34ch cut «الاثنين، ٢١ ديسمبر ٢٠٢٦»
+  // to «الاثنين، ٢١ دير…». Each date wraps now, and the column keeps a ceiling but a wider one.
+  const block = css.match(/\.sadim-slot \.sadim-dates > bdi \{([^}]*)\}/)[1];
+  assert.doesNotMatch(block, /text-overflow: ellipsis/);
+  assert.doesNotMatch(block, /white-space: nowrap/);
+  assert.match(css, /\.sadim-slot \.sadim-dates \{[^}]*max-inline-size: 40ch;/);
+});
+
+test("a Latin run inside an Arabic sentence is isolated (row ف3)", () => {
+  // FSI ... PDI round the Latin piece, so the sentence keeps its own direction and the name keeps its own. Without it
+  // an engine's name and "SShield" jump to the wrong end of the line and a Latin place pulls the sentence apart
+  // (owner, 2026-12-21: «Boardman ضباب م°C»). The weather line isolates its own two Latin pieces where it is built.
+  const arText = read("homepage/locales/ar/newtab.ftl");
+  const value = id => arText.match(new RegExp(`^${id} = (.*)$`, "m"))?.[1] ?? "";
+  for (const id of ["sadim-home-search-placeholder", "sadim-home-search-placeholder-brand", "sadim-home-credit-by"]) {
+    assert.match(value(id), /\u2068[\s\S]*\u2069/, `${id} carries a Latin run without an isolate`);
+  }
+  assert.match(value("sadim-home-shield-open"), /\u2068SShield\u2069/, "SShield in an Arabic sentence is not isolated");
+  assert.match(page, /place: isolate\(place\)/, "the weather line's place is not isolated");
+  assert.match(page, /temp: isolate\(temperature\(w\.temp\)\)/, "the weather line's temperature is not isolated");
+});
+
+test("Sadim's own three backgrounds ship with the page, each one a full-frame drawing", () => {
+  // The page points at chrome://newtab/content/sadim/<name>, which is homepage/lib/<name> copied in by
+  // scripts/apply.sh: a file that is renamed or not copied is a new tab with no ground at all.
+  assert.equal(SADIM_BACKGROUNDS.length, 3);
+  for (const drawing of SADIM_BACKGROUNDS) {
+    const name = `${drawing}.svg`;
+    const svg = read(`homepage/lib/${name}`);
+    assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 1920 1080"/, name);
+    assert.doesNotMatch(svg, /href="http|<image/, `${name} fetches nothing`);
+  }
+  // And they are the owner's files, not copies someone edited: the script compares them with brand/sadim/backgrounds.
+  const check = spawnSync(process.execPath, ["scripts/make-home-backgrounds.mjs", "--check"], {
+    cwd: fileURLToPath(new URL("../../", import.meta.url)),
+    encoding: "utf8",
+  });
+  assert.equal(check.status, 0, `the backgrounds differ from the generator's output:\n${check.stderr || check.stdout}`);
+  // The page draws them, and the flat placeholder is no longer what it falls back to
+  assert.match(page, /import \{[^}]*sadimBackgroundFor/);
+  assert.match(page, /url = state\.image\?\.url \?\? sadimGround\(s\.sadimPicture\);/);
+  assert.match(page, /\} else if \(s\.background === "sadim"\) \{\s*url = sadimGround\(s\.sadimPicture\);/);
+  assert.doesNotMatch(page, /ground\.avif/);
 });

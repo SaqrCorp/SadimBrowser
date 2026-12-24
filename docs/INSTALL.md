@@ -82,7 +82,7 @@ Your profile stays; `about:profiles` shows where it is.
 
 ## First run
 
-The first start shows up to seven screens. Each but the last can be skipped, and Skip setup ends them at once:
+The first start shows up to seven screens, once: `sadim.firstrun.welcomeShown` in the profile records that they ran, and no later start of that profile opens them again. Each but the last can be skipped, and Skip setup ends them at once:
 
 1. Language: العربية or English. Shown only when no language has been chosen yet.
 2. Bring bookmarks and passwords from another browser, or from a file.

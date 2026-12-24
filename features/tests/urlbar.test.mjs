@@ -140,3 +140,15 @@ test('the address bar files have no dashes', () => {
     assert.ok(!/[\u2013\u2014]/.test(read(path)), path);
   }
 });
+
+test('the address at rest is one text: the input out of paint while the host label stands in its place', () => {
+  const css = read('theme/browser/themes/shared/sadim/browser.css');
+  const block = css.slice(
+    css.indexOf('#urlbar[sadim-host][pageproxystate="valid"]:not([focused], [open])'),
+    css.indexOf('#sadim-urlbar-host {\n      display: block;')
+  );
+  assert.ok(block, 'the rest state has a block of its own');
+  // Opacity alone leaves the text in the paint list: a frame between the label arriving and the input's fade shows
+  // both texts, which is the address painted twice.
+  assert.match(block, /\.urlbar-input \{\s*opacity: 0;\s*visibility: hidden;\s*\}/);
+});

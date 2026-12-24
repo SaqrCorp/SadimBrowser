@@ -1,12 +1,14 @@
 --- a/browser/moz.configure
 +++ b/browser/moz.configure
-@@ -16,6 +16,9 @@
+@@ -16,6 +16,11 @@
  # Include the DevTools client, not just the server (which is the default)
  imply_option("MOZ_DEVTOOLS", "all")
  imply_option("BROWSER_CHROME_URL", "chrome://browser/content/browser.xhtml")
-+# Sadim: the user agent says Firefox/<version>, as Firefox ESR's does
-+# (patches/README.md, 0010).
-+imply_option("MOZ_APP_UA_NAME", "Firefox")
++# Sadim: the user agent's own token is Sadim/<version>. The Firefox/<version>
++# compat token that sites and addons.mozilla.org read is kept by
++# general.useragent.compatMode.firefox (settings/prefs.js), so the UA ends
++# "... Gecko/20100101 Firefox/153.0 Sadim/153.0" (patches/README.md, 0010).
++imply_option("MOZ_APP_UA_NAME", "Sadim")
  
  
  with only_when(target_has_linux_kernel & compile_environment):

@@ -34,6 +34,43 @@ def write_grants(text):
     return re.findall(r"(?m)^\s+([a-z-]+): write$", re.sub(r"(?m)[ \t]+#.*$", "", text))
 
 
+def job_permissions(text):
+    """{job: {scope: level}} for the jobs block, read from the YAML's own indentation.
+
+    write_grants() answers "how many write grants, in what order", which cannot
+    say which job holds one: a count goes stale the first time a job is added
+    and passes just as happily when the grant moves to the wrong job. This reads
+    each job's own permissions block instead.
+    """
+    jobs = {}
+    current = None
+    in_jobs = in_permissions = False
+    for line in text.splitlines():
+        if re.match(r"^jobs:\s*$", line):
+            in_jobs = True
+            continue
+        if not in_jobs:
+            continue
+        if re.match(r"^\S", line):
+            break
+        job = re.match(r"^  ([A-Za-z0-9_-]+):\s*$", line)
+        if job:
+            current = job.group(1)
+            jobs[current] = {}
+            in_permissions = False
+            continue
+        if current and re.match(r"^    permissions:\s*$", line):
+            in_permissions = True
+            continue
+        if in_permissions:
+            scope = re.match(r"^      ([a-z-]+):\s*(\S+)$", line)
+            if scope:
+                jobs[current][scope.group(1)] = scope.group(2)
+            elif not re.match(r"^      ", line):
+                in_permissions = False
+    return jobs
+
+
 BUILD_GATE = """      (github.event_name != 'pull_request' ||
       (contains(github.event.pull_request.labels.*.name, 'build') &&
       (github.event.action != 'labeled' || github.event.label.name == 'build'))) &&
@@ -291,12 +328,44 @@ class BuildInputs(unittest.TestCase):
                     for flag in ("--require-hashes", "--no-deps", "--only-binary=:all:"):
                         self.assertIn(flag, line, f"{wf.name}: {line.strip()}")
 
-    def test_user_agent_matches_firefox(self):
-        # M8: a Sadim/<version> user agent singles out Sadim's users and
-        # hides the install button on addons.mozilla.org.
+    def test_user_agent_keeps_firefox_compat_token(self):
+        # M8: the user agent has to keep Firefox's token, because sites that look
+        # for Firefox - addons.mozilla.org among them - otherwise treat Sadim as an
+        # unknown browser and hide the install button. It asserts containment and
+        # Gecko's shape, not equality: on 2026-12-21 the owner chose to add a
+        # trailing Sadim/<version> token, knowing that a token of our own does
+        # identify Sadim's users. What M8 protects is the install button, and a
+        # trailing token does not take it away; Firefox's token stays, and stays
+        # first, because that is what the site reads.
         # Configure takes MOZ_APP_UA_NAME only from the project, so a patch sets it.
         patch = (REPO / "patches/0010-ua-name.patch").read_text(encoding="utf-8")
-        self.assertIn('+imply_option("MOZ_APP_UA_NAME", "Firefox")', patch)
+        self.assertIn('+imply_option("MOZ_APP_UA_NAME", "Sadim")', patch)
+        prefs = (REPO / "settings/prefs.js").read_text(encoding="utf-8")
+        self.assertIn('pref("general.useragent.compatMode.firefox", true);', prefs)
+
+        # The UA those two produce, as documented beside the pref, so the shape is
+        # checked and not just the mechanism. version.txt is the one place the
+        # major comes from.
+        lines = prefs.splitlines()
+        start = next(i for i, line in enumerate(lines) if "Mozilla/5.0" in line)
+        block = []
+        for line in lines[start:]:
+            if not line.lstrip().startswith("//"):
+                break
+            block.append(line.lstrip()[2:].strip())
+        documented = " ".join(block)
+        quoted = re.search(r'"([^"]*Mozilla/5\.0[^"]*)"', documented)
+        self.assertIsNotNone(quoted, "settings/prefs.js no longer documents the UA it builds")
+        ua = quoted.group(1)
+        major = (REPO / "version.txt").read_text(encoding="utf-8").strip().split(".")[0]
+        self.assertRegex(ua, r"^Mozilla/5\.0 \([^)]*rv:\d+\.\d+\) Gecko/\d{8} ")
+        self.assertIn(f"Firefox/{major}", ua)
+        self.assertIn(f"Sadim/{major}", ua)
+        self.assertLess(
+            ua.index(f"Firefox/{major}"),
+            ua.index(f"Sadim/{major}"),
+            "Firefox's token has to come before Sadim's: the site reads the first one",
+        )
 
     def test_source_and_tool_pins(self):
         fetch = (REPO / "scripts/fetch-source.sh").read_text(encoding="utf-8")
@@ -369,6 +438,29 @@ class Workflows(unittest.TestCase):
                     continue
                 self.assertRegex(uses, r"^[\w.-]+/[\w./-]+@[0-9a-f]{40}$", f"{wf.name}: {uses} is not pinned by commit")
 
+    def test_sshield_tests_run_on_any_push_that_touches_the_copy(self):
+        # It ran for pull requests only, so a branch nobody opened a pull
+        # request from was invisible until it reached main - which is how the
+        # copy sat seven files behind on dev2 with nothing saying so.
+        text = (REPO / ".github" / "workflows" / "shield-tests.yml").read_text(encoding="utf-8")
+        triggers = text.split("\non:", 1)[1].split("\npermissions:", 1)[0]
+        self.assertRegex(triggers, r"(?m)^  push:\n    paths:\n")
+        # No branch filter: a push to any branch is what a guard has to see.
+        self.assertNotRegex(triggers, r"(?m)^    branches:")
+        for path in ("components/sadimshield/**", "shield/**", "extensions/wasl/**"):
+            self.assertIn(f"      - {path}", triggers)
+
+    def test_the_pin_drift_report_cannot_fail_a_run(self):
+        # Reporting that the pin is behind upstream is useful; making it a gate
+        # means someone else's commit can block this repository's work, and the
+        # check gets removed the first time that happens.
+        text = (REPO / ".github" / "workflows" / "shield-tests.yml").read_text(encoding="utf-8")
+        drift = text.split("\n  drift:\n", 1)[1]
+        self.assertRegex(drift, r"(?m)^    if: github\.event_name == 'push'$")
+        self.assertIn("continue-on-error: true", drift)
+        self.assertIn("::warning::", drift)
+        self.assertNotIn(": write", drift.split("steps:", 1)[0])
+
     def test_top_level_permissions_are_empty(self):
         for wf in self.files:
             self.assertRegex(wf.read_text(encoding="utf-8"), r"(?m)^permissions: \{\}$", f"{wf.name}: set permissions: {{}} at the top")
@@ -400,7 +492,31 @@ class Workflows(unittest.TestCase):
                 self.assertRegex(text, r"(?m)^on:\n  workflow_dispatch:\n")
                 self.assertNotRegex(text, r"(?m)^  (push|pull_request|schedule):")
                 self.assertIn('if [ "$GITHUB_REF" != refs/heads/main ]; then', text)
-                self.assertEqual(writes, ["contents"] * 4, wf.name)
+                # Write access belongs to these jobs and no others, named here
+                # so a new job that asks for it fails until someone says why it
+                # needs it, and so a test job can never hold one.
+                grants = {
+                    job: scopes
+                    for job, scopes in job_permissions(text).items()
+                    if "write" in scopes.values()
+                }
+                self.assertEqual(
+                    grants,
+                    {
+                        # The two builds call publish-draft.yml and
+                        # stage-release.yml, whose own jobs write.
+                        "windows": {"contents": "write", "pull-requests": "read"},
+                        "linux": {"contents": "write", "pull-requests": "read"},
+                        # The call that stages the partial updates.
+                        "stage-partials": {"contents": "write"},
+                        # The signing job, behind the protected environment.
+                        "sign": {"contents": "write"},
+                        # Publishing what was signed: the release, its update
+                        # files, and the pull request that records the channel.
+                        "publish": {"contents": "write", "pull-requests": "write"},
+                    },
+                    wf.name,
+                )
                 self.assertIn("    environment: release\n    permissions:\n      contents: write\n", text)
             elif wf.name == "upstream-check.yml":
                 # The propose job pushes the rebase branch and opens its pull request
@@ -424,6 +540,22 @@ class Workflows(unittest.TestCase):
                 self.assertIn("git push --quiet origin crash-data", text)
                 self.assertEqual(text.count("git push"), 1)
                 self.assertEqual(writes, ["contents"], wf.name)
+            elif wf.name == "bench-esr.yml":
+                # The bench reads the branch's draft release, and a draft is
+                # invisible to a read-only token: with contents: read the
+                # release list came back without the draft that was there and
+                # the first step failed on it (run 50762175827, 2026-12-21).
+                # The job holds the smallest token that can see a draft, and it
+                # is by hand only, so no pull request's code ever runs with it.
+                # It writes nothing: no release, no push, no artifact beyond
+                # the run's own upload.
+                self.assertRegex(text, r"(?m)^on:\n  workflow_dispatch:\n")
+                self.assertNotRegex(text, r"(?m)^  (push|pull_request|schedule):")
+                self.assertEqual(writes, ["contents"], wf.name)
+                self.assertNotIn("git push", text, wf.name)
+                self.assertNotIn("gh release create", text, wf.name)
+                self.assertNotIn("gh release upload", text, wf.name)
+                self.assertNotIn("gh release edit", text, wf.name)
             elif wf.name == "deploy-site.yml":
                 # The relay job only starts this workflow on main for a published
                 # release; the deploy job keeps a read-only token.

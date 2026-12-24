@@ -5,9 +5,21 @@
 # The name beside the mark at the start of the new tab's sheet
 sadim-home-name = { -brand-short-name }
 sadim-home-customise = Customize new tab
+# The interface language, picked on the page (dev2.5 row خ1)
+# Which of Sadim's three drawings, when the Sadim background is picked (row ج7)
+sadim-home-picture = Picture
+sadim-home-picture-turn = A different one each day
+sadim-home-picture-1 = Windows
+sadim-home-picture-2 = Orbits
+sadim-home-picture-3 = Network
+sadim-home-language = Language
+sadim-home-language-en = English
+sadim-home-language-ar = العربية
+sadim-home-language-note = The new language shows the next time Sadim starts.
 sadim-home-cards-label = Your cards
 # The search box on the new tab (owner, 2026-12-20: "a real search box on the new tab")
-sadim-home-search-placeholder = Search with { -brand-short-name }
+sadim-home-search-placeholder = Search with { $engine }
+sadim-home-search-placeholder-brand = Search with { -brand-short-name }
 sadim-home-search-label = Search the web
 sadim-home-search-go = Search
 sadim-home-today-title = Today
@@ -58,6 +70,10 @@ sadim-home-news-title = Headlines from Nour
 sadim-home-news-offer = Today’s news in your language.
 sadim-home-news-show = Show headlines
 sadim-home-news-hide = Hide this card
+# The card with nothing in it (owner, 2026-12-21): one line, and a retry that asks Nour again now. Never a spinner and
+# never an empty card.
+sadim-home-news-empty = Nothing to show right now.
+sadim-home-news-retry = Try again
 sadim-home-city-label = City
 sadim-home-city-placeholder = Search for a city
 sadim-home-city-results = Cities

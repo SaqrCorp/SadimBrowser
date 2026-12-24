@@ -32,6 +32,21 @@ import {
   updateNotes,
   verifyEnvelope,
 } from "moz-src:///browser/components/sadimshield/SadimShieldRules.sys.mjs";
+// The stand-ins and scriptlets, in the adblock crate's format, shipped with
+// this build rather than with the signed bundle (docs/SHIELD.md section 6.7).
+// A bundle may still name a resources file while the deployed one rotates
+// out; it is ignored here, because scriptlets that arrive with a signed
+// update are code in every tab.
+import SHIPPED_RESOURCES from "moz-src:///browser/components/sadimshield/resources/generated.mjs";
+
+/** The shipped resources as the engine's JSON, built once per process. */
+let shippedResourcesJSON = null;
+function shippedResources() {
+  if (shippedResourcesJSON === null) {
+    shippedResourcesJSON = JSON.stringify(SHIPPED_RESOURCES);
+  }
+  return shippedResourcesJSON;
+}
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
@@ -173,10 +188,9 @@ export class SadimShieldUpdater {
 
   /** Download the files of a manifest that are not saved yet. */
   async #downloadFiles(manifest) {
+    // Only the lists. A resources file named by a bundle is not downloaded:
+    // the stand-ins and scriptlets come with this build (shippedResources).
     const files = [...manifest.lists];
-    if (manifest.resources) {
-      files.push(manifest.resources);
-    }
     for (const file of files) {
       if (await this.#store.hasFile(file.sha256)) {
         continue;
@@ -209,9 +223,7 @@ export class SadimShieldUpdater {
       lists.push(urgent);
       texts.push(urgent.text);
     }
-    const resources = manifest.resources
-      ? await this.#store.readFileText(manifest.resources.sha256)
-      : "";
+    const resources = shippedResources();
     try {
       return await this.#service.compile(
         lists.map(l => l.id),
@@ -338,10 +350,7 @@ export class SadimShieldUpdater {
       issued: manifest.issued,
       notes: { en: updateNotes(manifest, "en"), ar: updateNotes(manifest, "ar") },
     });
-    await this.#store.prune([
-      ...manifest.lists.map(l => l.sha256),
-      ...(manifest.resources ? [manifest.resources.sha256] : []),
-    ]);
+    await this.#store.prune(manifest.lists.map(l => l.sha256));
     return "installed";
   }
 

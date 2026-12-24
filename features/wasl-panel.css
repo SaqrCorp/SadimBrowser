@@ -1,0 +1,115 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/*
+ * Wasl's docked panel (features/SadimWaslPanel.sys.mjs, owner 2026-12-21): the box, its header and the page inside it.
+ * It stands in #browser beside the tabs sidebar and the page card, on the room's tone, and its motion, splitter and
+ * width belong to tabs/SadimPanels.sys.mjs. No colour is written here: the tones are tokens.css's, so a palette change
+ * needs nothing in this file.
+ */
+
+#sadim-wasl-panel {
+  box-sizing: border-box;
+  flex: none;
+  /* Our side panel is 360 px (docs/DESIGN.md, Rooms), which is also Chromium's own floor for one; SadimPanels caps
+     the wide side at 75vw */
+  min-inline-size: 360px;
+  max-inline-size: 75vw;
+  background: var(--sadim-deck, var(--sadim-raised));
+  color: var(--sadim-text);
+  font-family: var(--sadim-font);
+  border-radius: var(--sadim-radius-card, 14px);
+  overflow: clip;
+  contain: paint;
+}
+
+#sadim-wasl-panel[hidden],
+#sadim-wasl-splitter[hidden] {
+  display: none;
+}
+
+#sadim-wasl-splitter {
+  flex: none;
+  /* The same target size as the tabs sidebar's splitter, so the pointer finds it */
+  inline-size: 6px;
+  cursor: ew-resize;
+}
+
+#sadim-wasl-header {
+  gap: 8px;
+  min-block-size: 40px;
+  padding-inline: 12px;
+}
+
+#sadim-wasl-mark {
+  inline-size: 16px;
+  block-size: 16px;
+  -moz-context-properties: fill;
+  fill: currentColor;
+}
+
+#sadim-wasl-title {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/*
+ * Which edge the docked box takes, in one place (owner, 2026-12-22: the right, in Arabic too, where the inline end is
+ * the left). The box and its splitter are inserted before the page in the row (features/SadimWaslPanel.sys.mjs,
+ * initWindow), and the row lays its children out along the inline direction, so the same physical edge needs opposite
+ * orders: page, splitter, box from the left in a left-to-right window, and box, splitter, page from the right in a
+ * right-to-left one. The page's order is set here as well, because it is the one the row was already laying out last.
+ */
+#tabbrowser-tabbox {
+  order: 0;
+}
+
+#sadim-wasl-splitter {
+  order: 1;
+}
+
+#sadim-wasl-panel {
+  order: 2;
+}
+
+:root:-moz-locale-dir(rtl) #sadim-wasl-splitter,
+:root[dir="rtl"] #sadim-wasl-splitter {
+  order: -1;
+}
+
+:root:-moz-locale-dir(rtl) #sadim-wasl-panel,
+:root[dir="rtl"] #sadim-wasl-panel {
+  order: -2;
+}
+
+/* The page inside fills what is left, and never pushes the header out of the box. */
+#sadim-wasl-browser {
+  min-block-size: 0;
+  border: 0;
+}
+
+/*
+ * The floating mode (features/SadimWaslPanel.sys.mjs; owner, 2026-12-21): in a window too narrow for a 320 px panel
+ * and a readable page, the panel lies over the page card instead of taking its room. It is a second layout, not the
+ * docked one at a smaller width - no splitter, its own width, its own edge - which is what Floorp's floating panel
+ * taught (https://docs.floorp.app/docs/features/panel-sidebar/).
+ */
+#browser[sadim-wasl-floating] {
+  position: relative;
+}
+
+#sadim-wasl-panel[sadim-wasl-floating] {
+  position: absolute;
+  /* 10 px is ours: the room's own gap between its cards (docs/DESIGN.md, Rooms), so a floating panel stands where a
+     card stands. Physical right, not inline-end: the owner asked for the right in a right-to-left browser too
+     (2026-12-22), and inline-end is the left there. */
+  inset-block: 10px;
+  right: 10px;
+  z-index: 5;
+  max-inline-size: min(75vw, 480px);
+  /* A panel over the page needs an edge of its own; the docked one sits in the room and takes none. */
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
+}

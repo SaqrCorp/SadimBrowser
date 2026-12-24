@@ -4,8 +4,8 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 // SShield's daily watch over Saqr Tech's own websites, mail domain and
-// dashboards (docs/SECURITY-BASELINE.md, "The watcher"). Run by
-// .github/workflows/site-audit.yml; no model, no packages, Node only.
+// dashboards (SaqrCorp/SShield-Extended's docs/SECURITY-BASELINE.md, "The watcher"). Run by
+// SaqrCorp/SShield-Extended's .github/workflows/site-audit.yml; no model, no packages, Node only.
 //
 //   node tools/site-audit.mjs                    print the findings
 //   node tools/site-audit.mjs --out DIR          also write DIR/latest.json, DIR/latest.md, DIR/reports/<date>.json
@@ -163,7 +163,7 @@ export function mailFindings(mail, dns, { stsId = null, policyOk = null } = {}) 
     const p = /(?:^|;)\s*p=([a-z]+)/i.exec(dmarc)?.[1]?.toLowerCase();
     const sp = /(?:^|;)\s*sp=([a-z]+)/i.exec(dmarc)?.[1]?.toLowerCase() ?? p;
     if (p == "none") {
-      add("dmarc-none", "info", `${d} DMARC is p=none (reports only); raise it per docs/SECURITY-BASELINE.md once reports are clean`);
+      add("dmarc-none", "info", `${d} DMARC is p=none (reports only); raise it per SaqrCorp/SShield-Extended's docs/SECURITY-BASELINE.md once reports are clean`);
     }
     if (sp != "reject") {
       add("dmarc-sp", "low", `${d} DMARC does not reject mail from subdomains (sp=${sp})`);
@@ -445,7 +445,7 @@ export function markdown(report, diff) {
 const marker = key => `<!-- site-audit:${key} -->`;
 
 export function issueBody(f) {
-  return `${marker(f.key)}\n${f.message}.\n\nWhere: ${f.site}. Check: ${f.check}. Severity: ${f.severity}.\n\nFound by tools/site-audit.mjs; docs/SECURITY-BASELINE.md says what each check means. This issue is edited by the daily run and closed when the finding goes away.`;
+  return `${marker(f.key)}\n${f.message}.\n\nWhere: ${f.site}. Check: ${f.check}. Severity: ${f.severity}.\n\nFound by tools/site-audit.mjs; SaqrCorp/SShield-Extended's docs/SECURITY-BASELINE.md says what each check means. This issue is edited by the daily run and closed when the finding goes away.`;
 }
 
 /**

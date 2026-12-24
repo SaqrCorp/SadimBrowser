@@ -10,10 +10,12 @@ NETWORK.md and the website's page in the same pull request.
 
 ## What stays on your device
 
-History, bookmarks, passwords, open tabs, downloads and settings. Sadim itself has no account and no sync; when you
-choose to, it signs in once with your Saqr ID, for the Wasl panel and Saqr Tech's sites. Settings, General shows the
-name and email it is signed in as; the session stays in the Wasl add-on, on your device. Telemetry,
-studies and Mozilla's sponsored content are off and locked.
+History, bookmarks, passwords, open tabs, downloads and settings. Sadim has no account and no sync: the browser is
+built with Firefox's account and sync switched off (`identity.fxaccounts.enabled` is false), so none of this is tied
+to an account or sent anywhere, and the sync server in `sync/` is not connected to a build. When you choose to, it
+signs in once with your Saqr ID, for the Wasl panel and Saqr Tech's sites. Settings, General shows the name and email
+it is signed in as; the session stays in the Wasl add-on, on your device. Telemetry, studies and Mozilla's sponsored
+content are off and locked.
 
 Pages you save with Read later are kept as their article's text in your profile (the `sadim-read-later` folder),
 listed in the Read later bookmarks folder. Saving sends nothing; the page is already open. Removing the bookmark
@@ -82,10 +84,11 @@ delete the folder. Details: [INSTALL.md](INSTALL.md).
 
 ### ما يبقى على جهازك
 
-السجلّ والإشارات المرجعية وكلمات المرور والتبويبات المفتوحة والتنزيلات والإعدادات. لا حساب لسديم نفسه ولا مزامنة، وحين تختار
-ذلك يسجّل الدخول مرة واحدة بحساب Saqr ID للوحة وصل ومواقع صقر تك. وتعرض الإعدادات في «عام» الاسم والبريد اللذين سجّل الدخول
-بهما، وتبقى الجلسة في إضافة وصل على جهازك. جمع بيانات
-الاستخدام والدراسات ومحتوى موزيلا المموّل مطفأة ومقفلة.
+السجلّ والإشارات المرجعية وكلمات المرور والتبويبات المفتوحة والتنزيلات والإعدادات. لا حساب لسديم ولا مزامنة: يُبنى
+المتصفح وحساب فايرفوكس والمزامنة مطفأين (`identity.fxaccounts.enabled` قيمته false)، فلا شيء من هذا مرتبط بحساب ولا
+يُرسل إلى أي مكان، وخادم المزامنة في `sync/` غير موصول بأي بناء. وحين تختار ذلك يسجّل الدخول مرة واحدة بحساب Saqr ID
+للوحة وصل ومواقع صقر تك. وتعرض الإعدادات في «عام» الاسم والبريد اللذين سجّل الدخول بهما، وتبقى الجلسة في إضافة وصل على
+جهازك. جمع بيانات الاستخدام والدراسات ومحتوى موزيلا المموّل مطفأة ومقفلة.
 
 والصفحات التي تحفظها «للقراءة لاحقًا» يُحفظ نص مقالها في ملف تعريفك (مجلد `sadim-read-later`)، وتُدرج في مجلد الإشارات
 المرجعية «للقراءة لاحقًا». لا يرسل الحفظ شيئًا، فالصفحة مفتوحة أصلًا. وإزالة الإشارة المرجعية تزيل النص. ولا يُحفظ شيء من

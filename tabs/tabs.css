@@ -10,8 +10,9 @@
  * field stays in the toolbar at the top of the window, as in the horizontal layout (owner, 2026-12-16: "Keep the
  * address bar at the top"); the sidebar holds tabs, pinned tabs and spaces only. Pinned tabs are a grid of icons, tab
  * groups read as folders, new tab is one written row at the end of the list ("+ New Tab", the window's only new tab
- * button) and the spaces switcher sits at the bottom once there are two spaces (SadimSpaces.sys.mjs). The window is a
- * room in the space's ink and the page a card in it (browser.css, "Rooms"); the sidebar is a card of the room's
+ * button), and the space's name at the top of the sidebar opens the spaces (SadimSpaces.sys.mjs), the window's one
+ * switcher. The window is a room in the space's ink and the page a card in it (browser.css, "Rooms"); the sidebar is
+ * a card of the room's
  * lighter island tone beside the page. In focus mode (sadim.focus.enabled, below) the toolbar thins to one line and the sidebar
  * leaves the window, coming back over the page from its edge when the frame grows. The sidebar is on the inline
  * start: left in English, right in Arabic, because Firefox places it with logical order.
@@ -62,7 +63,8 @@
     /* New tab, written out: SadimBrowser #128's answer to the owner's question of 2026-12-18, "why making new tab
        button is not clear? why there is two '+' buttons?", replacing the + alone of 2026-12-16. Firefox's
        "+ New Tab" row at the end of the list, in the secondary text colour so it reads as an action and not as an
-       open tab. Adding a space has no + of its own; it is in the sidebar's menu and the spaces' menu
+       open tab. Adding a space sits in the chip's own row, with the space switcher (#sadim-space-new, below): a row
+       that adds a tab lives with the tabs, a control that changes which space you are in lives with the space
        (SadimSpaces.sys.mjs). */
     #tabbrowser-tabs[orient="vertical"][expanded] :is(#vertical-tabs-newtab-button, #tabbrowser-arrowscrollbox-periphery > #tabs-newtab-button) {
       color: var(--sadim-on-room-muted, var(--text-color-deemphasized));
@@ -104,8 +106,7 @@
 
 #sadim-focus-tabs,
 #sadim-focus-leave,
-#sadim-focus-host,
-#sadim-focus-load {
+#sadim-focus-host {
   display: none;
 }
 
@@ -129,6 +130,12 @@
     min-block-size: 0;
     padding-block: 1px;
   }
+
+  /* The page takes the window (owner, 2026-12-21: "a focus mode that reserves a strip is a slightly shorter normal
+     window"). The room gives up its top inset in theme/browser/themes/shared/sadim/browser.css, where the room's
+     padding is set, so the page's card reaches the window's edge; the line is laid over the page instead of above it
+     (the toolbox rule below). Sadim's line and not Zen's floating pill: full width, the room's tone, the host alone at
+     rest. */
 
   #sadim-focus-tabs,
   #sadim-focus-leave {
@@ -159,6 +166,14 @@
 
     /* Downloads only while one runs or has just finished */
     #downloads-button:not([progress], [attention]) {
+      display: none;
+    }
+
+    /* At rest the line is the host alone: the tab count, the leave button and the menu come in with the line, where
+       the pointer at the top of the window brings it */
+    #sadim-focus-tabs,
+    #sadim-focus-leave,
+    #PanelUI-button {
       display: none;
     }
 
@@ -387,31 +402,17 @@
     }
   }
 
-  /* The load line: 1 px along the bottom edge in the accent, drawn from the line's start */
-  #sadim-focus-load {
-    display: none;
-    position: absolute;
-    inset-inline: 0;
-    inset-block-end: 0;
-    block-size: 1px;
-    background-color: var(--sadim-accent);
-    transform-origin: left;
-    scale: var(--sadim-focus-load, 0) 1;
-    pointer-events: none;
-
-    &:-moz-locale-dir(rtl) {
-      transform-origin: right;
-    }
-  }
-
-  &[sadim-focus-loading]:not([sadim-focus-grown]) #sadim-focus-load {
-    display: block;
-  }
-
+  /* Loading: the line's own surface tints, the accent mixed into the room. The 1 px bar that used to run along its
+     bottom edge is gone (owner, 2026-12-21: it read as a Chrome loading bar from 2015). Nothing fills and nothing
+     sweeps in the line; the tab carries the rest of the state. */
   @media (prefers-reduced-motion: no-preference) {
-    #sadim-focus-load {
-      transition: scale 200ms cubic-bezier(0, 0, 0.58, 1);
+    #nav-bar {
+      transition: background-color 200ms cubic-bezier(0, 0, 0.58, 1);
     }
+  }
+
+  &[sadim-focus-loading]:not([sadim-focus-grown]) #nav-bar {
+    background-color: color-mix(in srgb, var(--sadim-accent) 26%, transparent);
   }
 
   /* The tab-count chip: the selected tab's icon and the number of tabs, on a soft violet fill */
@@ -463,10 +464,35 @@
     list-style-image: url("chrome://browser/skin/sadim/icons/minimize-2.svg");
   }
 
-  /* Over the page while it grows: the tab strip hangs under the line, and the address bar's results too */
+  /* Over the page while it grows: the tab strip hangs under the line, and the address bar's results too. The line
+     itself is laid over the page rather than in the flow, so the page is never shortened by its 24 px */
   #navigator-toolbox {
-    position: relative;
-    z-index: var(--browser-area-z-index-toolbox-while-animating);
+    position: absolute;
+    inset-block-start: 0;
+    /* Over the page it needs a tone of its own: the strip it used to stand on was the room showing above the card. It
+       takes the card's own inline inset and top corners, so the card keeps its rounded top edge under the line */
+    inset-inline: var(--sadim-inset, 0px);
+    border-start-start-radius: var(--sadim-panel-radius, 0px);
+    border-start-end-radius: var(--sadim-panel-radius, 0px);
+    z-index: 5;
+    background-color: var(--toolbox-background-color);
+  }
+
+  /* The sidebar's column is the frame's, not the line's (owner, 2026-12-21: back, forward and reload stood on top of
+     the tab strip, and the space's name was cut by the line). In the sidebar layout the sidebar runs the window's full
+     height from its own top edge, so with it out the line starts where the sidebar ends instead of crossing it: the
+     line draws nothing over the space chip, the tab list or the sidebar's own buttons. Its width is the one Firefox
+     gives the sidebar (--sadim-sidebar-width, kept current by SadimTabs.trackSizes), so a sidebar collapsed to its
+     launcher gives the rest of the width back to the line. The other layout is not this: its launcher comes in under
+     the strip that hangs from the line, and the line keeps the window's width there. */
+  @media -moz-pref("sidebar.verticalTabs") {
+    &:is([sadim-focus-side]):has(#sidebar-container:not([hidden])):not(:has(#sidebar-container[sidebar-positionend])) #navigator-toolbox {
+      inset-inline-start: calc(var(--sadim-inset, 0px) + var(--sadim-sidebar-inline-size));
+    }
+
+    &:is([sadim-focus-side]):has(#sidebar-container[sidebar-positionend]:not([hidden])) #navigator-toolbox {
+      inset-inline-end: calc(var(--sadim-inset, 0px) + var(--sadim-sidebar-inline-size));
+    }
   }
 }
 
@@ -660,6 +686,79 @@
   }
 }
 
+ * The spaces switcher (SadimSpaces.sys.mjs): a row of icon buttons at the bottom of the sidebar, one per space,
+ * each icon in the room's text colour, the chosen one on the hover tone. Shown only with vertical tabs and from the
+ * second space on; "New space" is in the chip's menu, the sidebar's menu and the switcher's (SadimBrowser #128).
+ * Switching is instant.
+ * ------------------------------------------------------------------------------------------------------------ */
+
+#sadim-spaces {
+  display: none;
+}
+
+@media -moz-pref("sidebar.verticalTabs") {
+  #sidebar-container {
+    flex-direction: column;
+
+    > sidebar-main {
+      flex: 1;
+      min-block-size: 0;
+    }
+  }
+
+  #sidebar-container[sidebar-launcher-expanded] > #sadim-spaces:not([hidden]) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: var(--space-xsmall);
+    padding: var(--space-small);
+  }
+}
+
+.sadim-space {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: var(--size-item-large, 32px);
+  min-block-size: var(--size-item-large, 32px);
+  padding: 0;
+  margin: 0;
+  border: none;
+  border-radius: var(--border-radius-medium);
+  background-color: transparent;
+  color: var(--toolbox-text-color);
+  transition: none;
+
+  &:is(:hover, [selected]) {
+    background-color: var(--button-background-color-ghost-hover);
+  }
+
+  &:focus-visible {
+    outline: var(--focus-outline-width, 2px) solid var(--focus-outline-color);
+    outline-offset: var(--focus-outline-offset, 2px);
+  }
+
+  > .sadim-space-icon {
+    inline-size: 16px;
+    block-size: 16px;
+    -moz-context-properties: fill;
+    fill: currentColor;
+  }
+}
+
+@media not ((forced-colors) or (prefers-contrast)) {
+  :root:not([lwtheme]) .sadim-space {
+    color: var(--sadim-on-room-muted);
+
+    &:is(:hover, [selected]) {
+      background-color: var(--sadim-room-hover);
+      color: var(--sadim-on-room);
+    }
+  }
+}
+
 /* ---------------------------------------------------------------------------------------------------------------
  * The space chip (SadimSpaces.sys.mjs, buildChips): the window's space by name before its tabs, in both layouts
  * (direction B "Rooms", Karim 2026-12-19: "the space's name opens the tab row"). In the row it is an island of the
@@ -751,9 +850,30 @@
    never narrow the name or widen the sidebar: with many spaces (31 fill 306 px) the dots that fit show, whole, and the
    rest wrap onto a second line that is clipped. */
 @media -moz-pref("sidebar.verticalTabs") {
-  #sidebar-container[sidebar-launcher-expanded] > #sadim-space-chip-side:not([hidden]) {
+  /* The sidebar is a column, so the chip stands above the tabs and they fill what is left of it. */
+  #sidebar-container {
+    flex-direction: column;
+
+    > sidebar-main {
+      flex: 1;
+      min-block-size: 0;
+    }
+  }
+
+  /* The head: the space's chip and, beside it, the button that adds a space. Both belong to the space switcher, not
+     to the list of tabs (owner, 2026-12-21: "الترتيب الطبيعي يعم"): a row that adds a tab lives with the tabs, a
+     control that changes which space you are in lives with the space. */
+  #sidebar-container[sidebar-launcher-expanded] > #sadim-space-head:not([hidden]) {
     display: flex;
+    align-items: center;
+    gap: var(--space-small);
     margin: var(--space-small) var(--space-small) 0;
+  }
+
+  #sidebar-container[sidebar-launcher-expanded] > #sadim-space-head > #sadim-space-chip-side:not([hidden]) {
+    display: flex;
+    flex: 1;
+    min-inline-size: 0;
     padding-inline: var(--space-medium);
     background-color: transparent;
 
@@ -769,6 +889,31 @@
       overflow: hidden;
     }
   }
+
+  /* Collapsed to its launcher the sidebar has no room for the name, and the window still says which space it is in:
+     the chip keeps its icon, alone and centred (owner, 2026-12-21: "ايقونة ال spaces مش باينة في ال vertical tabs side
+     bar panel وهي compact صلح ده برضوا", "الزرار بتاعها موجود يعم ومكانه موجود بس مختفي ملهوش ايقونة توضحه وبعدين ليه
+     الايقونة مش متسنترة كدا"). The room's own tones come from the rule below, which already names this chip. */
+  #sidebar-container:not([sidebar-launcher-expanded], [hidden]) > #sadim-space-head:not([hidden]) {
+    display: flex;
+    justify-content: center;
+    margin: var(--space-small) var(--space-small) 0;
+  }
+
+  #sidebar-container:not([sidebar-launcher-expanded], [hidden]) > #sadim-space-head > #sadim-space-chip-side:not([hidden]) {
+    display: flex;
+    justify-content: center;
+    padding-inline: 0;
+
+    > :is(.sadim-space-chip-name, .sadim-space-chip-dots) {
+      display: none;
+    }
+  }
+
+  /* Collapsed to its launcher there is room for the chip's icon and not for a second button */
+  #sidebar-container:not([sidebar-launcher-expanded], [hidden]) > #sadim-space-head > #sadim-space-new {
+    display: none;
+  }
 }
 
 @media not ((forced-colors) or (prefers-contrast)) {
@@ -781,7 +926,7 @@
     }
   }
 
-  :root:not([lwtheme]) #sidebar-container > #sadim-space-chip-side {
+  :root:not([lwtheme]) #sadim-space-head > #sadim-space-chip-side {
     background-color: transparent;
 
     &:is(:hover, [open]) {
@@ -790,68 +935,44 @@
   }
 }
 
-/* A space's own tabs carry no container line: the chip and the room's tint already name the space
-   (SadimSpaces.render sets [sadim-space-tab]). A tab of a container that is not the window's space keeps its line. */
-.tabbrowser-tab[sadim-space-tab] .tab-context-line {
-  display: none;
-}
-
 /* ---------------------------------------------------------------------------------------------------------------
- * The spaces switcher (SadimSpaces.sys.mjs): a row of icon buttons at the bottom of the sidebar, one per space,
- * each icon in the room's text colour, the chosen one on the hover tone. Shown only with vertical tabs and from the
- * second space on; "New space" is in the chip's menu, the sidebar's menu and the switcher's (SadimBrowser #128).
- * Switching is instant.
+ * Adding a space (SadimSpaces.sys.mjs, buildNewSpaceButton): a button beside the chip, in the chip's own row, because
+ * adding a space belongs to the space switcher and not to the list of tabs (owner, 2026-12-21: "الترتيب الطبيعي يعم").
+ * It carries the plus the chip's panel card carries, at the chip's height and corner, and its name for a screen
+ * reader; the panel's card and the toolbar's menu keep the same command for the layouts this button is not in.
  * ------------------------------------------------------------------------------------------------------------ */
 
-#sadim-spaces {
+.sadim-space-new {
   display: none;
-}
-
-@media -moz-pref("sidebar.verticalTabs") {
-  #sidebar-container {
-    flex-direction: column;
-
-    > sidebar-main {
-      flex: 1;
-      min-block-size: 0;
-    }
-  }
-
-  #sidebar-container[sidebar-launcher-expanded] > #sadim-spaces:not([hidden]) {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: var(--space-xsmall);
-    padding: var(--space-small);
-  }
-}
-
-.sadim-space {
   appearance: none;
-  display: flex;
   align-items: center;
   justify-content: center;
-  min-inline-size: var(--size-item-large, 32px);
-  min-block-size: var(--size-item-large, 32px);
-  padding: 0;
+  flex: none;
+  box-sizing: border-box;
+  inline-size: var(--tab-min-height);
+  block-size: var(--tab-min-height);
   margin: 0;
+  padding: 0;
   border: none;
-  border-radius: var(--border-radius-medium);
+  border-radius: var(--tab-border-radius);
   background-color: transparent;
-  color: var(--toolbox-text-color);
+  color: var(--sadim-on-room-muted, var(--text-color-deemphasized));
+  font: inherit;
+  -moz-window-dragging: no-drag;
   transition: none;
 
-  &:is(:hover, [selected]) {
-    background-color: var(--button-background-color-ghost-hover);
+  &:is(:hover, [open]) {
+    background-color: var(--tab-background-color-hover, var(--toolbarbutton-background-color-hover));
+    color: var(--sadim-on-room, currentColor);
   }
 
   &:focus-visible {
     outline: var(--focus-outline-width, 2px) solid var(--focus-outline-color);
-    outline-offset: var(--focus-outline-offset, 2px);
+    outline-offset: -2px;
   }
 
-  > .sadim-space-icon {
+  > .sadim-space-new-icon {
+    flex: none;
     inline-size: 16px;
     block-size: 16px;
     -moz-context-properties: fill;
@@ -859,15 +980,23 @@
   }
 }
 
-@media not ((forced-colors) or (prefers-contrast)) {
-  :root:not([lwtheme]) .sadim-space {
-    color: var(--sadim-on-room-muted);
-
-    &:is(:hover, [selected]) {
-      background-color: var(--sadim-room-hover);
-      color: var(--sadim-on-room);
-    }
+@media -moz-pref("sidebar.verticalTabs") {
+  #sidebar-container[sidebar-launcher-expanded] > #sadim-space-head > #sadim-space-new:not([hidden]) {
+    display: flex;
   }
+}
+
+@media not ((forced-colors) or (prefers-contrast)) {
+  :root:not([lwtheme]) #sadim-space-head > #sadim-space-new:not([hidden]):hover {
+    background-color: var(--sadim-room-hover);
+    color: var(--sadim-on-room);
+  }
+}
+
+/* A space's own tabs carry no container line: the chip and the room's tint already name the space
+   (SadimSpaces.render sets [sadim-space-tab]). A tab of a container that is not the window's space keeps its line. */
+.tabbrowser-tab[sadim-space-tab] .tab-context-line {
+  display: none;
 }
 
 /* The close button keeps 4 px from the title, and a hovered or chosen title fades over 2 em, not 1, so a long
@@ -879,6 +1008,14 @@
 
   .tab-close-button {
     margin-inline-start: var(--space-xsmall);
+  }
+
+  /* A row's name is cut by its container, never by its own box: the label measured wider than the container and
+     starting outside it (243 px inside 186 px at x=-5, releases agent, 2026-12-21), which clips the first letters of a
+     long Arabic title in the strip. Keeping the label inside the container leaves the ellipsis and the mask to do the
+     cutting. */
+  .tab-label {
+    max-inline-size: 100%;
   }
 }
 
@@ -944,6 +1081,10 @@
  * Firefox's rule, later. */
 .tab-icon-image[pending] {
   transition: none;
+  /* Firefox's fade leaves the icon at half opacity with a greyscale filter; killing the transition kept the half, so an
+     unloaded tab's icon read as gone rather than grey (owner, 2026-12-21: "sometimes the icons disappear"). The intent
+     of this rule is a grey icon at once, so it is grey and whole. */
+  opacity: 1;
 }
 
 /* The same loader and Saqr Icons' speaker in the list of all tabs */
@@ -1105,10 +1246,35 @@
   overflow: auto;
 }
 
+/* The rail arrives rather than appears: 4 px down and out of nothing, over 200 ms on focus mode's own curve, so the
+   panel reads as one object settling instead of a box switching on (owner, 2026-12-20: "still just a generic dropdown,
+   I want something with a design of its own, with motion and organic"). The cards take the same shape language as the
+   rest of the window: their hover and selected fills fade in over 150 ms instead of switching. Transitions and
+   @starting-style only, like every other motion in this file: no keyframes here. */
+@media (prefers-reduced-motion: no-preference) {
+  #sadim-space-rail {
+    transition:
+      opacity 200ms cubic-bezier(0, 0, 0.58, 1),
+      transform 200ms cubic-bezier(0, 0, 0.58, 1);
+  }
+
+  @starting-style {
+    #sadim-space-panel[state="open"] #sadim-space-rail {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+
+  .sadim-space-card {
+    transition: background-color 150ms cubic-bezier(0, 0, 0.58, 1);
+  }
+}
+
 #sadim-space-rail {
   display: flex;
   flex: none;
   gap: 8px;
+  align-items: stretch;
 }
 
 .sadim-space-card {
@@ -1150,7 +1316,8 @@
 }
 
 .sadim-space-card-name {
-  max-inline-size: 68px;
+  max-inline-size: 100%;
+  text-align: center;
   overflow: hidden;
   font-size: 13px;
   text-overflow: ellipsis;

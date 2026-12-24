@@ -208,26 +208,27 @@ test("the sidebar's side, and its column from the window's edge to the panel's f
 
 test('Back, Forward and Reload stand alone in the toolbar', () => {
   const fresh = ['back-button', 'forward-button', 'stop-reload-button', 'customizableui-special-spring1', 'vertical-spacer', 'urlbar-container', 'customizableui-special-spring2', 'downloads-button', 'unified-extensions-button', 'sidebar-button'];
-  // The sidebar opens at the window's end, so its button is first in the row
-  // there, before the main menu (owner, 2026-12-20).
-  assert.deepEqual(tidyNavbar(fresh), ['back-button', 'forward-button', 'stop-reload-button', 'customizableui-special-spring1', 'vertical-spacer', 'urlbar-container', 'customizableui-special-spring2', 'downloads-button', 'unified-extensions-button', 'sidebar-button']);
+  // The sidebar button is the vertical tabs toggle and stays where
+  // browser.uiCustomization.state puts it: first in the row, ahead of Back
+  // (owner, 2026-12-21; the move to the row's end of 2026-12-20 is withdrawn).
+  assert.deepEqual(tidyNavbar(fresh), ['sidebar-button', 'back-button', 'forward-button', 'stop-reload-button', 'customizableui-special-spring1', 'vertical-spacer', 'urlbar-container', 'customizableui-special-spring2', 'downloads-button', 'unified-extensions-button']);
   // A button next to Reload, as the first beta's sidebar layout showed, moves after the address bar.
   assert.deepEqual(
     tidyNavbar(['back-button', 'forward-button', 'stop-reload-button', 'wasl_sadim-browser-action', 'tab-groups-button', 'customizableui-special-spring1', 'urlbar-container', 'customizableui-special-spring2', 'downloads-button', 'sidebar-button']),
-    ['back-button', 'forward-button', 'stop-reload-button', 'customizableui-special-spring1', 'urlbar-container', 'customizableui-special-spring2', 'wasl_sadim-browser-action', 'tab-groups-button', 'downloads-button', 'sidebar-button']
+    ['sidebar-button', 'back-button', 'forward-button', 'stop-reload-button', 'customizableui-special-spring1', 'urlbar-container', 'customizableui-special-spring2', 'wasl_sadim-browser-action', 'tab-groups-button', 'downloads-button']
   );
   // Home, before Back, moves too; the sidebar button starts the row after it.
   assert.deepEqual(
     tidyNavbar(['home-button', 'back-button', 'urlbar-container', 'sidebar-button']),
-    ['back-button', 'urlbar-container', 'home-button', 'sidebar-button']
+    ['sidebar-button', 'back-button', 'urlbar-container', 'home-button']
   );
   // No address bar in the toolbar: nothing to order against.
   const none = ['back-button', 'home-button'];
   assert.equal(tidyNavbar(none), none);
 });
 
-test("focus mode's compact line: the host only, the reach of back and reload, the load line", async () => {
-  const { FOCUS_LINE, focusHost, nearLineStart, loadFraction } = await import('../SadimTabsModel.sys.mjs');
+test("focus mode's compact line: the host only, the reach of back and reload", async () => {
+  const { FOCUS_LINE, focusHost, nearLineStart } = await import('../SadimTabsModel.sys.mjs');
   assert.deepEqual({ ...FOCUS_LINE }, { HEIGHT: 24, REACH: 120, UNFOLD: 150, TITLE: 2000 });
 
   const web = (spec, host) => ({ spec, scheme: new URL(spec).protocol.slice(0, -1), host });
@@ -247,11 +248,6 @@ test("focus mode's compact line: the host only, the reach of back and reload, th
   assert.equal(nearLineStart({ x: 60, y: 144 }, chip), true);
   assert.equal(nearLineStart({ x: 150, y: 120 }, chip), false);
   assert.equal(FOCUS_LINE.REACH, 120);
-
-  assert.equal(loadFraction(0, 0, -1), 0.1);
-  assert.equal(loadFraction(0.1, 50, 100), 0.45);
-  assert.equal(loadFraction(0.45, 10, 100), 0.45);
-  assert.equal(loadFraction(0.5, 100, 100), 0.9);
 });
 
 test("a space switch moves the page the way the row of spaces runs, and the arriving one comes from the far side", () => {
@@ -271,4 +267,16 @@ test("a space switch moves the page the way the row of spaces runs, and the arri
   assert.equal(spaceSlide({ from: 4, to: 99, ids }), null);
   // A jump of two spaces travels as far as one step: the row is not a place the eye follows.
   assert.deepEqual(spaceSlide({ from: MAIN_SPACE, to: 8, ids }), { out: -SPACE_SLIDE, in: SPACE_SLIDE });
+});
+
+test('the spaces rail arrives as one object, and reduced motion gets it still', async () => {
+  // Owner, 2026-12-20: the spaces panel is "still just a generic dropdown", and he wants motion and something organic.
+  // The rail comes in 4 px down over 200 ms on focus mode's curve, and the cards fade their fills over 150 ms.
+  const { readFileSync } = await import('node:fs');
+  const css = readFileSync(new URL('../tabs.css', import.meta.url), 'utf8');
+  assert.match(css, /#sadim-space-rail \{\s*transition:\s*opacity 200ms cubic-bezier\(0, 0, 0\.58, 1\),\s*transform 200ms cubic-bezier\(0, 0, 0\.58, 1\);/);
+  assert.match(css, /@starting-style \{\s*#sadim-space-panel\[state="open"\] #sadim-space-rail \{\s*opacity: 0;\s*transform: translateY\(-4px\);/);
+  assert.match(css, /\.sadim-space-card \{\s*transition: background-color 150ms cubic-bezier\(0, 0, 0\.58, 1\);/);
+  // Transitions and @starting-style only: this file carries no keyframes at all (rooms.test.mjs holds that)
+  assert.doesNotMatch(css, /@keyframes/);
 });

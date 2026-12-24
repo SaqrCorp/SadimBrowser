@@ -43,8 +43,27 @@ export const PREFS = Object.freeze({
   dailyImage: "sadim.home.daily.image",
 });
 
-/** Sadim's own picture, the new tab's fallback until the day's picture is saved (homepage/lib/wallpaper.svg). */
-export const BUILT_IN_PICTURE = "chrome://newtab/content/sadim/wallpaper.svg";
+/**
+ * Sadim's own pictures, the new tab's fallback until the day's picture is saved: the same three SadimHome.mjs draws
+ * (homepage/lib/backgrounds, packaged at chrome://newtab/content/sadim/backgrounds/), taking the same turn by the day
+ * so the frame and the page are never two different grounds. The list and the turn are repeated rather than imported
+ * because this module stays free of Firefox and of the page's modules for Node's tests; the two must move together
+ * with SADIM_BACKGROUNDS and sadimBackgroundFor in homepage/lib/SadimHomeRules.mjs, and docs/SHIELD.md section 7 is
+ * where the picture is described.
+ */
+export const BUILT_IN_PICTURES = [
+  "chrome://newtab/content/sadim/backgrounds/sadim-bg-1-windows",
+  "chrome://newtab/content/sadim/backgrounds/sadim-bg-2-orbits",
+  "chrome://newtab/content/sadim/backgrounds/sadim-bg-3-network",
+];
+
+/** The one the new tab is showing at `now`: the reader's own calendar day, as the page picks it. */
+export function builtInPicture(now) {
+  const local = new Date(now);
+  const day = Math.floor(Date.UTC(local.getFullYear(), local.getMonth(), local.getDate()) / 86400000);
+  const turn = ((day % BUILT_IN_PICTURES.length) + BUILT_IN_PICTURES.length) % BUILT_IN_PICTURES.length;
+  return `${BUILT_IN_PICTURES[turn]}.svg`;
+}
 
 /**
  * The picture the glass option puts behind the frame, the same one the new tab shows: the saved picture of the day,
@@ -54,9 +73,9 @@ export const BUILT_IN_PICTURE = "chrome://newtab/content/sadim/wallpaper.svg";
  * @param {{background: string, image: string}} prefs sadim.home.background and sadim.home.daily.image (JSON).
  * @returns {string} A URL, or "" for no picture.
  */
-export function framePictureOf({ background, image }) {
+export function framePictureOf({ background, image, now = Date.now() }) {
   if (background === "sadim") {
-    return BUILT_IN_PICTURE;
+    return builtInPicture(now);
   }
   if (background !== "daily") {
     return "";
@@ -65,7 +84,7 @@ export function framePictureOf({ background, image }) {
   try {
     url = JSON.parse(image || "null")?.url;
   } catch {}
-  return typeof url === "string" && /^moz-newtab-wallpaper:\/\/[A-Za-z0-9._-]+$/.test(url) ? url : BUILT_IN_PICTURE;
+  return typeof url === "string" && /^moz-newtab-wallpaper:\/\/[A-Za-z0-9._-]+$/.test(url) ? url : builtInPicture(now);
 }
 
 /** The main space: tabs in no space's container. */
@@ -581,19 +600,6 @@ export function nearLineStart({ x, y }, { left, right, top, bottom }, reach = FO
   return Math.hypot(dx, dy) <= reach;
 }
 
-/**
- * How far the load line is drawn, 0 to 1: the share of the page's bytes Gecko has, never going back, a tenth at the
- * start so the line shows at once, and short of the end until the load stops.
- *
- * @param {number} previous The fraction drawn so far.
- * @param {number} current Bytes so far.
- * @param {number} total Bytes expected, or 0 or less when unknown.
- */
-export function loadFraction(previous, current, total) {
-  const share = total > 0 ? Math.min(current / total, 1) : 0;
-  return Math.min(0.9, Math.max(previous, 0.1, share * 0.9));
-}
-
 /* ---------------------------------------------------------------------------
  * The toolbar's order (owner, 2026-12-13, and 2026-12-20 for the sidebar
  * button): Back, Forward and Reload stand alone. Before the address bar only
@@ -623,10 +629,11 @@ export function tidyNavbar(placements) {
   if (urlbar < 0) {
     return placements;
   }
-  // The sidebar button is placed here too, and it is not an ordinary widget: the
-  // sidebar opens at the window's end, so its button stands first in the row
-  // after the address bar, before the main menu (owner, 2026-12-20: "move it to
-  // the right, first in the row").
+  // The sidebar button is placed here too, and it is not an ordinary widget: it
+  // opens the container that hosts the vertical tab strip, and it stays at the
+  // nav-bar's start, where browser.uiCustomization.state puts it and where the
+  // owner wants the vertical tabs toggle (2026-12-21). It was moved to the row's
+  // end on 2026-12-20 and that is withdrawn with the panel.
   const hasSidebar = placements.includes("sidebar-button");
   const without = hasSidebar ? placements.filter(id => id != "sidebar-button") : placements;
   const at = without.indexOf("urlbar-container");
@@ -635,17 +642,15 @@ export function tidyNavbar(placements) {
   const after = without.slice(at + 1);
   const spring = after.length && isSpacer(after[0]) ? 1 : 0;
   return [
+    // Back at the row's start, ahead of Back, as browser.uiCustomization.state
+    // lists it (owner, 2026-12-21: the vertical tabs toggle returns to where it
+    // was; the panel it used to sit beside is gone).
+    ...(hasSidebar ? ["sidebar-button"] : []),
     ...before.filter(id => !moved.includes(id)),
     "urlbar-container",
     ...after.slice(0, spring),
     ...moved,
     ...after.slice(spring),
-    // Last in the row, so nothing stands between it and the main menu: the owner
-    // asked for it at the window's end, first of the buttons there and ahead of
-    // the menu button itself (2026-12-20, third time of asking). It was moved to
-    // the row's end once already and still landed ahead of the other buttons,
-    // which is what he kept seeing.
-    ...(hasSidebar ? ["sidebar-button"] : []),
   ];
 }
 

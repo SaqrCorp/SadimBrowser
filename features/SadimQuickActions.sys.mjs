@@ -417,7 +417,7 @@ export const ACTIONS = {
     isVisible: () => {
       let tab = topWindow()?.gBrowser.selectedTab;
       return (
-        Services.prefs.getBoolPref("browser.tabs.splitView.enabled", false) &&
+        Services.prefs.getBoolPref("browser.tabs.splitView.enabled", true) &&
         !!tab &&
         !tab.pinned &&
         !tab.splitview

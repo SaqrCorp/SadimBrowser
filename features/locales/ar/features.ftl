@@ -151,6 +151,9 @@ sadim-layout-retype-english =
 sadim-read-later-context =
     .label = احفظ الصفحة للقراءة لاحقًا
     .accesskey = ق
+sadim-read-later-context-unknown =
+    .label = للقراءة لاحقًا: القائمة لم تُحمَّل بعد
+    .accesskey = ق
 sadim-read-later-folder = للقراءة لاحقًا
 
 ## وضع القراءة: تاريخ نشر المقال
@@ -388,6 +391,46 @@ sadim-saqrid-web-sign-out =
     .label = تسجيل الخروج من موقع Saqr ID أيضًا
     .description = سجّل { -brand-short-name } الخروج. وهذا ينهي جلستك على موقع Saqr ID أيضًا، فلا تُدخلك مواقع صقر تك تلقائيًا بعد ذلك.
 
+## بطاقة الاختصارات، المجموعة التالية لـ«مدمج في سديم» في عام (features/sadim-shortcuts.mjs):
+## صفّان، كل واحد يفتح الصفحة التي فيها الشيء نفسه.
+sadim-shortcuts-group =
+    .label = اختصارات
+    .description = الصفحات التي تستخدمها أكثر، على بعد نقرة واحدة.
+sadim-shortcuts-sitedata =
+    .label = الكوكيز والكاش
+    .description = اعرف ما يحتفظ به كل موقع، وامسحه.
+sadim-shortcuts-passwords =
+    .label = كلمات السر
+    .description = المواقع التي حفظت لها كلمة سر.
+
+## بطاقة المزامنة، آخر مجموعة في عام (features/sadim-sync.mjs): ما تمنحه المزامنة لهذا الحساب.
+## صفّ الاستحقاق لا يذكر رقمًا قبل أن يُعرف المنح، و«غير معروف» حالة قائمة بذاتها.
+sadim-sync-group =
+    .label = المزامنة
+    .description = إشاراتك المرجعية وسجلك وتبويباتك وكلمات سرك على كل جهاز تسجّل الدخول عليه.
+sadim-sync-no-account =
+    .label = لم تسجّل الدخول
+    .description = سجّل الدخول بحساب Saqr ID في الأعلى لتشتغل المزامنة.
+sadim-sync-account =
+    .label = مسجّل الدخول باسم { $name }
+    .description = { $email }
+sadim-sync-account-email =
+    .label = { $email }
+    .description = مسجّل الدخول بحساب Saqr ID
+sadim-sync-entitlement-no-account =
+    .label = ما تشمله المزامنة
+    .description = سجّل الدخول لتعرف ما يشمله حسابك.
+sadim-sync-entitlement-unknown =
+    .label = ما تشمله المزامنة غير معروف بعد
+    .description = لا تستطيع المزامنة قراءة ما يشمله هذا الحساب قبل أن تسجّل جهازًا. وما هنا ليس حدًّا فُرض عليك.
+# المتغيرات:
+#   $gigabytes (String): مساحة الحساب بالجيجابايت، بخانة عشرية واحدة، بأرقام الواجهة
+#   $records (String): عدد العناصر التي يجوز للحساب حفظها، بأرقام الواجهة
+#   $devices (String): عدد الأجهزة التي يجوز لسلسلة المزامنة أن تضمها، بأرقام الواجهة
+sadim-sync-entitlement-granted =
+    .label = { $gigabytes } جيجابايت، { $records } عنصرًا، { $devices } جهازًا
+    .description = ما يقوله Saqr ID عن محتوى هذا الحساب. الطبقة المجانية هي الأرضية، والمدفوعة ترفعها.
+
 ## إعدادات سديم بباب خاص بها (SadimSettingsDoor.sys.mjs): زر واحد في أسفل الشريط الجانبي،
 ## بجانب زر التخصيص في فايرفوكس، يفتح الإعدادات على قسم سديم.
 sadim-settings-door =
@@ -399,3 +442,30 @@ sadim-qr-button =
     .tooltiptext = أظهر رمز QR لهذه الصفحة
 sadim-qr-panel-title = رمز QR لهذه الصفحة
 sadim-qr-panel-hint = وجّه كاميرا هاتفك إلى الرمز لتفتح هذه الصفحة هناك.
+
+## إعدادات، حول: الحالة نفسها التي تعرضها نافذة «حول»، حين لا تحمل قناة النسخة ما يُفحَص عليه
+## (patches/0199-sadim-update-state.patch).
+settings-update-not-checked = لم يُفحَص: هذه نسخة اختبار، ولا تصلها التحديثات.
+
+## Wasl's docked panel (features/SadimWaslPanel.sys.mjs; owner, 2026-12-21).
+sadim-wasl-panel-title = وصل
+sadim-wasl-panel-close =
+    .aria-label = إغلاق وصل
+sadim-wasl-splitter =
+    .aria-label = تغيير حجم وصل
+
+sadim-shortcuts-group =
+    .label = اختصارات
+    .description = صفحات سديم نفسها، على بعد نقرة من هنا.
+sadim-shortcuts-sitedata =
+    .label = الكاش وبيانات المواقع
+    .description = ما خزّنته المواقع على هذا الجهاز، وما يمكن مسحه.
+sadim-shortcuts-passwords =
+    .label = كلمات المرور
+    .description = بيانات الدخول المحفوظة على هذا الجهاز.
+
+sadim-updates-header =
+    .label = التحديثات
+sadim-updates-whatsnew =
+    .label = الجديد بعد التحديث
+    .description = صفحة مرة واحدة بعد كل تحديث، تقول ما تغيّر في النسخة اللي انت عليها. مش بتفتح تاني لنفس النسخة.

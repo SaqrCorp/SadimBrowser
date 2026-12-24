@@ -29,11 +29,14 @@ export const PRAYER_METHODS = [
  * never reaches a pref. Defaults (settings/prefs.js) are the same for everyone, everywhere (owner, 2026-12-11 and
  * 2026-12-17): the picture of the day behind the sheet with the Sadim mark, the Today column with the clock and the
  * weather from Nour, SShield's count and Where you left off once they have something, and the Headlines column
- * offering its own switch (newsOffer); the shortcuts, the news and the regional blocks are off. The regional ones
+ * offering its own switch (newsOffer); the news is on, as in Brave; the shortcuts and the regional blocks are off.
  * share the sadim.regional. branch with Settings, Regional, so one switch is one pref wherever it is shown.
  */
 export const SETTINGS = {
   background: { pref: "sadim.home.background", type: "string", oneOf: ["daily", "plain", "sadim"], default: "daily" },
+  // Which of Sadim's three drawings, when the Sadim background is the one picked: empty keeps the day's turn, so a
+  // person who never chooses still sees the artwork change, and one who chooses keeps his pick (row ج7).
+  sadimPicture: { pref: "sadim.home.background.picture", type: "string", oneOf: ["", "1", "2", "3"], default: "" },
   clock: { pref: "sadim.home.clock", type: "boolean", default: true },
   // The SShield card: what SShield blocked, counted on the device (components/sadimshield/SadimShieldCount), for this
   // week (the default) or all time (owner, 2026-12-17).
@@ -41,7 +44,7 @@ export const SETTINGS = {
   shieldPeriod: { pref: "sadim.home.shield.period", type: "string", oneOf: ["week", "all"], default: "week" },
   weather: { pref: "sadim.home.weather", type: "boolean", default: true },
   units: { pref: "sadim.home.weather.units", type: "string", oneOf: ["c", "f"], default: "c" },
-  news: { pref: "sadim.home.news", type: "boolean", default: false },
+  news: { pref: "sadim.home.news", type: "boolean", default: true },
   // The Headlines card's offer while the news is off; its hide button turns this off for good.
   newsOffer: { pref: "sadim.home.news.offer", type: "boolean", default: true },
   // Where you left off: Read later and recently closed tabs, read on the device; empty, the card does not show.
@@ -173,6 +176,44 @@ export function methodFor(pref, countryCode) {
  * heavier picture than before. A width may be stretched by up to a tenth, which a photo behind the page does not show,
 so the 1366 px screen of many older laptops gets 1280 px: 2.25 times fewer pixels to download and decode than 1920.
  */
+/**
+ * Sadim's own pictures for the new tab's background, in the order they take turns: the three drawn backgrounds that
+ * ship in the build (homepage/lib/backgrounds, packaged beside the page). No request, no credit line, nothing to
+ * fetch - so they are what the page shows when the picture of the day has not arrived, and what "Sadim" in the panel
+ * means (owner, 2026-12-20: "خلفيات سديم نفسه الي محطوطين لوكال").
+ */
+export const SADIM_BACKGROUNDS = [
+  "backgrounds/sadim-bg-1-windows",
+  "backgrounds/sadim-bg-2-orbits",
+  "backgrounds/sadim-bg-3-network",
+];
+
+/**
+ * Which of Sadim's own pictures a new tab shows at `now`: one for the whole day, the next one the next day, and the
+ * first again after the third. The turn the picture of the day takes, without the request, but on the reader's own
+ * calendar day: the artwork changes at their midnight, not at a UTC one (owner, 2026-12-21).
+ *
+ * The file is the owner's drawing as he made it, in a light window and a dark one (dev2.5 row ف14: the light copy of
+ * each drawing kept none of his colours), so the window's scheme does not come into it.
+ */
+export function sadimBackgroundFor(now, picture = "") {
+  // A picture the person picked wins over the day's turn (row ج7): the three are his artwork, and choosing one should
+  // keep it. Empty is the turn, so the default stays a picture that changes on its own.
+  const chosen = SADIM_BACKGROUNDS.find(name => name.includes(`-bg-${picture}-`)) ?? null;
+  if (chosen) {
+    return `${chosen}.svg`;
+  }
+  const local = new Date(now);
+  // The local date as a day number: the UTC date of the local year, month and day, so a daylight-saving step or a
+  // timezone with a half-hour offset cannot make two reads of the same local day land on different pictures.
+  const day = Math.floor(Date.UTC(local.getFullYear(), local.getMonth(), local.getDate()) / 86400000);
+  const turn = ((day % SADIM_BACKGROUNDS.length) + SADIM_BACKGROUNDS.length) % SADIM_BACKGROUNDS.length;
+  return `${SADIM_BACKGROUNDS[turn]}.svg`;
+}
+
+/** How many headlines the card may draw: the card's room, not a cap on how many sources the engine may have. */
+export const NEWS_CARD_ROOM = 12;
+
 export const POTD_WIDTHS = [1280, 1920];
 const POTD_STRETCH = 1.1;
 
@@ -313,6 +354,48 @@ const finite = value => (typeof value === "number" && Number.isFinite(value) ? v
  * updatedAt } | null }, or null when the answer is not usable. An unknown condition shows as cloudy; a reading without
  * a temperature is no reading.
  */
+/**
+ * The headlines request, built here so it can be tested without a browser (owner, 2026-12-21, after a morning spent
+ * on a cause that was not the cause): Nour's search API answers 401 to a request with no `lang`, and it matches the
+ * query term against the stories' language, so the term is Arabic in an Arabic interface and English otherwise.
+ * Neither half may be left to a caller.
+ *
+ * @param {string} endpoint sadim.home.news.endpoint
+ * @param {string} locale the interface locale, as Services.locale.appLocaleAsBCP47 gives it
+ * @returns {string} the address to fetch
+ */
+export function newsQueryURL(endpoint, locale) {
+  const lang = String(locale ?? "").toLowerCase().startsWith("ar") ? "ar" : "en";
+  const url = new URL(endpoint);
+  // The card carries world news, not one region's (owner, 2026-12-21: the sources came back as four or five agencies,
+  // mostly Middle East). The set of sources is the engine's index for this term, not a list in this tree, so the term
+  // is what makes it international: "news" alone matched whatever the index holds for that word.
+  url.searchParams.set("q", lang === "ar" ? "أخبار العالم" : "world news");
+  url.searchParams.set("type", "news");
+  url.searchParams.set("recent", "day");
+  url.searchParams.set("lang", lang);
+  // How many the card may draw, not how many sources exist: the row asks that nothing be capped at a number he did not
+  // choose, so the cap is the card's own room rather than a count of agencies.
+  url.searchParams.set("limit", String(NEWS_CARD_ROOM));
+  return url.href;
+}
+
+/**
+ * Nour's answer as the block's stories: a news result with an https address and a title, at most `limit` of them,
+ * the title cut to 200 characters. Anything else in the payload is not a story and is dropped.
+ */
+export function parseNews(json, limit = NEWS_CARD_ROOM) {
+  return (json?.results ?? [])
+    .filter(r => r?.collection === "news" && /^https:\/\//.test(r.url) && r.title)
+    .slice(0, limit)
+    .map(r => ({
+      title: String(r.title).slice(0, 200),
+      url: r.url,
+      site: String(r.site ?? ""),
+      date: r.date,
+    }));
+}
+
 export function parseHere(json) {
   if (!json || typeof json !== "object") {
     return null;
@@ -422,10 +505,15 @@ export function over(top, alpha, bottom) {
 }
 
 /**
- * The dark tint under Firefox's shortcuts on the picture (home.css --sadim-card-tint), after Nour's home cards at
- * SaqrCorp/NourSearch f594907, under white text: over a pure white picture 7.5:1 (homepage/tests/rules.test.mjs).
+ * The tint under Firefox's shortcuts on the picture (home.css --sadim-card-tint), after Nour's home cards at
+ * SaqrCorp/NourSearch f594907: the page's ground laid over the drawing, dark in the dark scheme and light in the light
+ * one, with the sheet's ink on it. Over a pure white picture the names are 18.2:1 in light and 6.4:1 in dark
+ * (homepage/tests/rules.test.mjs).
  */
-export const CARD = { color: [10, 11, 14], alpha: 0.7 };
+export const CARD = {
+  light: { color: [255, 255, 255], alpha: 0.7, text: [20, 21, 27] },
+  dark: { color: [10, 11, 14], alpha: 0.7, text: [236, 236, 238] },
+};
 
 /**
  * The new tab's sheet (home.css --sadim-home-sheet, Rooms 2026-12-19), per colour scheme: opaque, so what is behind it

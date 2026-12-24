@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// What the crawler hands on (docs/DETECTION.md section 8.3). It never
+// What the crawler hands on (SaqrCorp/SShield-Extended's docs/DETECTION.md section 8.3). It never
 // signs and never uploads: it writes files, and the existing tools
 // (tools/build.mjs for a list, emergency.mjs for fast entries, sign.mjs
 // for both) do the rest on the machine that holds the key.

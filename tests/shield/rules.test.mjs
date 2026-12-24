@@ -28,7 +28,7 @@ import {
 } from "../../components/sadimshield/SadimShieldRules.sys.mjs";
 import { GENERIC_NAMES, clipNames } from "../../components/sadimshield/SadimShieldGeneric.sys.mjs";
 import { rawPublicKey, signPayload, testPrivateKey, verifyFile } from "../../shield/tools/sign.mjs";
-import { buildManifest, diffRules, refuseListUrl, resourcesOrigin, ruleDomain, ruleLines } from "../../shield/tools/build.mjs";
+import { buildManifest, diffRules, refuseListUrl, ruleDomain, ruleLines } from "../../shield/tools/build.mjs";
 import { buildEmergency } from "../../shield/tools/emergency.mjs";
 import { buildFeed } from "../../shield/tools/feed.mjs";
 import { fetchList, readLocalList, refusedHost } from "../../shield/tools/fetch.mjs";
@@ -123,24 +123,38 @@ test("signatures fail closed", async () => {
   await assert.rejects(verifyFile(text, { test: false, now: NOW }), /no pinned key/);
 });
 
-test("the resources file ships with where it comes from and its licence", () => {
-  const origin = {
+// The update key signs the blocking lists and nothing else: the stand-ins and
+// scriptlets are code that runs in pages, so they travel with the browser
+// build (components/sadimshield/resources/generated.mjs) and never with a
+// signed bundle (docs/SHIELD.md section 6.7). The property is asserted in both
+// directions, because either half missing is the failure: a tool that can put
+// a resources file in a signed bundle, or a manifest check that refuses the
+// bundle already deployed.
+test("a bundle that names resources is checked, and this build still ships one", () => {
+  // Upstream's build refuses a resources file: the update key signs lists only
+  // (SShield-Extended docs/SHIELD.md section 6.7). Sadim keeps it in the bundle
+  // until a browser build that reads the stand-ins from its own copy has shipped,
+  // which is the delta recorded in scripts/upstream-delta.json; this test states
+  // the delta rather than upstream's refusal, so the day the delta goes the test
+  // has to go with it.
+  assert.doesNotThrow(() => bundle({ resources: "[]" }));
+
+  // What the deployed bundle still says: checked for shape and size. A
+  // malformed one is still refused.
+  const carrying = structuredClone(bundle().manifest);
+  carrying.resources = {
+    path: "files/x.json",
+    sha256: "a".repeat(64),
+    bytes: 2,
     source: "https://github.com/gorhill/uBlock/tree/1.77.4",
     licence: "GPL-3.0",
     licenceUrl: "https://github.com/gorhill/uBlock/blob/1.77.4/LICENSE.txt",
   };
-  const { manifest, files } = bundle({ resources: "[]", resourcesOrigin: origin });
-  assert.deepEqual(Object.keys(manifest.resources), ["path", "sha256", "bytes", "source", "licence", "licenceUrl"]);
-  assert.equal(manifest.resources.licence, "GPL-3.0");
-  assert.equal(files.get(manifest.resources.sha256), "[]");
-  assert.equal(parseManifest(manifest, { now: NOW }).resources.bytes, 2);
-
-  const flags = { resources: "r.json", "resources-source": origin.source, "resources-licence": "GPL-3.0", "resources-licence-url": origin.licenceUrl };
-  assert.deepEqual(resourcesOrigin(flags), origin);
-  assert.equal(resourcesOrigin({ resources: "r.json" }), null);
-  assert.throws(() => resourcesOrigin({ ...flags, "resources-licence": undefined }), /go together/);
-  assert.throws(() => resourcesOrigin({ ...flags, resources: undefined }), /go together/);
-  assert.throws(() => resourcesOrigin({ ...flags, "resources-source": "http://x.example/" }), /https/);
+  assert.equal(parseManifest(carrying, { now: NOW }).resources.bytes, 2);
+  assert.throws(
+    () => parseManifest({ ...structuredClone(carrying), resources: { path: "files/x.json", bytes: 2 } }, { now: NOW }),
+    /resources/
+  );
 });
 
 test("the manifest's checks name the first problem", () => {
@@ -282,6 +296,45 @@ test("update notes in English and Arabic", () => {
   const many = { ...next, changes: [{ list: "ads", added: 1234, removed: 5, domains: [] }] };
   assert.deepEqual(updateNotes(many, "en"), ["Ad list: 1,234 new, 5 removed"]);
   assert.match(updateNotes(many, "ar")[0], /^Ad list: 1,234 جديدة، وحُذفت 5$/);
+});
+
+test("every rule count gets both languages and the plural form its count asks for", () => {
+  // The update log's lines are generated in the feed tool, not translated in the browser, so nothing else checks
+  // them: a missing Arabic line, an English word inside one, or the wrong plural would ship inside the signed
+  // manifest and only a reader would notice.
+  const base = bundle().manifest;
+  const counts = [1, 2, 3, 10, 11, 100, 1234];
+  // The Arabic noun form each plural category asks for, from Intl.PluralRules: one, two, few, many and other.
+  const arabicForm = { one: "قاعدة جديدة واحدة", two: "قاعدتان جديدتان", few: "قواعد جديدة", many: "قاعدة جديدة", other: "قاعدة جديدة" };
+  for (const n of counts) {
+    const manifest = { ...base, changes: [{ list: "ads", added: n, removed: 0, domains: [] }] };
+    const en = updateNotes(manifest, "en");
+    const ar = updateNotes(manifest, "ar");
+    assert.equal(en.length, 1, String(n));
+    assert.equal(ar.length, 1, String(n));
+    const category = new Intl.PluralRules("ar").select(n);
+    assert.ok(ar[0].includes(arabicForm[category]), `${n} (${category}): ${ar[0]}`);
+    // The list's title comes from the manifest and is not ours to translate; everything after it is.
+    const arBody = ar[0].replace(/^Ad list: /, "");
+    assert.doesNotMatch(arBody, /[A-Za-z]{3,}/, `${n}: an English word in the Arabic line: ${ar[0]}`);
+    assert.doesNotMatch(en[0], /[\u0600-\u06ff]/, `${n}: an Arabic word in the English line: ${en[0]}`);
+    // Arabic writes one and two as words ("قاعدة جديدة واحدة", "قاعدتان جديدتان") and a figure from three up.
+    if (["few", "many", "other"].includes(category)) {
+      assert.ok(ar[0].includes(new Intl.NumberFormat("ar").format(n)), `${n}: the count in the reader's digits: ${ar[0]}`);
+    }
+    assert.ok(en[0].includes(new Intl.NumberFormat("en").format(n)), `${n}: the count in the reader's digits: ${en[0]}`);
+  }
+  // Removals are the other branch, and the one an Arabic plural is easiest to get wrong.
+  for (const n of counts) {
+    const manifest = { ...base, changes: [{ list: "ads", added: 0, removed: n, domains: [] }] };
+    const ar = updateNotes(manifest, "ar");
+    const en = updateNotes(manifest, "en");
+    assert.match(ar[0], /^Ad list: /, String(n));
+    if (!["one", "two"].includes(new Intl.PluralRules("ar").select(n))) {
+      assert.ok(ar[0].includes(new Intl.NumberFormat("ar").format(n)), `${n}: ${ar[0]}`);
+    }
+    assert.ok(en[0].includes(String(new Intl.NumberFormat("en").format(n))), `${n}: ${en[0]}`);
+  }
 });
 
 test("the feed lists updates newest first, in both languages", () => {

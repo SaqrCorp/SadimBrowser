@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// One scheduled run (docs/DETECTION.md section 10.4), in this order:
+// One scheduled run (SaqrCorp/SShield-Extended's docs/DETECTION.md section 10.4), in this order:
 //
 //   1. take the lease (two runs never overlap) and honour a back-off;
 //   2. reserve this run's share of today's browser minutes (budget.mjs);
@@ -155,7 +155,7 @@ export async function runOnce({ db, browser, now = Date.now(), fetchImpl = fetch
       const failures = (Number(await getMeta(db, "failures")) || 0) + 1;
       // The reason, kept beside the run: last_run is overwritten by the backoff
       // runs that follow, so on 2026-12-21 the only record of why the browser
-      // stage failed was gone by the time anyone looked (docs/OPERATIONS.md).
+      // stage failed was gone by the time anyone looked (SaqrCorp/SShield-Extended's docs/OPERATIONS.md).
       const failure = {
         at: new Date(now).toISOString(),
         runId,

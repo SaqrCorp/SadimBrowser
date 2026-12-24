@@ -462,10 +462,14 @@ export const SadimSpaces = {
       this.buildSwitcher(win);
       this.apply(win);
     };
+    // The layout decides which chip the window carries, so a window that switches between the tab row and the
+    // sidebar is given the chip for the layout it is now in, and the other one goes.
+    const onLayout = () => this.buildChips(win);
     const prefs = [PREFS.spaceIds, PREFS.spacesEnabled];
     for (const pref of prefs) {
       Services.prefs.addObserver(pref, onChange);
     }
+    Services.prefs.addObserver(PREFS.verticalTabs, onLayout);
     for (const topic of CONTAINER_TOPICS) {
       Services.obs.addObserver(onChange, topic);
     }
@@ -482,6 +486,7 @@ export const SadimSpaces = {
         for (const pref of prefs) {
           Services.prefs.removeObserver(pref, onChange);
         }
+        Services.prefs.removeObserver(PREFS.verticalTabs, onLayout);
         for (const topic of CONTAINER_TOPICS) {
           Services.obs.removeObserver(onChange, topic);
         }
@@ -601,12 +606,22 @@ export const SadimSpaces = {
    */
   buildChips(win) {
     const doc = win.document;
+    // One chip, for the layout the window is in: the tab row's when the tabs are horizontal, the sidebar's when they
+    // are a column. The chip the other layout built is taken away rather than left behind, so a window that switches
+    // between the two never carries a chip nobody can see (2026-12-23: buildChips used to build both and skip any
+    // chip that already existed, so the first one it made stayed for the window's life).
+    const vertical = Services.prefs.getBoolPref(PREFS.verticalTabs, false);
     const places = [
-      ["sadim-space-chip-row", doc.querySelector("#TabsToolbar > .toolbar-items")],
-      ["sadim-space-chip-side", doc.getElementById("sidebar-container")],
+      ["sadim-space-chip-row", doc.querySelector("#TabsToolbar > .toolbar-items"), !vertical],
+      ["sadim-space-chip-side", doc.getElementById("sidebar-container"), vertical],
     ];
-    for (const [id, parent] of places) {
-      if (!parent || doc.getElementById(id)) {
+    for (const [id, parent, wanted] of places) {
+      const existing = doc.getElementById(id);
+      if (!wanted || !parent) {
+        existing?.remove();
+        continue;
+      }
+      if (existing) {
         continue;
       }
       const chip = doc.createElement("button");
@@ -629,7 +644,7 @@ export const SadimSpaces = {
       dots.className = "sadim-space-chip-dots";
       dots.setAttribute("aria-hidden", "true");
       chip.append(icon, mainName, name, dots);
-      chip.addEventListener("click", () => this.openChipMenu(win, chip).catch(console.error));
+      chip.addEventListener("click", () => this.run(win, "Spaces", () => this.openChipMenu(win, chip)));
       chip.addEventListener("contextmenu", event => {
         // Not the tab strip's own menu
         event.preventDefault();
@@ -687,7 +702,7 @@ export const SadimSpaces = {
       add.className = "sadim-space-card sadim-space-card-new";
       add.addEventListener("click", () => {
         panel.hidePopup();
-        this.addSpace(win).catch(console.error);
+        this.run(win, "New space", () => this.addSpace(win));
       });
       const addIcon = doc.createXULElement("image");
       addIcon.className = "sadim-space-card-icon";
@@ -772,7 +787,7 @@ export const SadimSpaces = {
     const item = doc.createXULElement("menuitem");
     item.id = "toolbar-context-sadimNewSpace";
     doc.l10n.setAttributes(item, "sadim-spaces-new");
-    item.addEventListener("command", () => this.addSpace(win).catch(console.error));
+    item.addEventListener("command", () => this.run(win, "New space", () => this.addSpace(win)));
     const anchor = doc.getElementById("toolbar-context-openANewTab");
     if (anchor) {
       anchor.after(item);
@@ -844,7 +859,7 @@ export const SadimSpaces = {
             const selected = win.gBrowser.selectedTabs;
             const moving = selected.includes(target) ? [...selected] : [target];
             for (const tab of moving) {
-              this.moveToSpace(win, tab, space.userContextId).catch(console.error);
+              this.run(win, "Move to Space", () => this.moveToSpace(win, tab, space.userContextId));
             }
           });
           return choice;
@@ -992,6 +1007,40 @@ export const SadimSpaces = {
   },
 
   /**
+   * Run one spaces command and report it if it fails.
+   *
+   * Every command here is a promise chain a person triggered: a dialog that
+   * will not open, a container that will not save, a tab that will not move.
+   * A bare `.catch(console.error)` put that in a log nobody reads, and a night
+   * of testing read an item that silently did nothing (source audit,
+   * 2026-12-21). The failure is logged with the command's name and shown in a
+   * notification on the page.
+   */
+  async run(win, what, task) {
+    try {
+      await task();
+    } catch (error) {
+      console.error(`Sadim spaces: ${what} failed`, error);
+      await this.showFailure(win);
+    }
+  },
+
+  /** The one notification a spaces failure shows: the page's own, warning priority, once. */
+  async showFailure(win) {
+    const browser = win.gBrowser?.selectedBrowser;
+    const box = browser && win.gBrowser.getNotificationBox(browser);
+    if (!box) {
+      return;
+    }
+    const value = "sadim-spaces-failed";
+    if (box.getNotificationWithValue(value)) {
+      return;
+    }
+    const label = await win.document.l10n.formatValue(value);
+    box.appendNotification(value, { label, priority: box.PRIORITY_WARNING_HIGH }, []);
+  },
+
+  /**
    * New space: the container dialog for a new container, filled in with the next space's name and a free colour.
    * Firefox makes the container only when the dialog is saved; it then becomes a space and shows. Cancel leaves no
    * container and no space.
@@ -1046,12 +1095,12 @@ export const SadimSpaces = {
     if (!identity) {
       return;
     }
-    win.gDialogBox
-      .open(CONTAINER_DIALOG, {
+    this.run(win, "Edit space", () =>
+      win.gDialogBox.open(CONTAINER_DIALOG, {
         userContextId,
         identity: { ...identity, name: service.getUserContextLabel(userContextId) },
       })
-      .catch(console.error);
+    );
   },
 
   /** The switcher's menu: Edit space and Remove space on a space of the user's, and New space. */
@@ -1076,11 +1125,11 @@ export const SadimSpaces = {
       menu.addEventListener("command", ({ target }) => {
         const id = Number(menu.dataset.userContextId);
         if (target.id == "sadim-space-menu-edit") {
-          this.editSpace(win, id);
+          this.run(win, "Edit space", () => this.editSpace(win, id));
         } else if (target.id == "sadim-space-menu-remove") {
-          this.remove(id);
+          this.run(win, "Remove space", () => this.remove(id));
         } else if (target.id == "sadim-space-menu-new") {
-          this.addSpace(win).catch(console.error);
+          this.run(win, "New space", () => this.addSpace(win));
         }
       });
       doc.getElementById("mainPopupSet").append(menu);

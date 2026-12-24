@@ -325,6 +325,25 @@ jobs:
       - name: Apply Sadim's files
         run: scripts/apply.sh engine windows-x86_64
 
+      - name: Source stamp
+        # What the artifact says it was built from. application.ini and
+        # platform.ini carry SourceStamp, and the packager fills it from
+        # MOZ_SOURCE_CHANGESET (build/moz.build). Unset, configure keeps
+        # whatever the upstream source tree shipped, and then every build of
+        # every commit claims the same source: on 2026-12-21 the builds of
+        # fb92f5f and of an earlier commit both said f358a201, which is no
+        # commit of this repository at all. sourcestamp.txt is written too, so
+        # the value is there whichever way configure looks for it.
+        run: |
+          echo "MOZ_SOURCE_CHANGESET=$GITHUB_SHA" >> "$GITHUB_ENV"
+          echo "MOZ_SOURCE_REPO=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" >> "$GITHUB_ENV"
+          # Mozilla's own shape for the file (make-sourcestamp-file), in case
+          # configure reads it instead of the variable.
+          {
+            echo "URL=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+            echo "CHANGESET=$GITHUB_SHA"
+          } > engine/sourcestamp.txt
+
       - name: Build ID
         # One build ID for the whole job. Without it, packaging regenerates
         # application.ini and platform.ini with a later ID than the one
@@ -398,6 +417,39 @@ jobs:
             echo "| Object directory | $(du -sh obj-sadim | cut -f1) |"
             echo "| Toolchain cache | ${{ steps.toolchains.outputs.cache-hit == 'true' && 'restored' || 'cold' }} |"
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Source stamp in the package
+        # The stamp the build wrote is the one the package carries: a package
+        # that names another commit fails here rather than reaching a draft
+        # release (scripts/check-source-stamp.py).
+        env:
+          FILE: ${{ steps.package.outputs.file }}
+        run: python3 scripts/check-source-stamp.py --expect "$GITHUB_SHA" "out/$FILE"
+
+      - name: MSIX repackage available
+        # The Microsoft Store needs MSIX, and the NSIS installer wrapped in a
+        # 7-Zip self-extractor (scripts/sadim-sfx.py) is not one: a store
+        # submission needs MSIX or another approved format. Whether the engine
+        # can make one is a fact about the tree, not a plan, so it is asked
+        # here on every Windows build: usage means the row is an identity and a
+        # wiring job, an error means it is a port. It never fails the build.
+        working-directory: engine
+        run: |
+          status=0
+          output="$(./mach repackage msix --help 2>&1)" || status=$?
+          {
+            echo "### MSIX repackage"
+            echo
+            if [ "$status" = 0 ]; then
+              echo "\`mach repackage msix --help\` printed usage: the engine can build an MSIX."
+            else
+              echo "\`mach repackage msix --help\` failed with status $status: the engine cannot build an MSIX as it stands."
+            fi
+            echo
+            echo '```'
+            echo "$output" | head -40
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Update file
         # A complete MAR of the package for Firefox's updater, stamped with this

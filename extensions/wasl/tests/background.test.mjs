@@ -32,7 +32,6 @@ const menus = [];
 const created = [];
 const removed = [];
 const updated = [];
-let sidebarOpened = 0;
 let nextTabId = 100;
 const updatedListeners = new Set();
 const removedListeners = new Set();
@@ -104,7 +103,8 @@ globalThis.browser = {
     create: (item) => menus.push(item),
     onClicked: { addListener: (listener) => (onMenuClicked = listener) },
   },
-  sidebarAction: { open: async () => (sidebarOpened += 1) },
+  // Wasl's button asks the frame to toggle the docked panel (owner, 2026-12-21).
+  browserAction: { onClicked: { addListener: () => {} } },
   sadimWasl: {
     onAction: { addListener: (listener) => (onAction = listener) },
     onAccountRequest: { addListener: (listener) => (onAccountRequest = listener) },
@@ -500,7 +500,8 @@ test('a page action reads only the tab it was picked on, and only what it needs'
   assert.equal(scripted.length, 0, 'opening the panel reads nothing');
 
   onMenuClicked({ menuItemId: 'summarise' }, tabs[0]);
-  assert.equal(sidebarOpened, 1, 'the click opens the panel');
+  // The panel is the add-on's own popup now (owner, 2026-12-21), so a context-menu click runs the action and opens
+  // nothing: there is no sidebar to open.
   await until(() => panel.sent.filter((m) => m.type === 'action').length === 2, 'the read');
   assert.deepEqual(scripted.map((s) => [s.target.tabId, s.func.name]), [[7, 'readPage']]);
   assert.deepEqual(panel.sent.filter((m) => m.type === 'action').map((m) => [m.windowId, m.reading]), [[1, true], [1, false]]);

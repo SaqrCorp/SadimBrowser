@@ -18,6 +18,12 @@ pref("intl.locale.requested", "");
 // own first-run screens (language, tab position, default browser), which
 // scripts/apply.sh adds from settings/firstrun.json as
 // browser.aboutwelcome.screens; none of Mozilla's onboarding screens show.
+// That start opens them once and never again: the start page below is the last
+// session, and a profile that has never started has none, so the first window
+// would land on a new tab instead of the welcome. components/sadimupdate
+// answers for the page itself on a first start and records
+// sadim.firstrun.welcomeShown, so the screens appear exactly once (patches/0032,
+// N1).
 // After an update to a higher Sadim version on the beta or release channel,
 // the first start opens Sadim's update log for that version once, as the
 // selected tab beside the tabs the start opens anyway (components/sadimupdate,
@@ -68,7 +74,13 @@ pref("browser.preonboarding.enabled", false);
 // Tab groups and split view are on in Firefox already and stay on. Smart tab
 // groups are off: their model downloads from Mozilla's model hub.
 pref("sidebar.revamp", true);
-pref("sidebar.main.tools", "aichat,history,bookmarks");
+// The sidebar's tools strip: empty, because the panel it opens is being removed
+// (owner, 2026-12-21: "the Firefox sidebar is a Firefox idea and it should go at
+// the root"). Empty is the interim: with no entries the strip draws nothing and
+// no panel opens from it, while #sidebar-container stays because the vertical tab
+// strip lives in it. Wasl's own button is the route to Wasl once Wasl has a
+// surface that is not the sidebar.
+pref("sidebar.main.tools", "");
 // No Mozilla card with its fox mascot over the pinned tabs.
 pref("sidebar.verticalTabs.dragToPinPromo.dismissed", true);
 pref("browser.tabs.groups.enabled", true);
@@ -155,6 +167,19 @@ pref("app.update.interval", 21600);
 pref("app.update.promptWaitTime", 691200);
 pref("app.update.checkInstallTime.days", 63);
 pref("app.update.badgeWaitTime", 0);
+
+// The User Agent keeps Firefox's token and adds Sadim's after it (owner's audit,
+// 2026-12-21, approved by him the same night): "Mozilla/5.0 (X11; Linux x86_64;
+// rv:153.0) Gecko/20100101 Firefox/153.0 Sadim/153.0". The Sadim token is
+// MOZ_APP_UA_NAME, implied as "Sadim" in patches/0010-ua-name.patch, because
+// configure accepts that option only from the project and refuses it from a
+// branding confvars. This pref is what keeps the "Firefox/153.0" compat token
+// once the app is no longer named Firefox (nsHttpHandler.cpp:1078-1081 appends
+// the Firefox token when the app is Firefox or this pref is on, and the app's
+// own token when it is not; the pref itself is read at 1321-1323 through
+// UA_PREF). Never a replacement for the Firefox token: sites branch on it,
+// addons.mozilla.org among them.
+pref("general.useragent.compatMode.firefox", true);
 // Windows installs are per user with no maintenance service, so background
 // updates need this (firefox.js:197; firefox-engineering.md section 4.7).
 pref("app.update.background.allowUpdatesForUnelevatedInstallations", true);
@@ -338,12 +363,16 @@ pref("browser.newtabpage.activity-stream.showWeather", false);
 pref("browser.newtabpage.activity-stream.widgets.weather.enabled", false);
 pref("browser.newtabpage.activity-stream.improvesearch.topSiteSearchShortcuts", false);
 pref("browser.topsites.useRemoteSetting", false);
-// No default shortcuts and no pinned ones (owner, 2026-12-11): no news site,
-// no Wasl tile. The shortcuts are off by default (sadim.home block below);
-// turned on, they show the user's own sites from history, and "Add Shortcut"
-// stays. tests/defaults/test_defaults.py fails if a default or pinned tile
-// comes back. sadim.newtab.siteLabels (read by patches/0047) names a default
-// shortcut in the interface language; with none, it is empty.
+// No pinned shortcuts, and the default ones follow the person's country
+// (owner, 2026-12-21, row ص5: default sites that are not the same for every
+// user but follow where the person is): features/SadimDefaultSites.mjs writes
+// default.sites and sadim.newtab.siteLabels on the default branch at each
+// start, from features/SadimRegion.sys.mjs, and Firefox's own top sites let the
+// sites the person visits most take the slots from them. Both are empty here,
+// so a build that never ran that step shows the add tile rather than a list
+// from the wrong place. The block itself is on (owner, 2026-12-21: "خلي ال
+// shortcuts في ال new tab شغالة by default"), so it shows the user's own sites
+// from history, and "Add Shortcut" stays.
 pref("browser.newtabpage.activity-stream.default.sites", "");
 pref("sadim.newtab.siteLabels", "{}");
 // No Firefox wallpapers: the picture behind the new tab is Sadim's (the
@@ -407,6 +436,18 @@ pref("extensions.getAddons.cache.enabled", false);
 pref("extensions.htmlaboutaddons.recommendations.enabled", false);
 
 // Mozilla accounts and Sync: off (internal architecture notes section 3).
+//
+// Sadim's own sync is not Mozilla's: a Saqr ID assertion becomes a sync token at
+// sync.saqrcorp.tech (sync/docs/SYNC-TOKEN.md, the contract; sync/README.md, the
+// server). The token server is named here, and nothing else is, because the rest
+// of the wiring is not a value that can be written down yet: Firefox reaches an
+// identity through an OAuth flow Sadim has no counterpart for, and the assertion
+// that replaces it comes from Wasl's branch sync/assertion (commit 4eb4f2c3),
+// which is not live. Until it is, this pref points at a server the browser never
+// calls, and identity.fxaccounts.enabled stays false below: turning it on before
+// the assertion exists would put a sign-in screen in front of a person that ends
+// at Mozilla's accounts, on a browser that is not Mozilla's.
+pref("identity.sync.tokenserver.uri", "https://sync.saqrcorp.tech/1.0/sync/1.5");
 pref("identity.fxaccounts.enabled", false);
 
 // Safe Browsing: off, and not offered. It needs Google's key and an agreement,
@@ -626,16 +667,27 @@ pref("browser.sadim.kids.enabled", false);
 // shortcuts and the news are off, each one switch in the customise panel
 // behind the page's one gear button, and stay as the user leaves them. The
 // regional blocks and their switches show only in MENA (owner, 2026-12-18).
+// Wasl's docked panel (features/SadimWaslPanel.sys.mjs; owner, 2026-12-21). On by default: the pref exists so
+// the panel can be turned off with a config change if a build shows something wrong, not so it ships invisible.
+pref("sadim.wasl.panel", true);
+// The width the person left it at, in px (320 at the narrowest, 75vw at the widest).
+pref("sadim.wasl.panel.width", 360);
+// The width it keeps while it floats over the page (features/SadimWaslPanel.sys.mjs, NARROW_AT): a floating panel
+// has its own width, since it is not sharing the row with the page.
+pref("sadim.wasl.panel.floatWidth", 360);
+
 pref("sadim.home.background", "daily");
+pref("sadim.home.background.picture", "");
 pref("browser.newtabpage.activity-stream.hideLogo", false);
-pref("browser.newtabpage.activity-stream.feeds.topsites", false);
+pref("browser.newtabpage.activity-stream.feeds.topsites", true);
 pref("sadim.home.clock", true);
 pref("sadim.home.shield", true);
 // The SShield card counts this week ("week") or all time ("all"); the customise panel and Settings, Home choose.
 pref("sadim.home.shield.period", "week");
 pref("sadim.home.weather", true);
 pref("sadim.home.weather.units", "c");
-pref("sadim.home.news", false);
+// The headlines are on out of the box, as they are in Brave: the card is the page's news, not an offer to turn it on
+pref("sadim.home.news", true);
 pref("sadim.home.news.offer", true);
 pref("sadim.home.resume", true);
 pref("sadim.home.city", "");
@@ -811,18 +863,26 @@ pref("browser.toolbars.bookmarks.visibility", "never");
 // The sidebar layout, Arc-style, when vertical tabs are on: tabs, pinned tabs
 // and spaces in the sidebar. The address bar stays in the toolbar at the top
 // in both layouts (owner, 2026-12-16).
-// Focus mode (tabs/SadimFocus.sys.mjs; owner, 2026-12-16): off; the focus
-// button at the toolbar's end or Ctrl+Shift+F turns it on. The pointer at the
-// top of the window brings the full toolbar (revealOnLine) and at the window's
-// edge the sidebar (revealOnEdge), each after revealDelay ms (0 to 500); the
-// frame goes hideDelay ms (150 to 1000) after the pointer moves off it. The
-// edge on by default and the two delays are SadimBrowser #129's answer to the
-// owner's ask of 2026-12-18, "make easy gestures like in zen on compact mode"
-// (docs/research/2026-12-18-focus-mode-motion.md). hintShown records the
-// one-time hint. On by default from 2026-12-20 (the owner's word, dev1): off,
-// the one behaviour that makes Sadim feel unlike Firefox is invisible in a
-// fresh profile. A first run shows the hint once (sadim.focus.hintShown).
-pref("sadim.focus.enabled", true);
+// Focus mode (tabs/SadimFocus.sys.mjs; owner, 2026-12-16): off by default. The
+// focus button at the toolbar's end or Ctrl+Shift+F turns it on, and both stay
+// exactly as they are. The pointer at the top of the window brings the full
+// toolbar (revealOnLine) and at the window's edge the sidebar (revealOnEdge),
+// each after revealDelay ms (0 to 500); the frame goes hideDelay ms (150 to
+// 1000) after the pointer moves off it. The edge on by default and the two
+// delays are SadimBrowser #129's answer to the owner's ask of 2026-12-18,
+// "make easy gestures like in zen on compact mode"
+// (docs/research/2026-12-18-focus-mode-motion.md).
+// Off by default is his answer, given on 2026-12-21. At 00:30:03 that day he wrote «متخليش وضع التشغيل شغال by default
+// و في مشاكل في صور ساديم نفسها الي هي انت صممتها مش عايزة تظهر»: something running by default, and Sadim's own
+// pictures not showing what he designed. It was read as focus mode and he was asked whether «وضع التشغيل» names it;
+// he answered that he meant turn it off, do not have it on by default. The line follows that, and so does the
+// assertion in tests/defaults: with focus mode on, a fresh profile draws the
+// toolbar as one 24 px line and hides the tab strip (tabs/tabs.css, "Focus mode"), so a picture of Sadim does not show
+// the browser's own chrome. It was on by default from 2026-12-20 for the opposite reason, and the two change together.
+// hintShown records the one-time hint, which shows when focus mode first turns
+// on (SadimFocus, on the switch to active). A fresh profile that never turns
+// focus mode on never shows it and never sets this pref.
+pref("sadim.focus.enabled", false);
 pref("sadim.focus.revealDelay", 50);
 pref("sadim.focus.hideDelay", 150);
 pref("sadim.focus.revealOnLine", true);

@@ -107,7 +107,17 @@ export const SadimTabMarks = {
     tab.toggleAttribute("sadim-tab-icon", !!icon);
     const image = tab.iconImage ?? tab.querySelector(".tab-icon-image");
     if (image) {
-      image.src = icon ? ICON_URL(icon) : tab.linkedBrowser?.mIconURL || "";
+      if (icon) {
+        image.src = ICON_URL(icon);
+      } else if (tab.linkedBrowser?.mIconURL) {
+        image.src = tab.linkedBrowser.mIconURL;
+      } else {
+        // No mark and no favicon yet: a tab restored with the session, or one still loading. Blanking the src here
+        // drew an empty slot for the rest of the tab's life, because nothing re-applies the page's icon when it
+        // arrives - the row lost its icon and never got it back (owner, 2026-12-21: "sometimes the icons disappear").
+        // Taking the attribute off leaves the element to Firefox, which sets it again when the page's icon is known.
+        image.removeAttribute("src");
+      }
     }
     tab.toggleAttribute("sadim-tab-color", !!color);
     if (color) {
@@ -130,9 +140,11 @@ export const SadimTabMarks = {
     lazy.SessionStore.setCustomTabValue(tab, TAB_NAME_KEY, name ?? "");
     if (!name) {
       // The page's own title, not the name coming off the tab: that is where the name is, so reading it back would
-      // put the name straight back on
+      // put the name straight back on. A tab with no title yet (restored, still loading, or a page that never set
+      // one) keeps the label it has rather than being given an empty one, which drew a row with no name at all
+      // (owner, 2026-12-21: "sometimes the tab names disappear entirely").
       const browser = tab.linkedBrowser;
-      tab.label = browser?.contentTitle || browser?.currentURI?.displaySpec || "";
+      tab.label = browser?.contentTitle || tab.label || browser?.currentURI?.displaySpec || "";
     }
     this.apply(win, tab);
     return name;

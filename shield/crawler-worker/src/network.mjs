@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// Which hosts the Worker may open at all (docs/DETECTION.md sections 4 and
+// Which hosts the Worker may open at all (SaqrCorp/SShield-Extended's docs/DETECTION.md sections 4 and
 // 8.1). The command line resolves every request host and refuses a private
 // answer (crawler/src/browser.mjs, makeNetworkPolicy). A Worker has no
 // resolver of its own, so this asks Cloudflare's DNS-over-HTTPS service the

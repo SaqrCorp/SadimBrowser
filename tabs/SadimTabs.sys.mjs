@@ -41,6 +41,9 @@ import { SadimSpaces } from "moz-src:///browser/components/sadimtabs/SadimSpaces
 import { SadimTabGroups } from "moz-src:///browser/components/sadimtabs/SadimTabGroups.sys.mjs";
 import { SadimTabMarks } from "moz-src:///browser/components/sadimtabs/SadimTabMarks.sys.mjs";
 import { PrivateBrowsingUtils } from "resource://gre/modules/PrivateBrowsingUtils.sys.mjs";
+// Wasl's docked panel (features/SadimWaslPanel.sys.mjs). Reached as a module rather than through the window: this build
+// sets no window global for it (measured: window.gSadimWaslPanel is undefined in the artifact).
+import { SadimWaslPanel } from "moz-src:///browser/components/sadimfeatures/SadimWaslPanel.sys.mjs";
 
 const HTML = "http://www.w3.org/1999/xhtml";
 
@@ -55,8 +58,12 @@ export { TABS_FTL };
  * true from the first tidy). Raise TIDY_VERSION whenever the order changes.
  */
 const TOOLBAR_TIDY_VERSION = "sadim.toolbar.tidyVersion";
-/** The current tidy: 2 is the sidebar button at the row's end, ahead of the menu (owner, 2026-12-20). */
-export const TIDY_VERSION = 2;
+/** The current tidy: 3 is the sidebar button at the row's start, ahead of Back, where browser.uiCustomization.state
+ * lists it (owner, 2026-12-21: "رجع زرار ال sidebar مكانه القديم", "رجعه لمكانه الاصلي الي علي الشمال"). 2 was the
+ * button at the row's end, ahead of the menu (owner, 2026-12-20), and the return to the start changed tidyNavbar
+ * without raising this number, so a profile that had tidied at 2 - his, after the 2026-12-20 build - kept the row of
+ * 2 and would have shown the button in the wrong place again. */
+export const TIDY_VERSION = 3;
 
 export const SadimTabs = {
   init(win) {
@@ -67,6 +74,7 @@ export const SadimTabs = {
     // Once per window: the focus button, which CustomizableUI may build first, links the same file (SadimFocus).
     win.MozXULElement.insertFTLIfNeeded(TABS_FTL);
     this.tidyToolbar(win);
+    this.removeSidePanel(win);
     this.trackSizes(win);
     this.addKeys(win);
     this.addContextMenuItem(win);
@@ -77,6 +85,34 @@ export const SadimTabs = {
     SadimSpaces.initWindow(win);
     SadimPanels.initWindow(win);
     SadimTabGroups.initWindow(win);
+  },
+
+  /**
+   * Firefox's side panel goes (owner, 2026-12-21: "remove it completely, remove it", and he accepts losing Ctrl+H and
+   * Ctrl+Shift+B with it). The box itself stays, because the vertical tab strip lives in it (#sidebar-box carries the
+   * 55vw ceiling and the 18em floor the strip is laid out in); what goes is every way into it that is not the tabs:
+   * the two keys, and the menu rows that point at those views. Nothing here touches #sidebar-box, #sidebar or the
+   * tabs' own entry, so the strip is unaffected.
+   */
+  removeSidePanel(win) {
+    const doc = win.document;
+    // The keys that opened Firefox's own panel, and the Library row that reaches the same views (owner, 2026-12-21:
+    // "remove it completely", accepting that Ctrl+H and Ctrl+Shift+B go with it). The ids are the ones this build
+    // draws: showAllHistoryKb, viewBookmarksSidebarKb and menu_bookmarksSidebar, measured in the window.
+    for (const id of ["showAllHistoryKb", "viewBookmarksSidebarKb", "menu_bookmarksSidebar"]) {
+      doc.getElementById(id)?.remove();
+    }
+    // Ctrl+Alt+W opens Wasl's panel. The owner settled the binding himself on 2026-12-21 after Ctrl+Shift+W was
+    // offered: nothing loses a shortcut this way, since Ctrl+W still closes the tab and Ctrl+Shift+W still closes the
+    // window. Wasl's button does not move; this only adds the keyboard way to the panel it already opens.
+    if (!doc.getElementById("key_sadimWaslPanel")) {
+      const key = doc.createXULElement("key");
+      key.id = "key_sadimWaslPanel";
+      key.setAttribute("key", "W");
+      key.setAttribute("modifiers", "accel,alt");
+      key.addEventListener("command", () => SadimWaslPanel.toggle(win));
+      doc.getElementById("mainKeyset")?.append(key);
+    }
   },
 
   /**
@@ -179,7 +215,7 @@ export const SadimTabs = {
   /**
    * Once per profile and tidy version, Back, Forward and Reload are left
    * standing alone: any other button before the address bar moves after it and
-   * the sidebar button goes last (tidyNavbar). A layout the user makes
+   * the sidebar button goes first (tidyNavbar). A layout the user makes
    * afterwards is theirs until the next tidy version, which is how a change of
    * order reaches a profile that already had an older one.
    */

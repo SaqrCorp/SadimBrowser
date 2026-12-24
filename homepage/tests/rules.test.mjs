@@ -8,6 +8,8 @@ import assert from "node:assert/strict";
 import {
   keepFocus,
   LAYOUTS,
+  SADIM_BACKGROUNDS,
+  sadimBackgroundFor,
   RESUME_MAX,
   CARD,
   SHEET,
@@ -35,6 +37,9 @@ import {
   potdWidth,
   searchCities,
   weatherPlan,
+  newsQueryURL,
+  parseNews,
+  NEWS_CARD_ROOM,
 } from "../lib/SadimHomeRules.mjs";
 
 const defaults = Object.fromEntries(Object.entries(SETTINGS).map(([k, v]) => [k, v.default]));
@@ -48,12 +53,17 @@ test("defaults are the same everywhere: the picture, the clock, the weather, SSh
   // On (owner, 2026-12-17), but with nothing blocked yet SShield sends no count, so the card shows no zero
   assert.equal(defaults.shield, true);
   assert.equal("stats" in SETTINGS, false);
-  for (const name of ["news", "hijri", "prayer", "ramadan"]) {
+  // The headlines are on out of the box, as they are in Brave (owner, 2026-12-21: the news display is what he saw
+  // broken, and the card offered a switch instead of the news)
+  assert.equal(defaults.news, true);
+  for (const name of ["hijri", "prayer", "ramadan"]) {
     assert.equal(defaults[name], false, name);
   }
   assert.equal(defaults.digits, false);
   assert.equal(defaults.city, "");
-  assert.equal(layoutOf(defaults), "inspirational");
+  // With the headlines on, the defaults are the informational layout, not the inspirational one: the presets are
+  // distinguished by the news, and the news is on out of the box.
+  assert.equal(layoutOf(defaults), "informational");
 });
 
 test("layouts never turn on a regional block", () => {
@@ -150,11 +160,19 @@ test("the sheet is opaque: text 4.5:1 and its focus line 3:1 on the picture's fi
   assert.equal(contrast(SHEET.light.secondary, SHEET.light.plain).toFixed(1), "5.8");
 });
 
-test("the shortcuts' tint on the picture keeps white names 4.5:1 on a pure white picture, with no tint over the picture", () => {
+test("the shortcuts' tint on the picture is the page's ground in both schemes, and the names keep 4.5:1 on a pure white picture", () => {
   const white = [255, 255, 255];
-  const card = over(CARD.color, CARD.alpha, white);
-  assert.equal(contrast(white, card).toFixed(1), "7.5");
-  assert.ok(contrast(white, card) >= 4.5);
+  const fill = scheme => over(CARD[scheme].color, CARD[scheme].alpha, white);
+  assert.equal(contrast(CARD.light.text, fill("light")).toFixed(1), "18.2");
+  assert.equal(contrast(CARD.dark.text, fill("dark")).toFixed(1), "6.4");
+  for (const scheme of ["light", "dark"]) {
+    assert.ok(contrast(CARD[scheme].text, fill(scheme)) >= 4.5, scheme);
+  }
+  // The plate the picture actually gets (home.css, body.sadim-image): 0.86, not the token's 0.7. The secondary ink is
+  // held to 4.5:1 too, because the credit's grey sits on the same plate; at 0.62 it was 2.5:1 over a white picture.
+  const plate = over([10, 11, 14], 0.86, white);
+  assert.equal(contrast(CARD.dark.text, plate).toFixed(1), "11.6");
+  assert.equal(contrast(SHEET.dark.secondary, plate).toFixed(1), "6.1");
 });
 
 const potd = (info, title = "File:Example.jpg") => ({ query: { pages: [{ title, imageinfo: [info] }] } });
@@ -344,4 +362,73 @@ test("the search box sends one clean line, and nothing for a blank box", () => {
   assert.equal(searchQuery("   "), "");
   assert.equal(searchQuery(null), "");
   assert.equal(searchQuery("x".repeat(300)).length, 200);
+});
+
+test("the headlines request is localized and always carries lang, which the server needs", () => {
+  // Nour answers 401 to a request without lang, and matches the query term against the stories' language, so both
+  // halves are the builder's job and neither can be left out by a caller (owner, 2026-12-21).
+  const endpoint = "https://search.nourengine.workers.dev/api/v1/search";
+  for (const locale of ["ar", "ar-EG", "AR"]) {
+    const url = new URL(newsQueryURL(endpoint, locale));
+    assert.equal(url.searchParams.get("lang"), "ar", locale);
+    assert.equal(url.searchParams.get("q"), "أخبار العالم", locale);
+  }
+  for (const locale of ["en-US", "fr", "", null, undefined]) {
+    const url = new URL(newsQueryURL(endpoint, locale));
+    assert.equal(url.searchParams.get("lang"), "en", String(locale));
+    assert.equal(url.searchParams.get("q"), "world news", String(locale));
+  }
+  const url = new URL(newsQueryURL(endpoint, "ar-EG"));
+  assert.equal(url.searchParams.get("type"), "news");
+  assert.equal(url.searchParams.get("recent"), "day");
+  // The card's room, not a count of agencies: the row asks that no source count be capped at a number he did not
+  // choose (owner, 2026-12-21: four or five agencies, mostly Middle East)
+  assert.equal(url.searchParams.get("limit"), String(NEWS_CARD_ROOM));
+  assert.ok(NEWS_CARD_ROOM > 6, "the card is not capped at the old six");
+  assert.equal(url.origin + url.pathname, "https://search.nourengine.workers.dev/api/v1/search");
+});
+
+test("a real payload becomes stories, and anything that is not a story is dropped", async () => {
+  const { readFileSync } = await import("node:fs");
+  const json = JSON.parse(readFileSync(new URL("./fixtures/news.json", import.meta.url), "utf8"));
+  const stories = parseNews(json);
+  assert.equal(stories.length, 2, "two stories in the fixture");
+  assert.equal(stories[0].site, "youm7.com");
+  assert.match(stories[0].title, /مصروفات المدارس/);
+  assert.equal(stories[1].url.startsWith("https://"), true);
+  for (const story of stories) {
+    assert.equal(story.url.startsWith("https://"), true, story.url);
+    assert.ok(story.title.length > 0);
+  }
+  assert.equal(parseNews({ error: { code: "unauthorized" } }).length, 0);
+  assert.equal(parseNews(null).length, 0);
+  assert.equal(parseNews(json, 1).length, 1);
+});
+
+test("a picture the person picked wins over the day's turn, and empty keeps the turn", () => {
+  const when = new Date(2026, 11, 21, 12).getTime();
+  const turn = sadimBackgroundFor(when);
+  assert.equal(sadimBackgroundFor(when, ""), turn, "empty is the day's turn");
+  for (const [picture, name] of [["1", "sadim-bg-1-windows"], ["2", "sadim-bg-2-orbits"], ["3", "sadim-bg-3-network"]]) {
+    assert.equal(sadimBackgroundFor(when, picture), `backgrounds/${name}.svg`, picture);
+  }
+  // One of the three is the turn's, so a pick that matches the day is the same file and not a second copy
+  assert.ok(["1", "2", "3"].some(picture => sadimBackgroundFor(when, picture) === turn));
+});
+
+test("Sadim's own pictures take turns by the local day, in one order, and start again after the third", () => {
+  const at = (day, hour = 9) => new Date(2026, 11, day, hour).getTime();
+  const day = when => sadimBackgroundFor(when).replace(/\.svg$/, "");
+  assert.deepEqual(SADIM_BACKGROUNDS, [day(at(21)), day(at(22)), day(at(23))]);
+  // One file per drawing, his own, in either window scheme: the name carries no scheme to pick between
+  assert.match(sadimBackgroundFor(at(21)), /^backgrounds\/sadim-bg-\d-[a-z]+\.svg$/);
+  assert.doesNotMatch(sadimBackgroundFor(at(21)), /-(light|dark)\.svg$/);
+  assert.equal(new Set(SADIM_BACKGROUNDS).size, 3, "three different pictures");
+  // The same local day gives the same picture at any hour of it, including either side of a daylight-saving step
+  assert.equal(sadimBackgroundFor(at(21, 0)), sadimBackgroundFor(at(21, 23)));
+  assert.equal(sadimBackgroundFor(at(22)), sadimBackgroundFor(at(22, 1)));
+  assert.equal(sadimBackgroundFor(at(24)), sadimBackgroundFor(at(21)), "back to the first after the third");
+  // And the turn is the local date, not a UTC one: 00:30 local is a new day even where UTC is still the day before
+  assert.equal(sadimBackgroundFor(at(22, 0)), sadimBackgroundFor(at(22, 0) + 1800000));
+  assert.notEqual(sadimBackgroundFor(at(21, 23) - 1800000), sadimBackgroundFor(at(21, 23) + 3600000));
 });

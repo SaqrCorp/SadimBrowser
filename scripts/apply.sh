@@ -24,10 +24,15 @@ echo "Patches"
 # --fuzz=0 a patch that no longer fits fails here, and the fix is to refresh
 # it (docs/ENGINEERING.md, "Refresh a patch"). An offset on its own is not
 # fuzz: a hunk that moved still applies.
+# --no-backup-if-mismatch because GNU patch's default is the opposite: a hunk
+# that lands with an offset leaves a .orig beside the file, and the new tab's
+# jar glob packages its whole lib/ directory, so the backup shipped inside
+# browser/omni.ja (2026-12-21: AboutPreferences.sys.mjs.orig and
+# TopSitesFeed.sys.mjs.orig, the two files whose patches apply with an offset).
 for p in "$repo"/patches/*.patch; do
   [ -e "$p" ] || continue
   echo "  $(basename "$p")"
-  patch --directory="$src" --strip=1 --forward --fuzz=0 --silent < "$p"
+  patch --directory="$src" --strip=1 --forward --fuzz=0 --silent --no-backup-if-mismatch < "$p"
 done
 
 echo "Private window with Tor: components/tor"
@@ -284,7 +289,8 @@ echo "Features: features/ to browser/components/sadimfeatures"
 target="$src/browser/components/sadimfeatures"
 [ ! -e "$target" ] || { echo "error: browser/components/sadimfeatures already exists in Firefox" >&2; exit 1; }
 mkdir -p "$target"
-cp "$repo"/features/moz.build "$repo"/features/jar.mn "$repo"/features/*.mjs "$target/"
+cp "$repo"/features/moz.build "$repo"/features/jar.mn "$repo"/features/*.mjs \
+   "$repo"/features/*.css "$repo"/features/*.html "$target/"
 for dir in "$repo"/features/locales/*/; do
   locale="$(basename "$dir")"
   if [ "$locale" = en-US ]; then

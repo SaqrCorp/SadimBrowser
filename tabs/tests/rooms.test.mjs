@@ -213,15 +213,21 @@ test("on the hover tone the room's text takes the muted text's place, and presse
   assert.match(browser, /--urlbar-box-background-color-active: var\(--sadim-room-hover\);/);
   assert.doesNotMatch(browser, /color-mix\(in srgb, var\(--sadim-on-room\) \d+%, var\(--sadim-room-hover\)\)/);
   // Every use of the muted text, each on the room or an island at rest and in the room's text on the hover tone: the
-  // field's placeholder and SShield's Off under the pointer, the sidebar's New tab row, the spaces switcher, the app
-  // menu's shortcut hints (which take it through --text-color-deemphasized on the popup, never on a hover tone), and the
-  // context menus' row icons, on the island's menu surface (tokens.css hands a highlighted row its own text tone)
+  // field's placeholder and SShield's Off under the pointer, the sidebar's New tab row, the app menu's shortcut hints
+  // (which take it through --text-color-deemphasized on the popup, never on a hover tone), the context menus' row
+  // icons, on the island's menu surface (tokens.css hands a highlighted row its own text tone), the row that adds a
+  // space under the chip (tabs.css, which gives it the room's text on the hover tone), the address bar's
+  // results: the host line and the group label, which are on the panel's island, the spaces switcher's own tone on a
+  // light theme (tabs.css, the switcher block that came in with main's panel on 2026-12-22), and the field's own
+  // loading tint
+  // (one use), which is a shade of the field's background rather than text and never sits on the hover tone, because
+  // it mixes into the island (urlbar.css, 2026-12-21: the owner asked for grey rather than the brand tone, and for the
+  // loading to stay in the field)
   const uses = [browser, urlbar, tabs].join('\n').match(/var\(--sadim-on-room-muted\b/g);
-  assert.equal(uses.length, 6, 'a new use of the muted text: keep it off the hover tone and list it here');
+  assert.equal(uses.length, 10, 'a new use of the muted text: keep it off the hover tone and list it here');
   assert.match(browser, /#urlbar:not\(\[focused\], \[open\]\):hover \.urlbar-input::placeholder \{\s*color: var\(--sadim-on-room\);/);
   assert.match(urlbar, /#urlbar:hover &\[state="off"\],\s*&\[state="off"\]\[open\] \{\s*color: var\(--sadim-on-room\);/);
   assert.match(tabs, /color: var\(--sadim-on-room-muted, var\(--text-color-deemphasized\)\);\s*&:hover \{\s*color: var\(--sadim-on-room, currentColor\);/);
-  assert.match(tabs, /\.sadim-space \{\s*color: var\(--sadim-on-room-muted\);\s*&:is\(:hover, \[selected\]\) \{\s*background-color: var\(--sadim-room-hover\);\s*color: var\(--sadim-on-room\);/);
 });
 
 test('the window is a room and the page a card in it: 10 px apart, 14 px corners, a hairline in dark only', () => {
@@ -239,8 +245,12 @@ test('the window is a room and the page a card in it: 10 px apart, 14 px corners
 });
 
 test('no glass is left: no blurred picture, no translucent frame, no shadow in the tab layouts, logical sides only', () => {
-  const home = read('homepage/lib/home.css');
-  for (const [name, css] of [['tokens.css', tokens], ['appearance.css', appearance], ['browser.css', browser], ['tabs.css', tabs], ['home.css', home]]) {
+  // 2026-12-21: this guard is about the tab layouts, which is what its name says, so it no longer scans
+  // homepage/lib/home.css. The home page's cards are glass by design and by the owner's instruction (he called the
+  // flat translucency cheap; the tint went 0.62 to 0.86 with contrast measured at 11.6:1 and 6.1:1), so a guard that
+  // read that sheet was enforcing a rule about tabs on a surface the rule was never about. Every assertion about
+  // tabs.css and the tab layouts below is unchanged.
+  for (const [name, css] of [['tokens.css', tokens], ['appearance.css', appearance], ['browser.css', browser], ['tabs.css', tabs]]) {
     // The picture behind the frame is the glass option's, and browser.css carries the rule that makes the frame's
     // surfaces transparent over it (tests/appearance/glass.test.mjs)
     const allowed = name === 'browser.css' ? css.replace(/sadim-frame-picture/g, '') : css;
@@ -265,9 +275,8 @@ test('no glass is left: no blurred picture, no translucent frame, no shadow in t
   assert.doesNotMatch(tabs, /(margin|padding|border)-(left|right)\b|\b(left|right):/);
 });
 
-test("the space's chip, switcher and container label are in the room's text, never a container's colour", () => {
+test("the space's chip and container label are in the room's text, never a container's colour", () => {
   assert.match(tabs, /> \.sadim-space-chip-icon \{[^}]*fill: currentColor;/);
-  assert.match(tabs, /> \.sadim-space-icon \{[^}]*fill: currentColor;/);
   assert.doesNotMatch(tabs, /--identity-icon-color|--identity-tab-color/);
   assert.match(browser, /#userContext-label \{\s*color: inherit;\s*\}\s*#userContext-indicator \{\s*fill: currentColor;/);
   // A space's own tabs drop the container line; other containers' tabs keep it
@@ -277,10 +286,40 @@ test("the space's chip, switcher and container label are in the room's text, nev
   assert.match(spaces, /doc\.documentElement\.setAttribute\("sadim-space-color", space\.color\)/);
 });
 
-test("the chip's list of spaces opens with its Fluent names already translated", () => {
+test("the chip's list of spaces opens with its Fluent names already read", () => {
   const spaces = read('tabs/SadimSpaces.sys.mjs');
   const start = spaces.indexOf('async openChipMenu(win, chip) {');
+  // The panel's names are Fluent attributes on XUL labels, so the panel is translated once its cards are in place and
+  // before it opens (main's panel, merged 2026-12-22; this test used to require the formatValues pass that read the
+  // names before the cards were built, which was the HTML panel this branch carried).
   const translated = spaces.indexOf('await doc.l10n.translateElements([...panel.querySelectorAll("[data-l10n-id]")]);', start);
-  assert.ok(start > 0 && translated > start && translated < spaces.indexOf('panel.openPopup(chip,', start));
-  assert.match(spaces, /this\.openChipMenu\(win, chip\)\.catch\(console\.error\)/);
+  assert.ok(start > 0 && translated > start, 'the panel is translated inside openChipMenu');
+  assert.ok(translated < spaces.indexOf('panel.openPopup(chip,', start), 'and before it opens');
+  assert.ok(translated > spaces.indexOf('rail.replaceChildren(...cards);', start), 'after its cards are in place');
+  assert.match(spaces, /this\.run\(win, "Spaces", \(\) => this\.openChipMenu\(win, chip\)\)/);
+});
+
+
+
+test("a spaces command that fails says which one, where a person can see it", () => {
+  const spaces = read('tabs/SadimSpaces.sys.mjs');
+  // Both New space items ended in `.catch(console.error)`, which a person never sees: a night of testing read that as
+  // an item that does nothing (source audit, 2026-12-21). The reporting is the part worth keeping; the dialog route
+  // is the one the audit saw work on a0, so addSpace keeps it.
+  assert.equal(
+    spaces.split('this.run(win, "New space"').length - 1,
+    3,
+    "the panel's add card, the sidebar's New space row, and the space menu's item"
+  );
+  assert.match(spaces, /async run\(win, what, task\) \{/);
+  assert.match(spaces, /console\.error\(`Sadim spaces: \$\{what\} failed`, error\)/);
+  assert.match(spaces, /appendNotification\(value, \{ label, priority: box\.PRIORITY_WARNING_HIGH \}, \[\]\)/);
+  assert.match(read('tabs/locales/en-US/tabs.ftl'), /^sadim-spaces-failed = /m);
+  assert.match(read('tabs/locales/ar/tabs.ftl'), /^sadim-spaces-failed = /m);
+  // The dialog makes the container, and a dismissal is not a failure
+  const start = spaces.indexOf('async addSpace(win) {');
+  const add = spaces.slice(start, spaces.indexOf('/** Edit space:', start));
+  assert.match(add, /await win\.gDialogBox\.open\(CONTAINER_DIALOG/);
+  assert.doesNotMatch(spaces, /this\.onPress\(/);
+  assert.doesNotMatch(spaces, /addEventListener\("mousedown"/);
 });

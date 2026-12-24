@@ -112,6 +112,6 @@ export function createSaqrIdentity({ keys, issuer, audience, isRevoked = async (
     if (!checked.ok) return { ok: false, message: `assertion rejected: ${checked.code}` };
 
     if (await isRevoked(checked.sub)) return { ok: false, message: "account revoked" };
-    return { ok: true, uid: checked.sub };
+    return { ok: true, uid: checked.sub, ent: checked.claims.ent };
   };
 }

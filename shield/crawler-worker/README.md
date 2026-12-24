@@ -3,7 +3,7 @@
 SShield's crawler as a Cloudflare Worker, `sadim-shield-crawler`, on Workers' free plan and nothing else to pay for.
 One Cron Trigger takes a few queued hosts, opens them in Cloudflare's own browser (Browser Run), judges each with the
 same signals and rules as the command line crawler in `crawler`, and keeps the result in D1. The design, the
-limits with their sources and dates, and what is not verified are in `docs/DETECTION.md` section 10.4 and 12.
+limits with their sources and dates, and what is not verified are in `SaqrCorp/SShield-Extended's docs/DETECTION.md` section 10.4 and 12.
 
 It never signs anything and holds no signing key. The daily publish job reads `/verdicts.txt` and signs it with the
 rest of the bundle, as it does for every other list.
@@ -105,7 +105,7 @@ for D1 and fake the browser binding, so they touch no network; the joined script
 Chromium when `crawler` has its package installed.
 
 Rolling back a deploy, restoring the database with D1 Time Travel, and what tells the owner that a run failed are in
-`docs/OPERATIONS.md`.
+`SaqrCorp/SShield-Extended's docs/OPERATIONS.md`.
 
 ## Files
 

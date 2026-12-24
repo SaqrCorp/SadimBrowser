@@ -64,6 +64,19 @@ sadim-shield-hosts =
 
 sadim-shield-keep-off =
     .label = أبقِ { -sshield-brand } متوقفًا في هذا الموقع
+# الحالة الثالثة لكل موقع: يُرفض الاستثناء المسجّل لهذا الموقع، فتعود القوائم
+# تحكم فيه. تظهر فقط حين يكون الموقع متوقفًا فيه.
+sadim-shield-filter-anyway =
+    .label = احظر هذا الموقع رغم الاستثناء
+sadim-shield-filtered-here = محظور هنا عن قصد: رفضتَ الاستثناء لهذا الموقع.
+# كلمة مرور ضعيفة في نموذج تسجيل جديد. واحدة لكل سبب تعطيه accounts/password.mjs.
+sadim-shield-password-too_short = كلمة المرور قصيرة. الأطول منها أصعب بكثير في التخمين.
+sadim-shield-password-too_long = كلمة المرور أطول من أن تقبلها بعض المواقع فتُقصّ. استخدم واحدة أقصر.
+sadim-shield-password-predictable = كلمة المرور تتبع نمطًا تبدأ به أدوات التخمين. اختر غيرها.
+sadim-shield-password-context = كلمة المرور مبنية على اسم الموقع أو عنوانه، وهو ما تبدأ به أدوات التخمين. اختر غيرها.
+sadim-shield-password-reused = كلمة المرور محفوظة بالفعل لموقع آخر. إذا تسرّبت من موقع واحد انكشف كل حساب يشترك فيها.
+sadim-shield-password-ok =
+    .label = حسنًا
 # Brings back the elements the person hid on this site with "Hide this element".
 # Variables:
 #   $count (string) - How many, already in the reader's digits (content/panel.js)

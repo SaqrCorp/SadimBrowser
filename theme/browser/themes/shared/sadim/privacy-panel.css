@@ -34,6 +34,16 @@
   fill: var(--sadim-shield-color);
 }
 
+/* No shield and no headline in the site panel: the shield is SShield's, in the button at the field's end and in the
+   panel that button opens, and Firefox's card at the top of the site panel draws a second one and says again what that
+   panel says (owner, 2026-12-21: the shield is "متكرر" in the site information too, and Brave's site panel carries the
+   page's information and not its protection). The card goes, not its section: Firefox's tracker count and the "See
+   all" list that opens the tracker list live in the same section (#trustpanel-blocker-section, trustPanel.inc.xhtml),
+   and the site panel is where they stay (docs/SHIELD.md section 7). */
+:root #trustpanel-graphic-section > .trustpanel-card-main {
+  display: none;
+}
+
 /* No card: no fill, border, radius or inset box, in every theme. The shield and the words carry the state. */
 :root #trustpanel-graphic-section {
   background: none;
@@ -58,6 +68,11 @@
 }
 
 #sadim-site-section {
+  /* CSS flexbox, not the XUL box the vbox tag gives it: a XUL box measures a row's height before the row's text
+     wraps, so the Scripts description's second line ran into "Secure connection only" below it and the gap between
+     rows was lost (measured, build 153.9.0.1a0, 2026-12-22). */
+  display: flex;
+  flex-direction: column;
   gap: var(--space-medium);
   margin-block: var(--space-large);
   margin-inline: var(--panel-menuitem-margin-inline);
@@ -70,6 +85,12 @@
   > .trustpanel-header {
     margin: 0;
   }
+
+  /* A row is as tall as its label and its description, wrapped or not. */
+  > moz-toggle {
+    block-size: auto;
+    align-self: stretch;
+  }
 }
 
 #sadim-site-separator[hidden],
@@ -81,8 +102,11 @@
   display: none;
 }
 
+/* The site panel is the room's island too (tokens.css), so its quiet lines take the island's muted tone rather than
+   the page's: --text-color-deemphasized is #535b68 in a light system, 1.75:1 there (measured, build 153.9.0.1a0,
+   2026-12-22). A user theme's own surface keeps the page token, as tokens.css scopes the island. */
 #sadim-site-permissions[disabled] {
-  color: var(--text-color-deemphasized);
+  color: var(--sadim-on-room-muted, var(--text-color-deemphasized));
   opacity: 1;
 }
 
@@ -90,7 +114,7 @@
   margin-block: 0 var(--space-small);
   margin-inline: var(--panel-menuitem-margin-inline);
   padding-inline: var(--panel-menuitem-padding-inline);
-  color: var(--text-color-deemphasized);
+  color: var(--sadim-on-room-muted, var(--text-color-deemphasized));
 
   &:empty {
     display: none;

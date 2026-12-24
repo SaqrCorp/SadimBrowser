@@ -2,7 +2,7 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
-// The visit as the Cloudflare Worker runs it (docs/DETECTION.md section
+// The visit as the Cloudflare Worker runs it (SaqrCorp/SShield-Extended's docs/DETECTION.md section
 // 10.4). The Worker hands Browser Run's /script one script that holds this
 // file and the files it imports (crawler-worker/build/bundle.mjs joins them),
 // so the whole analysis happens inside the browser's own runtime: the capture

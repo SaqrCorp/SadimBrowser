@@ -1,11 +1,13 @@
 --- a/browser/components/preferences/config/account-sync.mjs
 +++ b/browser/components/preferences/config/account-sync.mjs
-@@ -18,6 +18,8 @@
+@@ -18,6 +18,10 @@
  
  import { Preferences } from "chrome://global/content/preferences/Preferences.mjs";
  import { SettingGroupManager } from "chrome://browser/content/preferences/config/SettingGroupManager.mjs";
 +// Sadim: Built into Sadim, the first group of General (patches/0185-sadim-settings-pages.patch).
 +import "chrome://browser/content/preferences/config/sadim-overview.mjs";
++// Sadim: what sync gives this account, General's last group (config/sadim-sync.mjs).
++import "chrome://browser/content/preferences/config/sadim-sync.mjs";
  
  const { SCOPE_APP_SYNC } = ChromeUtils.importESModule(
    "resource://gre/modules/FxAccountsCommon.sys.mjs"
@@ -52,7 +54,7 @@
        "ipprotection",
        // Sadim: Private window with Tor, registered by
        // browser/components/sadimtor/modules/TorPreferences.sys.mjs.
-@@ -422,6 +421,13 @@ const CONFIG_PANES = Object.freeze({
+@@ -422,6 +421,18 @@ const CONFIG_PANES = Object.freeze({
      l10nId: "account-sync-section",
      iconSrc: "chrome://global/skin/icons/settings.svg",
      groupIds: [
@@ -63,6 +65,11 @@
 +      // (browser/components/preferences/config/sadim-overview.mjs, imported
 +      // by account-sync.mjs; patches/0185-sadim-settings-pages.patch).
 +      "sadimOverview",
++      // Sadim: Shortcuts, the Firefox pages General has no door to
++      // (config/sadim-overview.mjs, the sadimShortcuts group; row ز3).
++      "sadimShortcuts",
++      // Sadim: what sync gives this account (config/sadim-sync.mjs).
++      "sadimSync",
        "defaultBrowserSync",
        "accountDisabled",
        "account",

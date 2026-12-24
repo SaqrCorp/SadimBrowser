@@ -81,9 +81,35 @@ export const PREFS = Object.freeze({
   bucket: "sadim.shield.bucket",
 });
 
-// The permission the per-site switch sets. SadimShield.cpp reads the same
-// name: DENY_ACTION means SShield is off on that site.
+// The permission a site's state is kept as. SadimShield.cpp reads the same
+// name, and so does Settings' exceptions list, so the three states are this
+// permission's three capabilities rather than a store of our own: one place
+// that the engine, the panel and the dialog can all read, and no second copy
+// to fall out of step with it.
+//
+//   block  UNKNOWN_ACTION  no entry at all: the lists decide. Every site
+//                          starts here, and it is the only state that stores
+//                          nothing.
+//   allow  DENY_ACTION     an exception, recorded: nothing is filtered here.
+//                          This is what the panel's switch and a pause set,
+//                          and what Settings lists.
+//   noop   ALLOW_ACTION    the exception is refused for this site: the lists
+//                          decide, and the record says the filtering was
+//                          decided rather than merely left alone.
+//
+// The shape is uBlock Origin's (src/js/dynamic-net-filtering.js, block 1,
+// allow 2, noop 3): the third value is the one that makes "we are not
+// filtering here" tell apart from "we decided not to filter here".
 export const SITE_PERMISSION = "sadim-shield";
+export const SITE_STATES = Object.freeze({
+  block: Ci.nsIPermissionManager.UNKNOWN_ACTION,
+  allow: Ci.nsIPermissionManager.DENY_ACTION,
+  noop: Ci.nsIPermissionManager.ALLOW_ACTION,
+});
+const STATE_OF_CAPABILITY = new Map([
+  [Ci.nsIPermissionManager.DENY_ACTION, "allow"],
+  [Ci.nsIPermissionManager.ALLOW_ACTION, "noop"],
+]);
 export const PAUSE_MS = 60 * 60 * 1000;
 // A site the person chose to trust after a look-alike warning; ALLOW_ACTION.
 export const LOOKALIKE_PERMISSION = "sadim-shield-lookalike";
@@ -118,8 +144,15 @@ function prefs() {
       AppConstants.MOZ_UPDATE_CHANNEL == "test" &&
       Services.prefs.getBoolPref(PREFS.testKey, false),
     bucket: bucket(),
-    // Rule texts are kept so the site panel can say which rule acted and
-    // which list it came from (about 5 MB more, docs/SHIELD.md section 9).
+    // Rule texts are kept, and this is not a debug aid to switch off for
+    // memory. The core names the list a matched rule came from by hashing the
+    // rule's text (rust/core/src/lib.rs, Layer::source), and a page load is
+    // stopped only when that list is a harmful one (the Document branch in
+    // lib.rs). Without the texts the list is unknown, so no harmful page is
+    // stopped and the panel cannot say which category acted - silently, with
+    // nothing red. It costs about 4.8 MB of engine and 16 MB of process memory
+    // (docs/SHIELD.md section 9.1); changing that needs a core that reports the
+    // list without the rule's text. R8.5, tests/shield/repo.test.mjs.
     debug: true,
   };
 }
@@ -720,22 +753,53 @@ class Shield {
   }
 
   /**
-   * Whether SShield is off on a site, and until when.
+   * A site's state: "block" (the lists decide), "allow" (an exception: nothing
+   * is filtered there) or "noop" (the exception is refused: the lists decide,
+   * on purpose).
    *
-   * @returns {{off: boolean, until: number}} until is 0 for "until turned
-   *   back on".
+   * `off` is kept for everything that only asks whether SShield is off here,
+   * and it is true for `allow` alone; `until` is when a timed exception ends,
+   * 0 for "until turned back on".
+   *
+   * @returns {{state: string, off: boolean, until: number}}
    */
   siteState(principal) {
     const site = this.#sitePrincipal(principal);
     if (!site) {
-      return { off: false, until: 0 };
+      return { state: "block", off: false, until: 0 };
     }
     const perm = Services.perms.getPermissionObject(site, SITE_PERMISSION, true);
-    if (perm?.capability != Ci.nsIPermissionManager.DENY_ACTION) {
-      return { off: false, until: 0 };
+    const state = STATE_OF_CAPABILITY.get(perm?.capability) ?? "block";
+    if (state != "allow") {
+      return { state, off: false, until: 0 };
     }
     const timed = perm.expireType == Ci.nsIPermissionManager.EXPIRE_TIME;
-    return { off: true, until: timed ? perm.expireTime : 0 };
+    return { state, off: true, until: timed ? perm.expireTime : 0 };
+  }
+
+  /**
+   * Record a site's state. `allow` may be timed, which is the pause the panel's
+   * switch sets; `block` removes the entry, so the site is filtered and nothing
+   * is recorded.
+   */
+  setSiteState(principal, state, { until = 0 } = {}) {
+    const site = this.#sitePrincipal(principal);
+    if (!site) {
+      throw new Error("SShield works on web pages only");
+    }
+    const capability = SITE_STATES[state];
+    if (capability === undefined) {
+      throw new Error(`SShield has no site state called ${state}`);
+    }
+    if (state == "block") {
+      Services.perms.removeFromPrincipal(site, SITE_PERMISSION);
+      return;
+    }
+    const isPrivate = site.originAttributes.privateBrowsingId > 0;
+    const expiry = until
+      ? [Ci.nsIPermissionManager.EXPIRE_TIME, until]
+      : [isPrivate ? Ci.nsIPermissionManager.EXPIRE_SESSION : Ci.nsIPermissionManager.EXPIRE_NEVER];
+    Services.perms.addFromPrincipal(site, SITE_PERMISSION, capability, ...expiry);
   }
 
   /**
@@ -743,27 +807,7 @@ class Shield {
    * window's choice ends with the private session.
    */
   pauseSite(principal, { always = false } = {}) {
-    const site = this.#sitePrincipal(principal);
-    if (!site) {
-      throw new Error("SShield works on web pages only");
-    }
-    const isPrivate = site.originAttributes.privateBrowsingId > 0;
-    if (always) {
-      Services.perms.addFromPrincipal(
-        site,
-        SITE_PERMISSION,
-        Ci.nsIPermissionManager.DENY_ACTION,
-        isPrivate ? Ci.nsIPermissionManager.EXPIRE_SESSION : Ci.nsIPermissionManager.EXPIRE_NEVER
-      );
-    } else {
-      Services.perms.addFromPrincipal(
-        site,
-        SITE_PERMISSION,
-        Ci.nsIPermissionManager.DENY_ACTION,
-        Ci.nsIPermissionManager.EXPIRE_TIME,
-        Date.now() + PAUSE_MS
-      );
-    }
+    this.setSiteState(principal, "allow", { until: always ? 0 : Date.now() + PAUSE_MS });
   }
 
   /** Whether the look-alike warning is on: SShield on, and its own switch. */
@@ -798,10 +842,7 @@ class Shield {
   }
 
   resumeSite(principal) {
-    const site = this.#sitePrincipal(principal);
-    if (site) {
-      Services.perms.removeFromPrincipal(site, SITE_PERMISSION);
-    }
+    this.setSiteState(principal, "block");
   }
 
   /** The update history, newest first, for Settings and the update log. */

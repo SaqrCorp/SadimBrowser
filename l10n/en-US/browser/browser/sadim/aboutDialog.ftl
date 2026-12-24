@@ -13,3 +13,8 @@ sadim-about-wordmark = { -brand-short-name }
 # Shown under the wordmark: Sadim is built on Firefox's Extended Support
 # Release. Firefox leaves this line in English in every language.
 sadim-about-release-esr = Extended Support Release
+
+# The update line when there is nothing to check against: a test build's channel carries an empty update file
+# (docs/RELEASING-UPDATES.md), so "up to date" would claim more than is known
+# (patches/0199-sadim-update-state.patch).
+aboutdialog-update-not-checked = Not checked: this build does not receive updates.

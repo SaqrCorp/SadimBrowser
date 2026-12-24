@@ -5,9 +5,21 @@
 # الاسم بجانب الشعار في أول لوح التبويب الجديد
 sadim-home-name = { -brand-short-name }
 sadim-home-customise = خصّص التبويب الجديد
+# لغة الواجهة، بتتغير من الصفحة (صف خ1)
+# أنهي رسمة من التلاتة، لما خلفية سديم هي المختارة (صف ج7)
+sadim-home-picture = الرسمة
+sadim-home-picture-turn = واحدة مختلفة كل يوم
+sadim-home-picture-1 = شبابيك
+sadim-home-picture-2 = مدارات
+sadim-home-picture-3 = شبكة
+sadim-home-language = اللغة
+sadim-home-language-en = English
+sadim-home-language-ar = العربية
+sadim-home-language-note = اللغة الجديدة تظهر لما سديم يفتح تاني.
 sadim-home-cards-label = بطاقاتك
 # مربع البحث في التبويب الجديد (المالك، 2026-12-20: "مربع بحث حقيقي في التبويب الجديد")
-sadim-home-search-placeholder = ابحث مع { -brand-short-name }
+sadim-home-search-placeholder = ابحث مع ⁨{ $engine }⁩
+sadim-home-search-placeholder-brand = ابحث مع ⁨{ -brand-short-name }⁩
 sadim-home-search-label = ابحث في الويب
 sadim-home-search-go = ابحث
 sadim-home-today-title = اليوم
@@ -17,7 +29,7 @@ sadim-home-slot-prayer = الصلاة
 sadim-home-slot-shield = SShield
 sadim-home-slot-resume = من حيث توقّفت
 # $author (String) - المصوّر أو الفنان كما تسمّيه ويكيميديا كومنز
-sadim-home-credit-by = تصوير { $author }
+sadim-home-credit-by = تصوير ⁨{ $author }⁩
 sadim-home-credit-separator = {"، "}
 sadim-home-credit-unknown = مصوّر لم يُذكر اسمه
 sadim-home-credit-source = ويكيميديا كومنز
@@ -29,7 +41,7 @@ sadim-home-shield-title = SShield
 sadim-home-shield-blocked = الإعلانات والمتتبعات المحظورة هذا الأسبوع
 sadim-home-shield-blocked-total = الإعلانات والمتتبعات المحظورة حتى الآن
 sadim-home-shield-harmful = الصفحات الخطرة التي أوقفها: { $figure }
-sadim-home-shield-open = إعدادات SShield
+sadim-home-shield-open = إعدادات ⁨SShield⁩
 sadim-home-resume-title = من حيث توقّفت
 sadim-home-resume-later = للقراءة لاحقًا
 sadim-home-weather-title = الطقس
@@ -57,6 +69,9 @@ sadim-home-news-title = عناوين من نور
 sadim-home-news-offer = أخبار اليوم بلغتك.
 sadim-home-news-show = اعرض العناوين
 sadim-home-news-hide = أخفِ هذه البطاقة
+# The card with nothing in it (owner, 2026-12-21): one line, and a retry that asks Nour again now.
+sadim-home-news-empty = لا يوجد ما يُعرض الآن.
+sadim-home-news-retry = حاول مرة أخرى
 sadim-home-city-label = المدينة
 sadim-home-city-placeholder = ابحث عن مدينة
 sadim-home-city-results = المدن

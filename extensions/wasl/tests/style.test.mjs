@@ -39,12 +39,12 @@ function lineHeight(declarations) {
 const AR_MIN = 1.6;
 const AR_MAX = 1.8;
 
-test('the sidebar adds no Firefox style sheet to the panel', () => {
-  // Manifest V2 defaults browser_style to true, and the sidebar then loads chrome://browser/content/extension.css as
+test('the popup adds no Firefox style sheet to the panel', () => {
+  // Manifest V2 defaults browser_style to true, and the panel then loads chrome://browser/content/extension.css as
   // an author sheet. Its `html, body { font: caption }` put the system font (DejaVu Sans) at line-height normal on
   // the body, so the Arabic face below never drew a letter, and `body * { text-align: start }` and
   // `user-select: none` undid the panel's centring and text selection.
-  assert.equal(manifest.sidebar_action.browser_style, false);
+  assert.equal(manifest.browser_action.browser_style, false);
   for (const key of ['browser_action', 'page_action', 'options_ui']) {
     if (manifest[key]) assert.equal(manifest[key].browser_style, false, key);
   }

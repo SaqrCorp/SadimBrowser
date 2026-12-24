@@ -98,10 +98,17 @@
   }
 }
 
-/* While SShield blocks on the page, Firefox's "trackers blocked" count is hidden: it counts only what Firefox's
-   tracking protection stopped and would contradict SShield's count on its button (content/panel.js). Firefox's
-   switch for the site's tracking protection stays below. */
-#trustpanel-popup[sadim-shield-on] #trustpanel-blocker-section {
+/* While SShield counts on the page, Firefox's own "trackers blocked" count goes and SShield's figure takes its place
+   in the same row: Firefox's counts only what its tracking protection stopped, so beside SShield's number it can only
+   contradict it (build 153.9.0.1a0, measured 2026-12-22: 0 there, 2 on the shield button). Firefox's switch for the
+   site's tracking protection stays below. */
+#trustpanel-popup[sadim-shield-on] #trustpanel-blocker-section > :not(#sadim-shield-blocker-count) {
+  display: none;
+}
+
+/* SShield's row there (content/panel.js, _fillSiteCount): a plain row in the place of Firefox's count, hidden while
+   SShield is not the one counting. */
+#sadim-shield-blocker-count[hidden] {
   display: none;
 }
 
@@ -162,6 +169,21 @@
  */
 #sadim-shield-popup {
   --panel-padding: 0;
+}
+
+/* The panel is the room's island: tokens.css paints every arrow panel with --sadim-room-island and --sadim-on-room, and
+   the island has its own muted tone. --text-color-deemphasized is the page's tone (--sadim-text-muted, #535b68 in a
+   light system), which on the island is 1.75:1: that is what the toggle's description, the hosts and the wordmark
+   painted (measured, build 153.9.0.1a0, 2026-12-22, beside 10.43:1 for the same panel's body text). Scoped as
+   tokens.css scopes the island, so a user theme's own surface keeps its own token. */
+:root:not([lwtheme]) #sadim-shield-popup {
+  --text-color-deemphasized: var(--sadim-on-room-muted);
+}
+
+/* The count line is the panel's answer, so it takes the panel's own text tone, as the site panel's count row does
+   (10.43:1 on the island), not the muted one its neighbours take. */
+:root:not([lwtheme]) #sadim-shield-note {
+  color: var(--sadim-on-room);
 }
 
 #sadim-shield-popup-box {

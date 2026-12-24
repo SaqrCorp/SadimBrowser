@@ -21,6 +21,13 @@
  * rebase. Every lookup is guarded: in a window without that row (a browser without the sidebar, a page that is not a
  * browser window) this does nothing at all.
  *
+ * The glyph is Saqr Icons' sliders, not a gear. The gear at the foot of the sidebar is Firefox's customiser, and the
+ * owner read a second bare door beside it as the browser's own settings: "بيلغبطني وافتكر انه بيفتح اعدادات المتصفح
+ * نفسه مش مجرد خصائص. خليه معبر عن انه مش بيفتح اعدادات المتصفح نفسه" (owner, 2026-12-20). A sliders glyph says
+ * "the settings of the thing you are in", which is what this door opens, and it cannot be mistaken for that gear. The
+ * glyph is a URL on `moz-button`'s `iconSrc`, the same way the sidebar's own row buttons get theirs: `sidebar-main.mjs`
+ * sets `iconSrc` from each action's `iconUrl`.
+ *
  * The pane is "sync", where patches/0185 puts the group "sadimOverview" (one tile per Sadim feature with its state).
  * A pane name Firefox does not know would leave the reader on Settings' first page, which is the thing this door is
  * for, so the test holds the name.
@@ -29,6 +36,8 @@
 export const DOOR_ID = "sadim-settings-door";
 export const DOOR_PANE = "sync";
 export const DOOR_L10N = "sadim-settings-door";
+/** Saqr Icons' sliders: the settings of what you are in, never Firefox's gear (see the header). */
+export const DOOR_ICON = "chrome://browser/skin/sadim/icons/sliders-horizontal.svg";
 
 /** The sidebar's bottom row, or null in a window that has none. */
 export function doorRow(window) {
@@ -48,6 +57,7 @@ export function addDoor(window) {
   const button = window.document.createElement("moz-button");
   button.id = DOOR_ID;
   button.setAttribute("type", "icon ghost");
+  button.setAttribute("iconsrc", DOOR_ICON);
   // The row is a column of icons: the name is the tooltip, which is also the button's accessible name.
   window.document.l10n?.setAttributes(button, DOOR_L10N);
   button.addEventListener("click", () => window.openPreferences(DOOR_PANE));
@@ -55,15 +65,24 @@ export function addDoor(window) {
   return true;
 }
 
+/** Set on the document element once the observer is watching it, so a second init adds no second observer. */
+export const DOOR_WATCH = "sadim-settings-door";
+
 export const SadimSettingsDoor = {
   init(window) {
-    if (!window?.document) {
+    const root = window?.document?.documentElement;
+    if (!root) {
       return;
     }
     addDoor(window);
     // The sidebar is rebuilt when vertical tabs are turned on or off and when its tools change; the button goes back
-    // in when the row it was in is a new row.
+    // in when the row it was in is a new row. The observer is the part that would double: two of them do the same
+    // work on every mutation, and a window that initialises twice would keep both for the life of the window.
+    if (root.hasAttribute(DOOR_WATCH)) {
+      return;
+    }
+    root.setAttribute(DOOR_WATCH, "");
     const observer = new window.MutationObserver(() => addDoor(window));
-    observer.observe(window.document.documentElement, { childList: true, subtree: true });
+    observer.observe(root, { childList: true, subtree: true });
   },
 };

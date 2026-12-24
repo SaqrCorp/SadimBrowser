@@ -33,12 +33,29 @@
                 "height": "0px"
               },
               "action": {
-                "type": "SET_PREF",
+                "type": "MULTI_ACTION",
                 "data": {
-                  "pref": {
-                    "name": "intl.locale.requested",
-                    "value": "ar"
-                  }
+                  "orderedExecution": true,
+                  "actions": [
+                    {
+                      "type": "SET_PREF",
+                      "data": {
+                        "pref": {
+                          "name": "intl.locale.requested",
+                          "value": "ar"
+                        }
+                      }
+                    },
+                    {
+                      "type": "SET_PREF",
+                      "data": {
+                        "pref": {
+                          "name": "intl.accept_languages",
+                          "value": "ar, en-US, en"
+                        }
+                      }
+                    }
+                  ]
                 }
               }
             },
@@ -56,12 +73,29 @@
                 "height": "0px"
               },
               "action": {
-                "type": "SET_PREF",
+                "type": "MULTI_ACTION",
                 "data": {
-                  "pref": {
-                    "name": "intl.locale.requested",
-                    "value": "en-US"
-                  }
+                  "orderedExecution": true,
+                  "actions": [
+                    {
+                      "type": "SET_PREF",
+                      "data": {
+                        "pref": {
+                          "name": "intl.locale.requested",
+                          "value": "en-US"
+                        }
+                      }
+                    },
+                    {
+                      "type": "SET_PREF",
+                      "data": {
+                        "pref": {
+                          "name": "intl.accept_languages",
+                          "value": "en-US, en"
+                        }
+                      }
+                    }
+                  ]
                 }
               }
             }
@@ -120,12 +154,29 @@
                 "height": "0px"
               },
               "action": {
-                "type": "SET_PREF",
+                "type": "MULTI_ACTION",
                 "data": {
-                  "pref": {
-                    "name": "intl.locale.requested",
-                    "value": "ar"
-                  }
+                  "orderedExecution": true,
+                  "actions": [
+                    {
+                      "type": "SET_PREF",
+                      "data": {
+                        "pref": {
+                          "name": "intl.locale.requested",
+                          "value": "ar"
+                        }
+                      }
+                    },
+                    {
+                      "type": "SET_PREF",
+                      "data": {
+                        "pref": {
+                          "name": "intl.accept_languages",
+                          "value": "ar, en-US, en"
+                        }
+                      }
+                    }
+                  ]
                 }
               }
             },
@@ -143,12 +194,29 @@
                 "height": "0px"
               },
               "action": {
-                "type": "SET_PREF",
+                "type": "MULTI_ACTION",
                 "data": {
-                  "pref": {
-                    "name": "intl.locale.requested",
-                    "value": "en-US"
-                  }
+                  "orderedExecution": true,
+                  "actions": [
+                    {
+                      "type": "SET_PREF",
+                      "data": {
+                        "pref": {
+                          "name": "intl.locale.requested",
+                          "value": "en-US"
+                        }
+                      }
+                    },
+                    {
+                      "type": "SET_PREF",
+                      "data": {
+                        "pref": {
+                          "name": "intl.accept_languages",
+                          "value": "en-US, en"
+                        }
+                      }
+                    }
+                  ]
                 }
               }
             }

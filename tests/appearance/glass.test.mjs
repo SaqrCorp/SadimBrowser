@@ -325,9 +325,14 @@ test("the frame's surfaces go transparent from inside the room block, where the 
   const browser = strip(read("theme/browser/themes/shared/sadim/browser.css"));
   assert.doesNotMatch(browser, /:root\[sadim-frame-picture\]/, "a :root inside the room block never matches");
   const glass = browser.slice(browser.indexOf('@media -moz-pref("sadim.appearance.glass")'));
+  // 2026-12-21: the toolbox is no longer in this selector, and that is the fix rather than a regression. With the
+  // picture behind the window, the transparency rule left the toolbox's buttons and the address field with nothing
+  // behind them in focus mode, measured at (255,255,255) over YouTube's white page. The toolbox keeps the tone
+  // tabs.css gives it while focus mode is on; the nav-bar, the browser and the launcher keep the frost. So the guard
+  // still pins transparency for those three and no longer names the toolbox.
   assert.match(
     glass,
-    /&\[sadim-frame-picture\]:not\(\[customizing\]\) :is\(#navigator-toolbox, #nav-bar, #browser, sidebar-main\) \{\s*background-color: transparent;/
+    /&\[sadim-frame-picture\]:not\(\[customizing\]\) :is\(#nav-bar, #browser, sidebar-main\) \{\s*background-color: transparent;/
   );
   assert.match(
     glass,
@@ -335,4 +340,39 @@ test("the frame's surfaces go transparent from inside the room block, where the 
   );
   // The page card keeps its tone: the glass is the frame's, never the page's
   assert.doesNotMatch(glass, /#tabbrowser-tabbox \{\s*background-color: transparent/);
+});
+
+// The frost is the default look, as b3 had it: the picture layer, its blur and the frame's transparent surfaces are
+// not behind sadim.appearance.glass. What the switch turns on is the panes over the picture - their scrim, the panel's
+// surface and the fallback sheen. b3 shipped the frost with no switch at all; 306dca6 deleted it and 9df350f brought it
+// back behind a pref that defaults to false, and every build after b3 drew a flat frame until this was put back
+// (owner, 2026-12-21: "the blur was working in b3 and it got broken").
+const inSwitchBlock = (css, needle) => {
+  const open = '-moz-pref("sadim.appearance.glass")';
+  for (let i = css.indexOf(open); i !== -1; i = css.indexOf(open, i + 1)) {
+    const start = css.indexOf("{", i);
+    let depth = 0;
+    let j = start;
+    for (; j < css.length; j++) {
+      if (css[j] === "{") depth++;
+      else if (css[j] === "}" && --depth === 0) break;
+    }
+    if (css.slice(start, j + 1).includes(needle)) return true;
+  }
+  return false;
+};
+
+test("the frosted frame is the default look, and only the panes are behind the switch", () => {
+  const BROWSER = strip(read("theme/browser/themes/shared/sadim/browser.css"));
+  assert.equal(
+    inSwitchBlock(GLASS, "filter: blur(var(--sadim-glass-blur))"),
+    false,
+    "the picture layer and its blur are outside the switch: a build with the switch off still frosts the frame"
+  );
+  assert.equal(inSwitchBlock(GLASS, "--sadim-glass-scrim:"), true, "the panes' scrim is what the switch turns on");
+  assert.equal(
+    inSwitchBlock(BROWSER, "&[sadim-frame-picture]:not([customizing]) :is(#navigator-toolbox"),
+    false,
+    "the frame's surfaces go transparent over the picture without the switch, so the frost is the default look"
+  );
 });

@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         Describe the problem before the solution. A clear problem statement is the fastest way to a decision.
-        Larger changes are discussed here before code is written; see [CONTRIBUTING.md](https://github.com/SaqrCorp/SadimBrowser/blob/main/.github/CONTRIBUTING.md).
+        Larger changes are discussed here before code is written; see [CONTRIBUTING.md](https://github.com/SaqrCorp/SadimBrowser/blob/main/CONTRIBUTING.md).
 
   - type: textarea
     id: problem

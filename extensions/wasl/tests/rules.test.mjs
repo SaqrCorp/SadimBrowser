@@ -53,14 +53,29 @@ test('the manifest opens no channel from a page', () => {
   assert.equal(manifest.browser_specific_settings.gecko.id, 'wasl@sadim');
   assert.equal(manifest.version, '2.0.0');
   assert.equal(manifest.background.type, 'module');
-  assert.equal(manifest.sidebar_action.default_panel, 'panel/panel.html');
+  // The panel is docked in Sadim's own sidebar (owner, 2026-12-21): no sidebar_action, and no popup either. The
+  // button asks the frame to toggle the box, and the box loads panel/panel.html itself.
+  assert.equal(manifest.sidebar_action, undefined);
+  assert.equal(manifest.browser_action.default_popup, undefined);
+  assert.match(
+    readFileSync(new URL('../extension/background.js', import.meta.url), 'utf8'),
+    /browserAction\.onClicked\.addListener\([^)]*=>[\s\S]*?sadimWasl\.togglePanel\(\{ windowId: tab\?\.windowId \}\)/
+  );
+});
+
+test('the manifest asks for the toolbar, because that is what places the button', () => {
+  // An add-on's button is placed by its own default_area, not by the browser's defaultPlacements: ExtensionActions
+  // falls back to "menupanel" when the manifest is silent (ExtensionActions.sys.mjs, BrowserActionBase), which put
+  // Wasl's button in the extensions panel on artifact fb92f5f (2026-12-21). Without this line the button is in the
+  // toolbar only for someone who dragged it there, and gone on the next profile.
+  assert.equal(manifest.browser_action.default_area, 'navbar');
 });
 
 test('the one shortcut opens the panel, on a key Sadim leaves free', () => {
   // Ctrl+Alt+X is Firefox's chatbot key (viewGenaiChatSidebarKb in browser.xhtml), kept even with the chatbot off;
   // Ctrl+Alt+C, U, R, N, Z and PageUp/PageDown are taken too (README, "Shortcut").
-  assert.deepEqual(Object.keys(manifest.commands), ['_execute_sidebar_action']);
-  assert.deepEqual(manifest.commands._execute_sidebar_action.suggested_key, { default: 'Ctrl+Alt+W' });
+  assert.deepEqual(Object.keys(manifest.commands), ['_execute_browser_action']);
+  assert.deepEqual(manifest.commands._execute_browser_action.suggested_key, { default: 'Ctrl+Alt+W' });
 });
 
 test('no code listens to other extensions or pages', () => {
@@ -224,7 +239,8 @@ test('the frame hook lives on browser windows only and returns nothing to its ca
   assert.deepEqual(schema.map((ns) => ns.namespace), ['sadimWasl']);
   assert.deepEqual(schema[0].events.map((e) => e.name), ['onAction', 'onAccountRequest']);
   // The one call into the frame tells it a Saqr ID's name and email, or null; no other field passes the schema.
-  assert.deepEqual(schema[0].functions.map((f) => f.name), ['setAccount']);
+  // Two calls: the Saqr ID the frame shows, and the panel the button toggles.
+  assert.deepEqual(schema[0].functions.map((f) => f.name), ['setAccount', 'togglePanel']);
   const [account] = schema[0].functions[0].parameters;
   assert.deepEqual(account.choices.map((c) => c.type), ['object', 'null']);
   assert.deepEqual(Object.keys(account.choices[0].properties).sort(), ['email', 'name']);
@@ -332,4 +348,15 @@ test('the 16 px Wasl mark is the theme copy, and every panel icon is a generated
     assert.match(read(`icons/${name}.svg`), /Saqr Icons/);
     assert.match(read('panel/panel.css'), new RegExp(`\\[data-icon="${name}"\\]`));
   }
+});
+
+test('the panel takes its window from the URL the frame opens it with', () => {
+  // The box's browser element is a content browser, so the page gets the content-script API and has no
+  // browser.windows to ask (build 153.9.0.1a0, 2026-12-22: panel.js threw on browser.windows.getCurrent and the
+  // panel never painted). The frame owns the box and knows the window, so it passes the id in the page's URL.
+  const panel = read('panel/panel.js');
+  assert.match(panel, /new URLSearchParams\(location\.search\)\.get\('windowId'\)/);
+  assert.match(panel, /Number\.isSafeInteger\(given\) && given > 0/);
+  // Asking stays the fallback, for a page opened on its own.
+  assert.match(panel, /await browser\.windows\.getCurrent\(\)/);
 });

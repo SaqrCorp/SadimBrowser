@@ -1,36 +1,46 @@
 --- a/browser/components/privatebrowsing/content/aboutPrivateBrowsing.html
 +++ b/browser/components/privatebrowsing/content/aboutPrivateBrowsing.html
-@@ -71,6 +71,8 @@
+@@ -71,6 +71,13 @@
        </div>
      </div>
      <div class="showPrivate showSearch container">
 +      <!-- Sadim: the clock, the one block of Sadim's new tab a private window shows (patches/0123). -->
-+      <time id="sadim-private-clock" class="sadim-private-clock"></time>
++      <time id="sadim-private-clock" class="sadim-private-clock">
++        <bdi
++          ><bdi dir="ltr" id="sadim-private-clock-figures"></bdi
++          ><span class="sadim-private-clock-period"></span
++        ></bdi>
++      </time>
        <div class="logo-and-wordmark">
          <div id="about-private-browsing-logo" class="logo"></div>
          <div class="wordmark"></div>
 --- a/browser/components/privatebrowsing/content/aboutPrivateBrowsing.js
 +++ b/browser/components/privatebrowsing/content/aboutPrivateBrowsing.js
-@@ -239,6 +239,28 @@
+@@ -239,6 +239,33 @@
      return;
    }
  
-+  // Sadim: the clock, the only block of Sadim's new tab in a private window
-+  // (patches/0123). Worked out on the device; nothing is fetched. The digits
-+  // follow Settings, Regional: Arabic-Indic by default in Arabic.
++  // Sadim: the clock, the only block of Sadim's new tab in a private window (patches/0123). The figures and the day
++  // period come from the new tab's formatter (homepage/lib/SadimTimeFormat.mjs), so the two clocks cannot word the hour
++  // differently. It is imported rather than copied because this page's own script is a classic script and cannot import
++  // a module (measured in a build: ChromeUtils is undefined here, a dynamic import works).
 +  const clock = document.getElementById("sadim-private-clock");
++  const figures = document.getElementById("sadim-private-clock-figures");
++  const period = clock.querySelector(".sadim-private-clock-period");
 +  const digits = RPMGetBoolPref("sadim.regional.arabicIndicDigits", false)
 +    ? "arab"
 +    : "latn";
-+  document.l10n.ready.then(() => {
++  document.l10n.ready.then(async () => {
 +    // The page's language, which Fluent sets once it has translated the page.
-+    const format = new Intl.DateTimeFormat(document.documentElement.lang, {
-+      timeStyle: "short",
-+      numberingSystem: digits,
-+    });
++    const locale = document.documentElement.lang;
++    const { formatTimeParts } = await import(
++      "chrome://newtab/content/sadim/SadimTimeFormat.mjs"
++    );
 +    const tick = () => {
 +      const now = new Date();
-+      clock.textContent = format.format(now);
++      const parts = formatTimeParts(now, locale, digits);
++      figures.textContent = parts.time;
++      period.textContent = parts.period;
 +      clock.dateTime = now.toISOString();
 +      setTimeout(tick, 60000 - (now.getTime() % 60000) + 50);
 +    };
@@ -42,7 +52,7 @@
    const linkEl = document.getElementById("private-browsing-myths");
 --- a/browser/components/privatebrowsing/content/aboutPrivateBrowsing.css
 +++ b/browser/components/privatebrowsing/content/aboutPrivateBrowsing.css
-@@ -6,3 +6,14 @@
+@@ -6,3 +6,29 @@
  html.normal .showPrivate {
    display: none !important;
  }
@@ -56,6 +66,21 @@
 +  font-weight: 600;
 +  font-variant-numeric: tabular-nums;
 +  text-align: center;
++}
++
++/* The day period a step smaller on the digits' baseline, as the new tab's clock draws it (homepage/lib/home.css, the
++   .sadim-ampm rule), and a size up in Arabic as every small line is there */
++.sadim-private-clock-period {
++  margin-inline-start: 4px;
++  font-size: 13px;
++  line-height: inherit;
++  font-weight: 500;
++}
++:root[lang="ar"] .sadim-private-clock-period {
++  font-size: 14px;
++}
++.sadim-private-clock-period:empty {
++  display: none;
 +}
 --- a/toolkit/modules/RemotePageAccessManager.sys.mjs
 +++ b/toolkit/modules/RemotePageAccessManager.sys.mjs

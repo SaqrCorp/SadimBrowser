@@ -36,6 +36,8 @@ import {
   RESUME_MAX,
   RESUME_VISITED_DAYS,
   resumeItems,
+  newsQueryURL,
+  parseNews,
   potdWidth,
   potdQueryURL,
   searchCities,
@@ -326,7 +328,7 @@ export class SadimHomeFeed {
         settings: clockOnly,
         regional,
         private: true,
-        firefox: { mark: false, topsites: false, rows: 1, sponsored: false, sponsoredAvailable: false },
+        firefox: { mark: false, topsites: false, rows: 1, sponsored: false, sponsoredAvailable: false, language: "" },
         image: null,
         shield: null,
         weather: null,
@@ -336,16 +338,44 @@ export class SadimHomeFeed {
         sponsors: null,
       };
     }
-    const as = name => `browser.newtabpage.activity-stream.${name}`;
+    /**
+ * The name a search goes to, or an empty string when it cannot be read. The address bar keeps the name it shows in
+ * `browser.urlbar.placeholderName`, which is the same word its own placeholder says, so that is read first and the
+ * search service is the fallback for a window where the pref has not been written yet.
+ */
+function engineName() {
+  try {
+    const named = Services.prefs.getStringPref("browser.urlbar.placeholderName", "");
+    if (named) {
+      return named;
+    }
+  } catch {}
+  try {
+    return Services.search.defaultEngine?.name || "";
+  } catch {
+    return "";
+  }
+}
+
+const as = name => `browser.newtabpage.activity-stream.${name}`;
+
+/** The pref the interface language is asked for in, and the languages this build has strings for. */
+const LANGUAGE_PREF = "intl.locale.requested";
+const LANGUAGES = ["en-US", "ar"];
     const out = {
       seq,
       settings: s,
+      // The name the address bar's own placeholder shows for a search, so the new tab's field says the same word it
+      // does: the engine the search goes to, not the browser it is typed in (2026-12-21).
+      engine: engineName(),
       regional,
       firefox: {
         mark: !Services.prefs.getBoolPref(as("hideLogo"), true),
         topsites: Services.prefs.getBoolPref(as("feeds.topsites"), true),
         rows: Services.prefs.getIntPref(as("topSitesRows"), 1),
         sponsored: Services.prefs.getBoolPref(as("showSponsoredTopSites"), false),
+        // The interface language the person picked, empty while it follows the system (row خ1).
+        language: Services.prefs.getCharPref(LANGUAGE_PREF, ""),
         // The sponsored switch shows only when there is a list to show from (PR 24's rule in Settings too).
         sponsoredAvailable:
           !!Services.prefs.getStringPref("browser.sadim.sponsored.listURL", "") ||
@@ -511,17 +541,9 @@ export class SadimHomeFeed {
     }
     this.newsInFlight = true;
     try {
-      const lang = Services.locale.appLocaleAsBCP47.startsWith("ar") ? "ar" : "en";
-      const url = new URL(endpoint);
-      url.searchParams.set("q", lang === "ar" ? "أخبار" : "news");
-      url.searchParams.set("type", "news");
-      url.searchParams.set("recent", "day");
-      url.searchParams.set("lang", lang);
-      url.searchParams.set("limit", "6");
-      const json = await (await this.fetch(url.href)).json();
-      this.news = (json?.results ?? [])
-        .filter(r => r?.collection === "news" && /^https:\/\//.test(r.url) && r.title)
-        .map(r => ({ title: String(r.title).slice(0, 200), url: r.url, site: String(r.site ?? ""), date: r.date }));
+      // Built and read by SadimHomeRules (newsQueryURL, parseNews), where a test can see both without a browser.
+      const url = newsQueryURL(endpoint, Services.locale.appLocaleAsBCP47);
+      this.news = parseNews(await (await this.fetch(url)).json());
       this.newsFetchedAt = now;
       return true;
     } catch (e) {
@@ -756,6 +778,17 @@ export class SadimHomeFeed {
         }
         break;
       }
+      case "language": {
+        // The interface language, written where the first run writes it (settings/firstrun.json, patches/0024) and
+        // read at the next start: only the two languages Sadim ships strings for, so a page cannot set a language the
+        // build has no strings for.
+        const value = String(action.data.value ?? "");
+        if (LANGUAGES.includes(value)) {
+          Services.prefs.setStringPref(LANGUAGE_PREF, value);
+          await this.broadcast();
+        }
+        break;
+      }
       case "layout": {
         const preset = LAYOUTS[action.data.layout];
         if (preset) {
@@ -767,6 +800,13 @@ export class SadimHomeFeed {
         }
         break;
       }
+      case "news-retry":
+        // The card's retry (owner, 2026-12-21): ask again now instead of waiting out the 30-minute window, and send
+        // what comes back so the card fills where it stands. The request is still newsQueryURL's, in SadimHomeRules.
+        this.newsFetchedAt = 0;
+        await this.refresh();
+        await this.broadcast();
+        break;
       case "cities":
         if (target) {
           const results = await this.searchCities(action.data.query);

@@ -20,12 +20,13 @@
  * and 4 px move, and closes at once; instant with reduced motion.
  */
 
-import { LAYOUTS, PRAYER_METHODS, keepFocus, layoutOf, methodFor, resumeRows, resumeWhen, searchQuery, toFahrenheit } from "./SadimHomeRules.mjs";
+import { LAYOUTS, PRAYER_METHODS, keepFocus, layoutOf, methodFor, resumeRows, resumeWhen, sadimBackgroundFor, searchQuery, toFahrenheit } from "./SadimHomeRules.mjs";
 import { SPONSOR_LABEL, sponsorsToDraw } from "./SadimHomeSponsors.mjs";
 import {
   PRAYERS,
   formatGregorian,
   formatHijri,
+  isolate,
   formatNumber,
   formatTime,
   formatTimeParts,
@@ -37,12 +38,13 @@ import {
 const TO_MAIN = "ActivityStream:ContentToMain";
 const FROM_MAIN = "ActivityStream:MainToContent";
 const ICONS = "chrome://newtab/content/sadim/icons/";
-// The ground: the picture of the day when there is one, and this file when there is not - offline, in the seconds
-// before the day's picture arrives, after a failed fetch, or with the picture switched off. It is content, not
-// decoration: one file at one path (homepage/lib/ground.avif, packaged as chrome://newtab/content/sadim/ground.avif),
-// and replacing that file replaces the ground with no code change. What is in it now is a flat #191929, a placeholder
-// standing where the owner's own artwork goes (owner, 2026-12-20: he will draw it).
-const GROUND = "chrome://newtab/content/sadim/ground.avif";
+// The ground: the picture of the day when there is one, and Sadim's own picture when there is not - offline, in the
+// seconds before the day's picture arrives, after a failed fetch, or with the picture switched off. Sadim's three ship
+// in the build (homepage/lib/backgrounds) and take turns by the day, the way the picture of the day does, so the
+// ground is never a flat colour (owner, 2026-12-20: "خلفيات سديم نفسه الي محطوطين لوكال").
+const SADIM_CONTENT = "chrome://newtab/content/sadim/";
+// The drawing is the owner's, in his own colours, in either scheme: only the day decides which of the three it is.
+const sadimGround = picture => SADIM_CONTENT + sadimBackgroundFor(Date.now(), picture ?? "");
 
 const state = {
   settings: null,
@@ -164,7 +166,8 @@ const sponsorStrip = el("div", { class: "sadim-sponsors", hidden: true });
 // The bar (shape 1, owner 2026-12-20): one surface at the page's bottom holding the row of slots and the credit. It
 // replaces the row of tiles: no card has a fill, a border or a radius of its own any more.
 const barRow = el("div", { class: "sadim-bar-row" });
-const sheet = el("section", { class: "sadim-sheet sadim-bar" }, sponsorStrip, barRow, credit);
+const sheetFoot = el("div", { class: "sadim-sheet-foot" }, credit);
+const sheet = el("section", { class: "sadim-sheet sadim-bar" }, sponsorStrip, barRow, sheetFoot);
 // The bar's narrow breakpoint, the same one home.css uses (609 px): the date loses its weekday there.
 const NARROW = window.matchMedia("(max-width: 609px)");
 
@@ -176,9 +179,9 @@ function renderBackground() {
   const s = state.settings;
   let url = null;
   if (s.background === "daily") {
-    url = state.image?.url ?? GROUND;
+    url = state.image?.url ?? sadimGround(s.sadimPicture);
   } else if (s.background === "sadim") {
-    url = GROUND;
+    url = sadimGround(s.sadimPicture);
   }
   document.body.classList.toggle("sadim-image", !!url);
   background.style.backgroundImage = url ? `url("${url}")` : "";
@@ -199,10 +202,9 @@ function renderBackground() {
       comma,
       t("sadim-home-credit-source")
     );
-  } else if (url === GROUND) {
-    // Sadim's own picture carries no credit line: it is ours, and a sentence explaining that the picture of the day
-    // replaces it was a note to ourselves standing where the product copy goes (owner, 2026-12-20).
   }
+  // Sadim's own picture carries no credit line: it is ours, and a sentence explaining that the picture of the day
+  // replaces it was a note to ourselves standing where the product copy goes (owner, 2026-12-20).
   credit.hidden = !credit.childNodes.length;
   // The sheet's line cuts a long credit short; the tooltip has all of it
   credit.title = credit.textContent;
@@ -261,8 +263,15 @@ function todaySlot() {
       el(
         "time",
         { class: "sadim-figure sadim-time", datetime: now.toISOString() },
-        el("bdi", { dir: "ltr", text: time }),
-        period ? el("span", { class: "sadim-ampm", text: period }) : null
+        // The digits and the period in one line box: the small text then sits on the digits' baseline, which a flex
+        // item of its own does not do (defect 2, 2026-12-21). The inner bdi keeps the digits left to right while the
+        // outer one takes the page's direction, so «١١:٤٦ ص» keeps the period where Arabic puts it.
+        el(
+          "bdi",
+          {},
+          el("bdi", { dir: "ltr", text: time }),
+          period ? el("span", { class: "sadim-ampm", text: period }) : null
+        )
       )
     );
   }
@@ -272,7 +281,9 @@ function todaySlot() {
     day.push(el("bdi", { class: "sadim-hijri", text: formatHijri(now, locale, digits()) }));
   }
   if (day.length) {
-    parts.push(el("p", { class: "sadim-dates" }, day.flatMap((d, i) => (i ? [" · ", d] : [d]))));
+    // One date to a line: joined on one line the two dates wrapped, and the join was left alone at the start of the
+    // second line; cut to one line instead, the Hijri year went (owner, 2026-12-21: two lines, both readable).
+    parts.push(el("p", { class: "sadim-dates" }, day));
   }
   return parts.length ? slot("today", null, ...parts) : null;
 }
@@ -292,12 +303,15 @@ function weatherSlot() {
       "p",
       { class: "sadim-weather", "aria-label": t("sadim-home-weather-title") },
       icon(CONDITION_ICON[w.condition][w.night ? 1 : 0]),
-      el("bdi", {
+      // A span, not a bdi: the line inherits the page's direction. As a bdi it took its direction from the first
+      // strong character, which is the C of "19°C", so the whole sentence laid out left to right and the place came
+      // out at the start of it. The Latin pieces inside are isolated one by one instead.
+      el("span", {
         class: "sadim-weather-line",
         text: t(place ? "sadim-home-weather-line" : "sadim-home-weather-line-noplace", {
-          temp: temperature(w.temp),
+          temp: isolate(temperature(w.temp)),
           condition: t(`sadim-home-weather-${w.condition}`),
-          place,
+          place: isolate(place),
         }),
       })
     )
@@ -338,17 +352,44 @@ function headlinesLine() {
   const stories = (state.news ?? []).slice(0, 1);
   if (s.news) {
     if (!stories.length) {
-      return null;
+      // Nothing to show, because the feed has not answered or answered with nothing: one quiet line and a retry that
+      // refires the request, in the card's own one-line shape, so the row does not jump when stories arrive.
+      // Brave's empty feed is a line that suggests coming back or refreshing; the button is ours, asked for by the
+      // owner on 2026-12-21, and this is the only part of the state that is not Brave's.
+      return {
+        label: t("sadim-home-news-title"),
+        body: [
+          el(
+            "p",
+            { class: "sadim-line" },
+            el("span", { class: "sadim-note", text: t("sadim-home-news-empty") }),
+            el("button", {
+              class: "sadim-link",
+              type: "button",
+              text: t("sadim-home-news-retry"),
+              onclick: () => send({ kind: "news-retry" }),
+            })
+          ),
+        ],
+      };
     }
-    const story = stories[0];
+    // One story to a line, the site under its title: side by side, the site was squeezed to 66 px and wrapped to
+    // «al-» / «monitor...», which reads as broken text rather than as a second thing (owner's report, 2026-12-21).
+    const shown = stories.slice(0, 2);
     return {
       label: t("sadim-home-news-title"),
       body: [
         el(
-          "p",
-          { class: "sadim-line" },
-          el("a", { href: story.url, rel: "noreferrer", text: story.title }),
-          el("span", { class: "sadim-note", text: story.site })
+          "ul",
+          { class: "sadim-headlines" },
+          shown.map((story) =>
+            el(
+              "li",
+              {},
+              el("a", { href: story.url, rel: "noreferrer", text: story.title }),
+              el("span", { class: "sadim-note", text: story.site })
+            )
+          )
         ),
       ],
     };
@@ -376,18 +417,18 @@ function headlinesLine() {
         },
         el("span", { class: "sadim-card-switch-label", text: t("sadim-home-news-show") }),
         el("span", { class: "sadim-card-switch-track", "aria-hidden": "true" })
+      ),
+      el(
+        "button",
+        {
+          class: "sadim-card-hide",
+          type: "button",
+          title: t("sadim-home-news-hide"),
+          "aria-label": t("sadim-home-news-hide"),
+          onclick: () => set("newsOffer", false),
+        },
+        icon("x")
       )
-    ),
-    el(
-      "button",
-      {
-        class: "sadim-card-hide",
-        type: "button",
-        title: t("sadim-home-news-hide"),
-        "aria-label": t("sadim-home-news-hide"),
-        onclick: () => set("newsOffer", false),
-      },
-      icon("x")
     )
   );
   return { node: offer };
@@ -517,28 +558,27 @@ async function renderSponsors() {
   sponsorStrip.hidden = false;
 }
 
-/** Draw the bar: the slots that have something to say, a rule between each pair, Customise last. */
+/**
+ * Draw the row: each slot that has something to say is its own card, the cards stand apart on the ground with a gutter
+ * between them, and the row scrolls sideways rather than wrapping (dev2.5 row ج3: the arrangement he pointed at, cards
+ * in a row over the picture, not one wide card). Customise is last and is not a card of its own.
+ */
 function renderBar() {
   const slots = [todaySlot(), weatherSlot(), contentSlot()].filter(Boolean);
   barRow.replaceChildren();
-  slots.forEach((node, index) => {
-    if (index) {
-      barRow.append(el("span", { class: "sadim-rule", "aria-hidden": "true" }));
-    }
-    barRow.append(node);
-  });
-  barRow.append(customise);
+  for (const node of slots) {
+    barRow.append(el("div", { class: "sadim-card" }, node));
+  }
+  sheetFoot.append(customise);
   // Focused is the page with nothing on it but the search box and the shortcuts (owner, 2026-12-20): with every block
   // off the bar is not drawn at all, and Settings > Home is where the switches come back.
   sheet.hidden = !slots.length && layoutOf(state.settings) === "focused";
-  // A fixed bar can keep its box when a slot comes or goes, so its observer does not fire; measure it here
-  measureSheet();
 }
 
 /**
- * Keep the sheet after the shortcuts inside Firefox's content column, whatever React re-renders. In a window with room
- * home.css puts it at the page's bottom; the page then keeps its height free at its end (--sadim-sheet-block), so the
- * shortcuts scroll clear of it.
+ * Keep the sheet after the shortcuts inside Firefox's content column, whatever React re-renders. It is in the page's
+ * flow there, under the shortcuts, and the page scrolls to it (owner, 2026-12-20: "تبقي تحت وانزل اسكرول لها متخلهاش
+ * fixed"), so nothing has to be measured to keep it off the shortcuts.
  */
 function place() {
   const content = document.querySelector("#root main.content");
@@ -550,88 +590,19 @@ function place() {
   }
   const box = content.querySelector(":scope > .search-wrapper, :scope > div:has(.search-handoff-button, .search-inner-wrapper)");
   const anchor = content.querySelector(":scope > .top-sites, :scope > section.top-sites, :scope > div:has(> .top-sites)");
-  // The search box stands in the middle, above the shortcuts, where Firefox's own hidden box sits.
-  if (search.parentNode !== content) {
-    if (anchor) {
-      anchor.before(search);
-    } else {
-      content.prepend(search);
-    }
-  }
-  const after = anchor ?? (box ?? content.lastElementChild);
-  if (after !== sheet && after?.nextElementSibling !== sheet) {
+  // The shortcuts are the page's one centred row of tiles, and the search is a pill under them (dev2.5 row ج3, the
+  // arrangement he pointed at): the order down the page is his drawing, the shortcuts, the search, the cards.
+  const after = anchor ?? box ?? content.lastElementChild;
+  if (search.parentNode !== content || (after && after.nextElementSibling !== search)) {
     if (after) {
-      after.after(sheet);
+      after.after(search);
     } else {
-      content.append(sheet);
+      content.append(search);
     }
   }
-}
-
-/**
- * The lowest edge of the page's middle: the shortcuts, when they are on, as if the page were scrolled to its top.
- * Firefox wraps the shortcuts in a section with display: contents, which has no box of its own, so the walk goes
- * through such wrappers to the blocks inside (the shortcuts were missed and the row of cards covered them at 1366 by
- * 768, which the owner reported on 2026-12-18; SadimBrowser #128). The sheet, the hidden search box and mark, and
- * anything fixed or absolute over the page do not count.
- */
-function middleBottom() {
-  let bottom = 0;
-  const walk = parent => {
-    for (const child of parent.children) {
-      if (child === sheet) {
-        continue;
-      }
-      const style = getComputedStyle(child);
-      if (style.display === "contents") {
-        walk(child);
-      } else if (style.display !== "none" && style.position !== "fixed" && style.position !== "absolute") {
-        const rect = child.getBoundingClientRect();
-        if (rect.height) {
-          bottom = Math.max(bottom, rect.bottom + window.scrollY);
-        }
-      }
-    }
-  };
-  const content = document.querySelector("#root main.content");
-  if (content) {
-    walk(content);
+  if (search.nextElementSibling !== sheet) {
+    search.after(sheet);
   }
-  return bottom;
-}
-
-/**
- * The sheet stays at the page's bottom only while it clears the middle by --sadim-space-6. In a shorter window (a 1366
- * by 768 screen leaves about 680 px for the page) the middle first moves up by the overlap (--sadim-middle-lift, never
- * above --sadim-space-12 from the top); if that is not enough the sheet follows the shortcuts instead of covering them.
- */
-function overlap() {
-  const bottom = middleBottom();
-  if (!bottom) {
-    return 0;
-  }
-  return bottom + 24 - sheet.getBoundingClientRect().top;
-}
-
-function measureSheet() {
-  const html = document.documentElement;
-  html.removeAttribute("sadim-sheet-flow");
-  html.style.setProperty("--sadim-middle-lift", "0px");
-  let fixed = !sheet.hidden && getComputedStyle(sheet).position === "fixed";
-  // A sheet whose columns wrapped higher than the page leaves --sadim-space-6 above it, or it follows the page
-  const tooTall = () => sheet.getBoundingClientRect().top < 24;
-  if (fixed && (overlap() > 0 || tooTall())) {
-    if (!tooTall()) {
-      html.style.setProperty("--sadim-middle-lift", `${Math.ceil(overlap())}px`);
-    }
-    if (tooTall() || overlap() > 0) {
-      html.style.setProperty("--sadim-middle-lift", "0px");
-      html.setAttribute("sadim-sheet-flow", "");
-      fixed = false;
-    }
-  }
-  const height = fixed ? Math.ceil(sheet.getBoundingClientRect().height) : 0;
-  html.style.setProperty("--sadim-sheet-block", `${height}px`);
 }
 
 // The customise panel.
@@ -744,11 +715,39 @@ function renderPanel() {
       s.background,
       [
         ["daily", t("sadim-home-background-daily"), t("sadim-home-background-daily-description")],
-        ["plain", t("sadim-home-background-plain")],
         ["sadim", t("sadim-home-background-sadim")],
       ],
       value => set("background", value)
     ),
+    // Which of the three drawings, once the Sadim background is the one picked (row ج7): empty keeps the day's turn.
+    s.background === "sadim"
+      ? select(
+          "sadim-picture",
+          t("sadim-home-picture"),
+          s.sadimPicture,
+          [
+            ["", t("sadim-home-picture-turn")],
+            ["1", t("sadim-home-picture-1")],
+            ["2", t("sadim-home-picture-2")],
+            ["3", t("sadim-home-picture-3")],
+          ],
+          value => set("sadimPicture", value)
+        )
+      : null,
+    // The interface language, from the page (dev2.5 row خ1): the page's own select, the same control the rest of the
+    // panel uses, and the pref the first run writes (settings/firstrun.json, patches/0024). A language change shows
+    // after a restart, so the line under it says so.
+    select(
+      "sadim-language",
+      t("sadim-home-language"),
+      ff.language || (locale.startsWith("ar") ? "ar" : "en-US"),
+      [
+        ["en-US", t("sadim-home-language-en")],
+        ["ar", t("sadim-home-language-ar")],
+      ],
+      value => send({ kind: "language", value })
+    ),
+    el("p", { class: "sadim-note", text: t("sadim-home-language-note") }),
     el("h3", { text: t("sadim-home-blocks") }),
     toggle("sadim-toggle-mark", t("sadim-home-mark"), ff.mark, v => send({ kind: "firefox", name: "hideLogo", value: !v })),
     toggle("sadim-toggle-shortcuts", t("sadim-home-shortcuts"), ff.topsites, v => send({ kind: "firefox", name: "feeds.topsites", value: v })),
@@ -886,43 +885,72 @@ function render() {
   place();
 }
 
+/** The strings, loaded once; a tab that becomes visible asks again if the first load never finished. */
+let stringsLoad = null;
+function loadStrings() {
+  stringsLoad ??= (async () => {
+    await document.l10n.ready;
+    locale = document.documentElement.lang || "en-US";
+    const messages = await document.l10n.formatValues(STRING_IDS.map(id => ({ id })));
+    strings = Object.fromEntries(STRING_IDS.map((id, i) => [id, messages[i]]));
+    setPlaceholder();
+    searchInput.setAttribute("aria-label", t("sadim-home-search-label"));
+    searchGo.textContent = t("sadim-home-search-go");
+    customise.append(icon("settings"), el("span", { text: t("sadim-home-customise") }));
+    panel.setAttribute("aria-labelledby", "sadim-panel-title");
+    sheet.hidden = true;
+    sheet.setAttribute("aria-label", t("sadim-home-cards-label"));
+    stringsReady = true;
+  })().catch(e => {
+    // The frame is already in the document, so a failed load leaves a slow-looking page rather than a broken one, and
+    // the next tab switch tries again. Nothing is said in the interface: a failed localization is our bug, not a
+    // state the person can act on, and an error in the first thing they see when they open a tab is worse than the
+    // silence. One console line, naming the failure and the retry, is what a person debugging it needs.
+    stringsLoad = null;
+    console.error(
+      "Sadim home: the strings did not load, so the page is drawn without them; the next tab switch tries again",
+      e
+    );
+  });
+  return stringsLoad;
+}
+
+/**
+ * The search field says who the search goes to, the way the address bar's own placeholder does: the engine's name,
+ * which the feed sends with the state, and Sadim's name only until that arrives (2026-12-21).
+ */
+function setPlaceholder() {
+  if (state.engine) {
+    document.l10n
+      .formatValue("sadim-home-search-placeholder", { engine: state.engine })
+      .then(text => {
+        searchInput.placeholder = text;
+      })
+      .catch(() => {
+        searchInput.placeholder = t("sadim-home-search-placeholder-brand");
+      });
+    return;
+  }
+  searchInput.placeholder = t("sadim-home-search-placeholder-brand");
+}
+
 async function start() {
-  await document.l10n.ready;
-  locale = document.documentElement.lang || "en-US";
-  const messages = await document.l10n.formatValues(STRING_IDS.map(id => ({ id })));
-  strings = Object.fromEntries(STRING_IDS.map((id, i) => [id, messages[i]]));
-  searchInput.placeholder = t("sadim-home-search-placeholder");
-  searchInput.setAttribute("aria-label", t("sadim-home-search-label"));
-  searchGo.textContent = t("sadim-home-search-go");
-  customise.append(icon("settings"), el("span", { text: t("sadim-home-customise") }));
-  panel.setAttribute("aria-labelledby", "sadim-panel-title");
-  sheet.hidden = true;
-  sheet.setAttribute("aria-label", t("sadim-home-cards-label"));
+  // The frame goes into the document before the first await, and the tab switch is listened for before it too. A
+  // page whose strings are slow, or never arrive, then still shows its ground and its search box and still answers
+  // a resize or a tab switch. What it must never be is a bare background with nothing listening (2026-12-20).
   root.append(background, panel);
   document.body.append(root);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && !stringsReady) {
+      loadStrings().then(() => render());
+    }
+  });
 
-  stringsReady = true;
+  await loadStrings();
   render();
   openFromAddress();
 
-  // The sheet is measured again when it or the page's middle changes size: the shortcuts can settle after the first
-  // measure, and moved under the row of cards without a resize (first real build, 2026-12-17).
-  const sizes = new ResizeObserver(measureSheet);
-  sizes.observe(sheet);
-  let middle = null;
-  const watchMiddle = () => {
-    const content = document.querySelector("#root main.content");
-    if (content && content !== middle) {
-      if (middle) {
-        sizes.unobserve(middle);
-      }
-      sizes.observe(content);
-      middle = content;
-    }
-  };
-  watchMiddle();
   new MutationObserver(() => {
-    watchMiddle();
     if (state.settings) {
       place();
     }
@@ -930,7 +958,6 @@ async function start() {
     childList: true,
     subtree: true,
   });
-  window.addEventListener("resize", measureSheet);
   // The date loses its weekday under 609 px, and the bar drops the content slot: both are drawn, not styled, so the
   // page is redrawn when the window crosses the breakpoint rather than on every resize event.
   NARROW.addEventListener("change", renderBar);
@@ -964,9 +991,13 @@ const STRING_IDS = [
   "sadim-home-name",
   "sadim-home-customise",
   "sadim-home-search-placeholder",
+  "sadim-home-search-placeholder-brand",
   "sadim-home-search-label",
   "sadim-home-search-go",
   "sadim-home-cards-label",
+  "sadim-home-slot-ramadan",
+  "sadim-home-slot-prayer",
+  "sadim-home-slot-shield",
   "sadim-home-today-title",
   "sadim-home-credit-by",
   "sadim-home-credit-separator",
@@ -1002,6 +1033,8 @@ const STRING_IDS = [
   "sadim-home-news-offer",
   "sadim-home-news-show",
   "sadim-home-news-hide",
+  "sadim-home-news-empty",
+  "sadim-home-news-retry",
   "sadim-home-city-label",
   "sadim-home-city-placeholder",
   "sadim-home-city-results",
@@ -1019,6 +1052,15 @@ const STRING_IDS = [
   "sadim-home-background-daily-description",
   "sadim-home-background-plain",
   "sadim-home-background-sadim",
+  "sadim-home-picture",
+  "sadim-home-picture-turn",
+  "sadim-home-picture-1",
+  "sadim-home-picture-2",
+  "sadim-home-picture-3",
+  "sadim-home-language",
+  "sadim-home-language-en",
+  "sadim-home-language-ar",
+  "sadim-home-language-note",
   "sadim-home-blocks",
   "sadim-home-mark",
   "sadim-home-shortcuts",
@@ -1075,7 +1117,11 @@ RPMAddMessageListener(FROM_MAIN, ({ data: action }) => {
     return;
   }
   const first = !state.settings;
+  const engine = state.engine;
   Object.assign(state, action.data);
+  if (state.engine !== engine) {
+    setPlaceholder();
+  }
   render();
   rerenderPanel();
   if (first) {

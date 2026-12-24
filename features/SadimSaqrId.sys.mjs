@@ -86,6 +86,22 @@ export const SadimSaqrId = {
     return account ? { ...account } : null;
   },
 
+  /**
+   * What the signed-in account may hold, as the grant the sync server reads
+   * (`ent` in docs/SYNC-TOKEN.md), or null when it is not known.
+   *
+   * Nothing fills this yet. The grant arrives in the sync assertion, which the
+   * browser's half of sync mints when it signs a device in, and that half does
+   * not exist (sync/saqr-id-patch/). Until it does, Settings says the account's
+   * entitlement is not known rather than showing the free tier: an account with
+   * no grant and an account whose grant has not been read look the same from
+   * here, and one of those is a lie (owner, 2026-12-21: a surface must not
+   * assert a state that is not there).
+   */
+  get entitlement() {
+    return null;
+  },
+
   /** Settings offers Saqr ID's own sign-out page: just after Sadim signed out, while still signed out. */
   get webSignOutOffered() {
     return offerWebSignOut && !account;

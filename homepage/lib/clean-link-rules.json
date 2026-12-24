@@ -1,0 +1,29 @@
+{
+  "note": "The parameters a copied link loses, by host. `*` is every host; `*.example.com` is that domain and its subdomains. A name here is dropped from the query as text, and nothing else in the link changes. Update this file to change the list: no build, no code.",
+  "rules": [
+    { "match": "*", "params": ["fbclid", "gclid", "dclid", "gbraid", "wbraid", "msclkid", "twclid", "ttclid", "igshid", "yclid", "si"] },
+    {
+      "match": "*",
+      "params": [
+        "utm_source",
+        "utm_medium",
+        "utm_campaign",
+        "utm_term",
+        "utm_content",
+        "utm_id",
+        "utm_name",
+        "utm_reader",
+        "utm_referrer",
+        "utm_social",
+        "utm_social-type",
+        "utm_brand"
+      ]
+    },
+    { "match": "youtube.com", "params": ["feature", "pp", "ab_channel"] },
+    { "match": "*.youtube.com", "params": ["feature", "pp", "ab_channel"] },
+    { "match": "x.com", "params": ["s", "t"] },
+    { "match": "twitter.com", "params": ["s", "t"] },
+    { "match": "linkedin.com", "params": ["trk", "trackingId", "refId"] },
+    { "match": "*.linkedin.com", "params": ["trk", "trackingId", "refId"] }
+  ]
+}

@@ -42,10 +42,14 @@ class FreshProfile(unittest.TestCase):
         self.assertIs(self.prefs["sidebar.verticalTabs"], False)
         # The address bar stays in the toolbar at the top (owner, 2026-12-16): no setting moves it into the sidebar.
         self.assertNotIn("sadim.tabs.addressInSidebar", self.prefs)
-        # Focus mode replaced compact mode (the internal focus-mode decision): on from 2026-12-20 (the owner's word,
-        # dev1), with the spec's delays.
+        # Focus mode replaced compact mode (the internal focus-mode decision), off by default, with the spec's delays.
+        # Off, because with it on a fresh profile draws the toolbar as one 24 px line and hides the tab strip
+        # (tabs/tabs.css, "Focus mode"), so the browser does not open looking like itself. The default was true from
+        # 2026-12-20; his 2026-12-21 00:30:03 message «متخليش وضع التشغيل شغال by default» is what moved it, and he
+        # answered the question it raised: he meant turn it off, do not have it on by default. The comment on the pref in
+        # settings/prefs.js says the same.
         self.assertNotIn("sadim.tabs.compact", self.prefs)
-        self.assertIs(self.prefs["sadim.focus.enabled"], True)
+        self.assertIs(self.prefs["sadim.focus.enabled"], False)
         self.assertEqual(self.prefs["sadim.focus.revealDelay"], 50)
         self.assertEqual(self.prefs["sadim.focus.hideDelay"], 150)
         self.assertIs(self.prefs["sadim.focus.revealOnLine"], True)
@@ -87,8 +91,11 @@ class FreshProfile(unittest.TestCase):
         self.assertNotIn("browser.ml.chat.providers", self.prefs)
         self.assertFalse((REPO / "patches/0003-wasl-provider.patch").exists())
         self.assertTrue((REPO / "patches/0041-wasl-builtin-addon.patch").exists())
+        # The panel is docked in Sadim's own box now (features/SadimWaslPanel.sys.mjs), so the add-on has a browser
+        # action and no sidebar_action: the button and Ctrl+Alt+W both go through that one command.
         manifest = json.loads((REPO / "extensions/wasl/extension/manifest.json").read_text(encoding="utf-8"))
-        self.assertEqual(manifest["commands"]["_execute_sidebar_action"]["suggested_key"]["default"], "Ctrl+Alt+W")
+        self.assertEqual(manifest["commands"]["_execute_browser_action"]["suggested_key"]["default"], "Ctrl+Alt+W")
+        self.assertNotIn("sidebar_action", manifest)
 
     def test_ask_once_and_no_mozilla_messages(self):
         # The first run asks for the default browser; nothing asks again, and Firefox's promos stay off.
@@ -118,7 +125,11 @@ class FreshProfile(unittest.TestCase):
     def test_no_empty_bookmarks_toolbar(self):
         self.assertEqual(self.prefs["browser.toolbars.bookmarks.visibility"], "never")
 
-    def test_no_default_or_pinned_tiles(self):
+    def test_no_static_default_or_pinned_tiles(self):
+        # The default shortcuts are not a fixed list in this file: features/SadimDefaultSites.mjs writes them on the
+        # default branch at each start, from the person's country (owner, 2026-12-21, row ص5), and its own test
+        # (features/tests/defaultsites.test.mjs) holds the list. What this file must not do is ship a list of its own,
+        # or a pinned tile, which would be ours in the person's list for good.
         self.assertEqual(self.prefs["browser.newtabpage.activity-stream.default.sites"], "")
         self.assertNotIn("browser.newtabpage.pinned", self.prefs)
         self.assertEqual(json.loads(self.prefs["sadim.newtab.siteLabels"]), {})
@@ -131,13 +142,14 @@ class FreshProfile(unittest.TestCase):
         # Sadim's own new tab (owner, 2026-12-17; Rooms, 2026-12-19): the picture of the day and one sheet at the bottom,
         # headed by the plain mark (hideLogo false), with Today (the time and the weather), Where you left off once
         # there is something to resume and SShield once it has blocked something this week; the address field is the
-        # search; shortcuts off, news off behind its column's offer.
+        # search; shortcuts on, news off behind its column's offer.
         self.assertEqual(self.prefs["sadim.home.background"], "daily")
         self.assertIs(self.prefs["browser.newtabpage.activity-stream.hideLogo"], False)
         self.assertIs(self.prefs["sadim.home.clock"], True)
         self.assertIs(self.prefs["sadim.home.weather"], True)
-        self.assertIs(self.prefs["browser.newtabpage.activity-stream.feeds.topsites"], False)
-        self.assertIs(self.prefs["sadim.home.news"], False)
+        # On by default (owner, 2026-12-21: "خلي ال shortcuts في ال new tab شغالة by default")
+        self.assertIs(self.prefs["browser.newtabpage.activity-stream.feeds.topsites"], True)
+        self.assertIs(self.prefs["sadim.home.news"], True)
         self.assertIs(self.prefs["sadim.home.news.offer"], True)
         self.assertIs(self.prefs["sadim.home.resume"], True)
         # SShield's card counts this week by default; clearing history clears the count unless unticked
@@ -295,6 +307,24 @@ class FirstRunWelcome(unittest.TestCase):
                 chosen = {d["id"]: d for d in tile["data"]}[tile["selected"]]
                 pref = chosen["action"]["data"]["pref"]
                 self.assertEqual(defaults[pref["name"]], pref["value"], screen["id"])
+
+    def test_the_language_step_sets_the_interface_and_the_page_language(self):
+        # Owner's words were that the switch in Settings makes the first-run one a duplicate; it stays because a
+        # first run has no readable interface yet, but half a switch is a defect (2026-12-21): choosing Arabic set
+        # intl.locale.requested and left intl.accept_languages at the system's, so the interface was Arabic and pages
+        # were asked for in English. Each tile sets both, in that order.
+        languages = [s for s in self.screens if s["id"].startswith("SADIM_FIRSTRUN_LANGUAGE")]
+        self.assertEqual(len(languages), 2)
+        for screen in languages:
+            for tile in screen["content"]["tiles"]:
+                for item in tile["data"]:
+                    action = item["action"]
+                    self.assertEqual(action["type"], "MULTI_ACTION", screen["id"])
+                    self.assertIs(action["data"]["orderedExecution"], True, screen["id"])
+                    prefs = [a["data"]["pref"] for a in action["data"]["actions"] if a["type"] == "SET_PREF"]
+                    self.assertEqual([p["name"] for p in prefs], ["intl.locale.requested", "intl.accept_languages"], item["id"])
+                    self.assertEqual(prefs[0]["value"], item["id"] if item["id"] == "ar" else "en-US", item["id"])
+                    self.assertTrue(prefs[1]["value"].startswith(prefs[0]["value"]), item["id"])
 
     def test_default_browser_asked_once(self):
         asking = [s for s in self.screens if "SET_DEFAULT_BROWSER" in json.dumps(s)]

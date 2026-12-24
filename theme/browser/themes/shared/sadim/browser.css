@@ -78,7 +78,23 @@
     --urlbar-background-border: 1px solid transparent;
     --urlbar-background-border-radius: 12px;
     --urlbar-background-background-color: var(--sadim-room-island);
+    /* Focused, Firefox swaps to its own token for the same surface (urlbar-searchbar.css, .urlbar:is([focused], [open])
+       > .urlbar-background), which our theme never set: the panel came out Firefox's white in a dark window while the
+       rows sat on it. The field keeps the room's island in both states. */
+    --urlbar-background-background-color-focused: var(--sadim-room-island);
     --toolbar-field-text-color: var(--sadim-on-room);
+    /* Focused, Firefox swaps to its own text token as it swaps the surface's (urlbar-searchbar.css, the focused rule
+       on .urlbar takes --toolbar-field-text-color-focus), and ours was unset: the field came out Firefox's near-black
+       on the room's island, 1.51:1. The input takes it through its own rule there (line 379) and the rows inherit it
+       through .urlbarView; the chosen row is the exception, below. */
+    --toolbar-field-text-color-focus: var(--sadim-on-room);
+    /* The chosen row keeps its own colour: .urlbarView-row[selected] takes --urlbarview-text-color-selected
+       (browser/themes/shared/urlbar/view-nova.css and view-proton.css), Firefox's light-dark(#14151b, #ececee), which
+       our theme never set. The first row is the chosen one before the pointer moves, so the panel's first word was
+       near-black on the room's island every time. Its background stays Firefox's
+       --urlbarview-background-color-selected, which we do not set: if that pair ever fails, the two are chosen
+       together and it is the owner's call. */
+    --urlbarview-text-color-selected: var(--sadim-on-room);
     /* Focus is the same 1 px line in steel blue, no 2 px ring and no glow (owner, 2026-12-11; row I10): 5.84:1 on
        the light frame and 7.18:1 on the field, 6.64:1 and 5.55:1 in dark (internal identity notes section 6) */
     --urlbar-background-outline-focused: none;
@@ -255,14 +271,25 @@
       }
     }
 
-    /* The side panel is a card at the window's end, 360 px wide until the user drags it (Firefox keeps that width), with
-       no shadow; in dark the page card's hairline marks its edge */
+    /* The side panel is a card at the window's end, 360 px wide until the user drags it, with no shadow; in dark the
+       page card's hairline marks its edge. 360 is ours; Firefox's own width is 18em, and its max is 75vw. On a narrow
+       window ours took 65% of 500 px and left the page 85 px, so under the same 950 px breakpoint Firefox's own
+       preferences use, the panel goes back to Firefox's 18em and the page keeps its room. */
     #sidebar-box {
+      /* Three numbers, three jobs, and they compose rather than compete (owner via main, 2026-12-21): 360px is the
+         width the panel opens at, 55vw is the ceiling - a max, not an inline-size, so it also caps the width Firefox
+         writes inline when the splitter is dragged - and 18em under 950px is the narrow-window floor, where Firefox's
+         own 18em keeps the page its room. */
       inline-size: 360px;
+      max-inline-size: 55vw;
       padding-block-end: 0;
       border-radius: var(--sadim-panel-radius);
       overflow: clip;
       outline: 1px solid light-dark(transparent, color-mix(in srgb, var(--sadim-on-room) 14%, transparent));
+
+      @media (max-width: 950px) {
+        inline-size: 18em;
+      }
     }
 
     #sidebar {
@@ -279,18 +306,26 @@
       :is(#tabbrowser-tabbox, #sidebar-box) {
         outline-color: color-mix(in srgb, var(--sadim-on-room) 16%, transparent);
       }
+    }
 
-      /* The picture glass (glass.css): with a picture behind the window, the frame's own surfaces go transparent over
-         the blurred layer, so the tabs, the toolbar and the room read as panes on a frosted picture. The page card
-         keeps its own tone and is never blurred. These sit inside the room block, so the window's own root is `&`:
-         a nested selector is a descendant of the block's :root, and a :root inside a :root never matches. */
-      &[sadim-frame-picture]:not([customizing]) :is(#navigator-toolbox, #nav-bar, #browser, sidebar-main) {
-        background-color: transparent;
-      }
+    /* The picture glass (glass.css): with a picture behind the window, the frame's own surfaces go transparent over
+       the blurred layer, so the tabs, the toolbar and the room read as panes on a frosted picture. The page card
+       keeps its own tone and is never blurred. The frost is the default look, as it was in b3, so these are not
+       behind sadim.appearance.glass; the switch adds the panes' scrim over it (glass.css). They sit inside the room
+       block, so the window's own root is `&`: a nested selector is a descendant of the block's :root, and a :root
+       inside a :root never matches. */
+    &[sadim-frame-picture]:not([customizing]) :is(#nav-bar, #browser, sidebar-main) {
+      background-color: transparent;
+    }
 
-      &[sadim-frame-picture]:not([customizing], [sadim-focus]) #sidebar-container {
-        background-color: transparent;
-      }
+    /* Focus mode's line is laid over the page, not over the picture (tabs/tabs.css), so it keeps the tone tabs.css gives
+       it: transparent, the line's buttons and the field had nothing of their own behind them over a white page. */
+    &[sadim-frame-picture]:not([customizing], [sadim-focus]) :is(#navigator-toolbox) {
+      background-color: transparent;
+    }
+
+    &[sadim-frame-picture]:not([customizing], [sadim-focus]) #sidebar-container {
+      background-color: transparent;
     }
   }
 
@@ -424,8 +459,12 @@
       position: relative;
     }
 
+    /* Out of sight and out of paint: opacity alone leaves the text in the paint list, and a frame that lands between the
+       label arriving and the input's fade can show both texts at once - the owner saw the address twice in the
+       published build, 2026-12-21. The pair reads one state: this hides the input, the rule below shows the label. */
     .urlbar-input {
       opacity: 0;
+      visibility: hidden;
     }
 
     #sadim-urlbar-host {
@@ -434,7 +473,13 @@
       inset-inline-start: 50%;
       inset-block-start: 50%;
       translate: -50% -50%;
-      max-inline-size: calc(100% - 12em);
+      /* The 12 em is room for the icons at the field's ends (the site button, SShield, the star, the page actions).
+         On its own it collapses: at a 480 px window the field measured 164 px, 164 - 168 is less than nothing, and the
+         label came out 0 px wide - the address bar said nothing at all, with no ellipsis to say there was more (row
+         ف7; measured in a real engine on this rule, 2026-12-21). A floor of 6 em keeps the host readable on a narrow
+         field, and 100% keeps it inside the field when even that is too much. At a wide field nothing changes: the
+         floor is the smaller of the two only below a 12 em + 6 em field. */
+      max-inline-size: min(100%, max(6em, calc(100% - 12em)));
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;

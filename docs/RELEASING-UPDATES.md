@@ -52,7 +52,10 @@ sequenceDiagram
   update log once, as the selected tab, in English or Arabic, through `/update-log/?to=`
   (`docs/RELEASE_ENGINEERING.md` section 6): SadimBrowser #130's answer to the owner's report of 2026-12-18, "it also
   does not open whats new page after restart after update". After a release with only Mozilla's security fixes too,
-  `[CONFIRM]` (section 10).
+  `[CONFIRM]` (section 10). The person can turn it off: `sadim.updates.whatsnew.enabled` (default true, a user
+  pref and not a default in `settings/prefs.js`, because `scripts/check-prefs.py` refuses a name Firefox never reads
+  there), read by `components/sadimupdate/SadimPostUpdateRules.sys.mjs`. Off opens nothing at all, Mozilla's page
+  included. The Settings row for it is still owed; the pref works today from `about:config`.
 - **Per-user Windows installs** update in the background without the maintenance service because
   `app.update.background.allowUpdatesForUnelevatedInstallations` is true (`settings/prefs.js`; firefox-engineering.md
   4.7). System add-on updates are off: they come from Mozilla's server and need Mozilla's signature.
@@ -76,6 +79,15 @@ firefox-engineering.md 7.3, so no patch to `firefox.js` is needed.
 
 The versions come from `version.txt` through `scripts/sadim-version.py` (`docs/RELEASE_ENGINEERING.md` section 2). A
 build on `beta` has not been made yet (`docs/RELEASE_ENGINEERING.md` section 3, UNVERIFIED).
+
+**A dev build updates only from a `release.yml` run with channel `dev`** (owner's row 24, 2026-12-20): that run writes
+the `dev-<target>.xml` files and replaces the rolling prerelease, so there is no lighter path to a dev update today -
+`publish-updates.yml` alone cannot move a dev install. `dev` is deliberately absent from `updates/channels.json`, and
+adding it there as an empty channel would break dev updates rather than enable them: `scripts/make-update-xml.py`
+writes a `<channel>-<target>.xml` for every channel in the file and an empty one for a channel with no current
+release, and `publish-updates.yml` uploads what it writes with `--clobber`, so every dev install would be told there
+is nothing to update. Serving dev from the channel file needs the dev build's MAR recorded there first, and that is
+its own row.
 
 `mozconfigs/common` reads `SADIM_UPDATE_CHANNEL` (default `test`) and sets `--enable-update-channel`,
 `MAR_CHANNEL_ID` and `ACCEPTED_MAR_CHANNEL_IDS` from it, so a release build never applies a dev or beta MAR. Mozilla's
@@ -205,13 +217,18 @@ version comes from `version.txt` (section 2), and GitHub makes the tag when a dr
    prerelease `v153.9.0.1b1` with the installers, signed MARs, symbols, `channels.json` and `SHA256SUMS`.
 5. The update tests run (section 8): Linux and Windows on a beta, each from the release on offer with the partial,
    and on Linux once more with a file changed so the partial fails and the complete MAR must take over.
-6. When they pass, edit the draft's notes: under `## English` and `## العربية`, one line per change users will notice
-   (the draft starts with the security line). Then publish it. The MAR addresses work from this moment, and
+6. When they pass, the run publishes the release itself: it takes the draft public, writes the update files from the
+   `channels.json` it staged, puts them on the `updates` prerelease, and opens the pull request that records that file
+   on main. Nothing to click after the approval at step 4. The MAR addresses work from that moment, and
    `deploy-site.yml` rebuilds the website: the download button, the version, the date and the update log take the
    release and its notes from GitHub (`site/lib/github.mjs`); a notes file of the same number stops being "Planned".
-7. Open a pull request that copies the draft's `channels.json` over `updates/channels.json`. The review is the second
-   sign-off. Merging it runs `publish-updates.yml`, which puts the new `beta-*.xml` files on the `updates` prerelease.
-8. After 48 hours with nothing wrong, run Release with channel `release` and repeat steps 4, 6 and 7. The release is
+   The GitHub release body is the generated security line: what users read on the update log comes from
+   `site/releases/<version>.json` (step 2), which is why that file is written before the release, not after.
+7. That pull request is the record of what is live, not a gate: the update files are already being served, and
+   merging it keeps `updates/channels.json` in step with them. Merging runs `publish-updates.yml`, which writes the
+   same files from the record. A push to main that changes `channels.json` republishes from it, so an unmerged record
+   is corrected by the next release rather than hidden.
+8. After 48 hours with nothing wrong, run Release with channel `release` and repeat steps 4 to 7. The release is
    recorded on both `beta` and `release`, so beta installs move on to it. A release with only Mozilla's fixes skips
    the beta and goes to `release` at once (owner, 2026-12-10), as soon as the pull request moving `upstream.txt`
    passes its builds and checks and the smoke list passes on its build (ten sites, an add-on install, the Wasl panel).
@@ -378,7 +395,8 @@ own (`UpdateService.sys.mjs:1956`), and the new build has a newer build ID.
 | N to N+1 on Linux: unpack N, check a local copy of its update file (`tests/update/serve.mjs`), download, stage, restart, come back as N+1 with the same profile | `tests/update/apply_update.py`, `release.yml` | Every release run | In the sandbox only, on a Linux test build with a throwaway key |
 | Partial updates: the plan per channel and target, the file names, `add-partial`'s checks, `current.partial` in channels.json and in update.xml before the complete MAR, refusals (a partial from the wrong release, for the wrong version, a complete MAR passed as a partial) | `tests/update/test_make_update_xml.py`, `PartialUpdateTest` | Every pull request that touches them (`updates.yml`) | CI |
 | The release on offer to N+1 with the partial: the client downloads the partial and never the complete MAR (`--partial`); on Linux again with a file the partial patches changed: the updater refuses the partial, the client downloads the complete MAR and still comes back as N+1 (`--fallback`) | `tests/update/apply_update.py`, `release.yml`, step "Partial update from the release on offer" | Beta and release runs once the channel has a release, on Linux and Windows | By hand on 2026-12-18 on Linux with the published 153.9.0.1b1, b2 and b3 and a throwaway key: b2 took the partial only, b1 and a changed b2 fell back |
-| The update log after an update: which start opens it, on which channel, the address and its `%OLD_VERSION%`, the pref in `settings/prefs.js`, patch `0032`'s hook | `tests/update/postupdate.test.mjs` | Every pull request that touches them (`updates.yml`) | CI |
+| The update log after an update: which start opens it, on which channel, the address and its `%OLD_VERSION%`, the pref in `settings/prefs.js`, patch `0032`'s hook, and the switch that turns it off | `tests/update/postupdate.test.mjs` | Every pull request that touches them (`updates.yml`) | CI |
+| The address an update check goes to: the host and path in `patches/0030`, and that it names the channel and the build target and nothing about the install | `tests/update/test_update_url.py` | Every pull request that touches them (`updates.yml`) | CI |
 | N to N+1 on Windows | `tests/update/apply_update.py`, `release.yml` | Beta and release runs | No: needs the key and a beta or release run |
 
 On a release the update tests use the real signed MARs and the committed certificates. A local run uses
@@ -415,7 +433,12 @@ The updater accepts a MAR that verifies against the primary or the secondary cer
   short page (the version, the date, the security line and Mozilla's advisory), where rule 15 of the user research
   asks for feature releases only. The owner is asked. The page also opens as the selected tab, where rule 15 asks for
   a background tab.
-- `[CONFIRM]` A switch in Settings, Updates, to turn the update log off; until then
-  `browser.startup.homepage_override.mstone` set to `ignore` in `about:config` does it.
+- Answered 2026-12-21, from Brave's and Zen's own sources (`docs/research/2026-12-21-brave-zen-updates.md`): the
+  switch that turns the update log off exists and is honoured (`sadim.updates.whatsnew.enabled`, default true), and the
+  address an update check goes to names the channel and the build target and nothing about the install, as Brave's
+  client does and Mozilla's address does not, with `tests/update/test_update_url.py` holding it there. A staged share
+  stays open: the update files are static, and a share needs something that answers differently per request.
+- `[CONFIRM]` The Settings row for `sadim.updates.whatsnew.enabled`, in Settings, Updates: the pref is read and
+  honoured, and the row needs the preferences modules another agent holds.
 - `[CONFIRM]` If GitHub limits release downloads at scale, move the update files to R2 or the Worker's static assets
   with a new `patches/0030`, shipped before the move.

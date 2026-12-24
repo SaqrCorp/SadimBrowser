@@ -11,6 +11,7 @@ import { test } from "node:test";
 import {
   CHANNELS,
   OVERRIDE,
+  WHATS_NEW_ENABLED,
   isAfterUpdate,
   postUpdatePage,
 } from "../../components/sadimupdate/SadimPostUpdateRules.sys.mjs";
@@ -178,15 +179,51 @@ test("settings/prefs.js points the update log at Sadim's site", () => {
   assert.match(prefs, /^pref\("app\.update\.badgeWaitTime", 0\);$/m);
 });
 
+test("the person's switch turns the update log off, and Firefox's page does not open in its place", () => {
+  // Zen ships the same switch for its own post-update notice (prefs/zen/updates.yaml, zen.updates.show-update-notification).
+  assert.equal(WHATS_NEW_ENABLED, "sadim.updates.whatsnew.enabled");
+  assert.equal(page({ enabled: false }), "");
+  assert.equal(page({ enabled: false, channel: "release" }), "");
+  assert.equal(page({ enabled: false, override: OVERRIDE.NEW_MSTONE }), "");
+  // A start that is not after an update is untouched by the switch.
+  assert.equal(page({ enabled: false, override: OVERRIDE.NONE, firefoxPage: "about:newtab" }), "about:newtab");
+  // On unless turned off: a call that does not pass it opens the log.
+  assert.notEqual(page({}), "");
+  // A user pref, not a default: settings/prefs.js naming it would fail scripts/check-prefs.py, which refuses a name
+  // Firefox never reads there.
+  const prefs = readFileSync(new URL("settings/prefs.js", repo), "utf8");
+  assert.doesNotMatch(prefs, /whatsnew/);
+});
+
 test("patches/0032 asks SadimPostUpdate after Firefox has chosen its page", () => {
   const patch = readFileSync(new URL("patches/0032-sadim-update-log-after-update.patch", repo), "utf8");
   assert.match(patch, /^\+DIRS \+= \["sadimupdate"\]$/m);
   assert.match(patch, /^\+ {4}"moz-src:\/\/\/browser\/components\/sadimupdate\/SadimPostUpdate\.sys\.mjs",$/m);
-  const call = patch.indexOf("lazy.SadimPostUpdate.firstWindowPage(");
+  const call = patch.indexOf("lazy.SadimPostUpdate.firstWindowPage(override, overridePage, willRestoreSession)");
   assert.ok(call > patch.indexOf(" } catch (ex) {}"), "after Firefox's own choice");
   assert.ok(call < patch.indexOf('if (overridePage == "about:blank")'), "before Firefox reads overridePage again");
-  // The module takes the session Firefox will restore as its third argument
-  // (components/sadimupdate/SadimPostUpdate.sys.mjs:40); two would leave it
-  // undefined, and the module's own fallback would answer for Firefox.
-  assert.match(patch.slice(call, call + 240), /override,\n\+\s+overridePage,\n\+\s+willRestoreSession/, "and passes the session Firefox will restore");
+});
+
+test("the session Firefox will restore reaches the module and changes what it answers", () => {
+  // The call shape is not the argument arriving: a patch that passes a
+  // different name, or a module that stops reading its third parameter, keeps
+  // the shape and loses the session. Both halves are asserted here, and the
+  // third one is behavioural - restoreSession is the firefoxRestoreSession the
+  // caller passed whenever it is true, before any other reason to restore.
+  const source = readFileSync(new URL("components/sadimupdate/SadimPostUpdate.sys.mjs", repo), "utf8");
+  assert.match(
+    source,
+    /firstWindowPage\(override, firefoxPage, firefoxRestoreSession\)/,
+    "the module no longer takes the session as its third parameter"
+  );
+  assert.match(
+    source,
+    /const restoreSession =\s*firefoxRestoreSession \|\|/,
+    "the module takes the session and then does not use it"
+  );
+  // willRestoreSession is Firefox's own variable in getFirstWindowArgs: the
+  // patch's context has it, so the name it passes is the one in scope.
+  const patch = readFileSync(new URL("patches/0032-sadim-update-log-after-update.patch", repo), "utf8");
+  assert.match(patch, /\bwillRestoreSession\b/);
+  assert.match(patch, /SadimPostUpdate\.sys\.mjs/);
 });

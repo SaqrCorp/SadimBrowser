@@ -6,7 +6,7 @@
 // Run by .github/workflows/shield-crawler-feed.yml every few hours. It finds
 // candidate hosts and pushes them to the crawler Worker's queue; it visits
 // nothing. Reading certificates takes more CPU than a free Worker has (10 ms
-// a run), so this job does it (docs/DETECTION.md section 10.4):
+// a run), so this job does it (SaqrCorp/SShield-Extended's docs/DETECTION.md section 10.4):
 //
 //   - Certificate Transparency: the newest entries of a few logs, names that
 //     look like a protected brand (crawler/src/ct.mjs, the command

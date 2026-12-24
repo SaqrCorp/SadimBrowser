@@ -106,3 +106,46 @@ test('the tab menu has a word in both languages for every icon and colour it off
   assert.deepEqual(onlyEn, []);
   assert.deepEqual(onlyAr, []);
 });
+
+test('a tab is never given an empty icon or an empty name when it has neither yet', () => {
+  const src = read('tabs/SadimTabMarks.sys.mjs');
+  // Owner, 2026-12-21: "sometimes the tab names disappear entirely, and sometimes the icons do". Both came from the
+  // same shape: apply() and setName() wrote an empty value onto a tab whose page had not reported a title or a
+  // favicon yet (a restored tab, a tab still loading), and nothing re-applied them when the page's own arrived.
+  assert.doesNotMatch(src, /image\.src = icon \? ICON_URL\(icon\) : tab\.linkedBrowser\?\.mIconURL \|\| ""/);
+  assert.match(src, /if \(icon\) \{\s*image\.src = ICON_URL\(icon\);\s*\} else if \(tab\.linkedBrowser\?\.mIconURL\) \{\s*image\.src = tab\.linkedBrowser\.mIconURL;\s*\} else \{/);
+  assert.match(src, /image\.removeAttribute\("src"\)/);
+  assert.doesNotMatch(src, /tab\.label = browser\?\.contentTitle \|\| browser\?\.currentURI\?\.displaySpec \|\| "";/);
+  assert.match(src, /tab\.label = browser\?\.contentTitle \|\| tab\.label \|\| browser\?\.currentURI\?\.displaySpec \|\| "";/);
+});
+
+test("Firefox's side panel goes, Ctrl+Alt+W opens Wasl, and the strip's box stays", () => {
+  const src = read('tabs/SadimTabs.sys.mjs');
+  // Owner, 2026-12-21: Firefox's panel goes completely, accepting that Ctrl+H and Ctrl+Shift+B go with it; Ctrl+Alt+W
+  // opens Wasl's panel, the binding he settled on himself, so nothing loses a shortcut.
+  assert.match(src, /removeSidePanel\(win\) \{/);
+  for (const id of ['showAllHistoryKb', 'viewBookmarksSidebarKb', 'menu_bookmarksSidebar']) {
+    assert.match(src, new RegExp(`"${id}"`), id);
+  }
+  assert.match(src, /key\.setAttribute\("key", "W"\);/);
+  assert.match(src, /key\.setAttribute\("modifiers", "accel,alt"\);/);
+  assert.match(src, /key\.addEventListener\("command", \(\) => SadimWaslPanel\.toggle\(win\)\);/);
+  // Reached as a module: this build sets no window global for it (measured: window.gSadimWaslPanel is undefined)
+  assert.match(src, /import \{ SadimWaslPanel \} from "moz-src:\/\/\/browser\/components\/sadimfeatures\/SadimWaslPanel\.sys\.mjs";/);
+  // Nothing else gives up its binding: Ctrl+W still closes the tab and Ctrl+Shift+W still closes the window
+  assert.doesNotMatch(src, /key_closeWindow/);
+  // The strip lives in #sidebar-box (55vw ceiling, 18em floor), so the removal must never name it
+  const fn = src.slice(src.indexOf('removeSidePanel(win) {'));
+  const body = fn.slice(0, fn.indexOf('\n  },'));
+  assert.doesNotMatch(body, /sidebar-box|getElementById\("sidebar"\)|viewTabsSidebar/);
+});
+
+test('an unloaded tab is grey, not gone, and a name is cut by its container', () => {
+  const css = read('tabs/tabs.css');
+  // Firefox's fade leaves a pending tab's icon at half opacity with a greyscale filter; Sadim kills the transition, so
+  // the half stayed and the icon read as missing (owner, 2026-12-21: "sometimes the icons disappear").
+  assert.match(css, /\.tab-icon-image\[pending\] \{\s*transition: none;\s*\/\*[^]*?\*\/\s*opacity: 1;\s*\}/);
+  // The label measured wider than its container and started outside it (243 px in 186 px, x=-5): keep it inside, so
+  // the container's overflow and the ellipsis do the cutting instead of the row's edge.
+  assert.match(css, /#tabbrowser-tabs\[orient="vertical"\][^]*?\.tab-label \{\s*max-inline-size: 100%;\s*\}/);
+});

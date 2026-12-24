@@ -35,8 +35,8 @@
 import { FEATURES_FTL } from "./SadimDates.sys.mjs";
 import { SadimHelp } from "./SadimHelp.sys.mjs";
 import { SadimQrButton } from "./SadimQrButton.sys.mjs";
-import { SadimWaslButton } from "./SadimWaslButton.sys.mjs";
 import { SadimSettingsDoor } from "./SadimSettingsDoor.sys.mjs";
+import { SadimWaslPanel } from "./SadimWaslPanel.sys.mjs";
 
 const lazy = {};
 
@@ -62,6 +62,24 @@ export const COPY_ADDRESS_KEY = { id: "key_sadimCopyAddress", key: "L", modifier
 // UrlbarShared.RESTRICT_TOKENS.ACTION: the address bar's actions mode.
 const ACTIONS_TOKEN = ">";
 
+/** Set on the address field once the selection hook is on it, so a second init adds no second listener. */
+export const SELECTION_WATCH = "sadim-quick-actions";
+
+/**
+ * The address bar's selection hook, once per window (row: a second init must not duplicate chrome). Everything else
+ * in SadimFeatures.init is already once-only - addKeys, the QR button, the Wasl panel and SadimUrlbar each check for
+ * the element they own, SadimHelp keeps its own flag - so this and SadimSettingsDoor's observer were the two places a
+ * window that initialised twice grew a second copy of something.
+ */
+export function watchSelection(win) {
+  const field = win.gURLBar?.inputField;
+  if (!field || field.hasAttribute(SELECTION_WATCH)) {
+    return;
+  }
+  field.setAttribute(SELECTION_WATCH, "");
+  field.addEventListener("focus", () => lazy.SadimQuickActions.checkSelection(win));
+}
+
 export const SadimFeatures = {
   init(win) {
     SadimHelp.init();
@@ -70,16 +88,14 @@ export const SadimFeatures = {
     // its customiser, and our settings were one link at the foot of someone else's panel.
     SadimSettingsDoor.init(win);
     SadimQrButton.init(win);
-    // Wasl's button: the attribute it used to carry never ran under the CSP.
-    SadimWaslButton.init(win);
+    // Wasl's docked panel (owner, 2026-12-21): the box exists, closed, and its button opens it.
+    SadimWaslPanel.initWindow(win);
     win.windowUtils.loadSheetUsingURIString(
       "chrome://browser/skin/sadim/features.css",
       Ci.nsIDOMWindowUtils.AUTHOR_SHEET
     );
     this.addKeys(win);
-    win.gURLBar.inputField.addEventListener("focus", () =>
-      lazy.SadimQuickActions.checkSelection(win)
-    );
+    watchSelection(win);
     lazy.SadimLayout.init(win);
     lazy.SadimReadLater.init(win);
     // The list of actions shows whole rows only, in either language.

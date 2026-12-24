@@ -157,7 +157,8 @@ const VECTORS_HERE = `    serde_json::from_str(include_str!(
 export function mapFiles(upstream, pin, map = mapping(null)) {
   const out = new Map();
   for (const [path, upText] of upstream) {
-    const text = researchLinks(upText, pin);
+    if (NOT_CARRIED.includes(path)) continue;
+    const text = citedDocs(researchLinks(upText, pin), pin);
     for (const [from, to] of map.trees) {
       if (path == from || (from.endsWith("/") && path.startsWith(from))) {
         const here = to + path.slice(from.length);
@@ -177,6 +178,39 @@ export function mapFiles(upstream, pin, map = mapping(null)) {
 // token in its own shield environment. Upstream's server.json and sources.json
 // name SShield-Extended's account, whose Worker answers 401 to that token.
 const CRAWLER_FILES = ["shield/server.json", "shield/sources.json"];
+
+// Upstream's lib/ tree is copied whole, and four of its files also travel as browser modules, so each of those lands
+// twice: shield/lib/<name>.mjs and components/sadimshield/SadimShield<Name>.sys.mjs. Both copies are live for three of
+// them - shield/tools imports lib/rules.mjs, lib/rules.mjs imports ./procedural.mjs, tools/brands.mjs writes
+// lib/brands.mjs - but lib/lookalike.mjs was the second copy of a module nothing in the tree imported: the browser
+// loads the module, tools/confusables.mjs reads it as a table, and no file asked for shield/lib/lookalike.mjs.
+export const NOT_CARRIED = Object.freeze(["lib/lookalike.mjs"]);
+
+// The copy's READMEs and tools cite SShield's own docs by path ("docs/DETECTION.md section 7") and name the workflows
+// that run the crawler and the audit. Three of those docs are not in this repository at all, and four of the ten
+// workflows are not either: site-audit.yml, shield-live-check.yml, shield-alerts.yml and shield-site-deploy.yml. A
+// citation that names a path this tree does not have is a claim no one can check, so those are pointed at the
+// repository they live in. The docs stay upstream rather than being copied in: they are upstream's prose, and this
+// tree's tests hold what it adds to no em or en dashes, which they carry. The six workflows that are here -
+// shield-tests.yml, shield-publish.yml, shield-crawl.yml, shield-crawler-tests.yml, shield-crawler-deploy.yml,
+// shield-crawler-feed.yml - keep their names as written.
+export const UPSTREAM_DOCS = Object.freeze(["docs/DETECTION.md", "docs/OPERATIONS.md", "docs/SECURITY-BASELINE.md"]);
+export const UPSTREAM_WORKFLOWS = Object.freeze([
+  "site-audit.yml",
+  "shield-live-check.yml",
+  "shield-alerts.yml",
+  "shield-site-deploy.yml",
+]);
+
+const CITED = /(?<![\w/])(docs\/(?:DETECTION|OPERATIONS|SECURITY-BASELINE)\.md)/g;
+const WORKFLOW = /(?:\.github\/workflows\/)?\b(site-audit|shield-live-check|shield-alerts|shield-site-deploy)\.yml\b/g;
+
+/** A citation of a doc or workflow this repository does not have, pointed at the repository that has it. */
+export function citedDocs(text, { repository }) {
+  return text
+    .replace(CITED, (whole, path) => (UPSTREAM_DOCS.includes(path) ? `${repository}'s ${path}` : whole))
+    .replace(WORKFLOW, (whole, name) => `${repository}'s .github/workflows/${name}.yml`);
+}
 const CRAWLER_UP = /\bsadim-shield-crawler\.[a-z0-9-]+\.workers\.dev\b/g;
 export const CRAWLER_HERE = "sadim-shield-crawler.sqr.workers.dev";
 
@@ -306,6 +340,13 @@ function owned(map = mapping(null)) {
 
 function main(args) {
   const check = args.includes("--check");
+  // --check --pin-only compares the copy with the commit the pin names, and
+  // does not ask what upstream's main is now. A release gate uses it: a
+  // release must not wait on an unrelated commit landing upstream, and a check
+  // that can be blocked by someone else's Tuesday gets switched off. The
+  // question "is the pin behind main?" is a separate, non-blocking report.
+  const pinOnly = args.includes("--pin-only");
+  if (pinOnly && !check) throw new Error("--pin-only goes with --check");
   const pin = JSON.parse(readFileSync(join(ROOT, PIN), "utf8"));
   const commit = args.find(a => !a.startsWith("--"));
   if (commit && check) throw new Error("--check takes no commit");
@@ -321,8 +362,8 @@ function main(args) {
   }
   // --check asks what upstream's main holds now. Without git there is nothing
   // to ask, so it says so and checks the pin alone.
-  const head = check ? headCommit(pin.repository) : null;
-  if (check && !head) {
+  const head = check && !pinOnly ? headCommit(pin.repository) : null;
+  if (check && !head && !pinOnly) {
     console.error(`Could not ask ${pin.repository} for its main commit (git ls-remote failed); checking the pinned ${pin.commit} alone.`);
   }
   const at = head ?? pin.commit;

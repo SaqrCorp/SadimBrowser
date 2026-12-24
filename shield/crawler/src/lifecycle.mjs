@@ -3,7 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 // What the crawler remembers between runs, and the rules for when a host may
-// be on the list (docs/DETECTION.md section 8):
+// be on the list (SaqrCorp/SShield-Extended's docs/DETECTION.md section 8):
 //
 //   pending     one run saw it as malicious with high confidence. It waits.
 //   confirmed   a second run, later and apart from the first, saw it again.

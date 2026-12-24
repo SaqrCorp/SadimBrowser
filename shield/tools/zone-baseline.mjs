@@ -4,7 +4,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 // Bring Saqr Tech's Cloudflare zone to SShield's baseline
-// (docs/SECURITY-BASELINE.md): HTTPS and TLS settings, security level and
+// (SaqrCorp/SShield-Extended's docs/SECURITY-BASELINE.md): HTTPS and TLS settings, security level and
 // Browser Integrity Check, HSTS, DNSSEC, CAA, the Free Managed Ruleset, a
 // custom rule blocking scanner paths, one rate limiting rule for sign-in
 // posts, Email Routing with a dropping catch-all, DMARC, null SPF on hosts

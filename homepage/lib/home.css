@@ -34,7 +34,9 @@
   --sadim-type-cardhead-line: 20px;
   --sadim-type-card: 13px;
   --sadim-type-card-line: 20px;
-  --sadim-type-figure: 40px;
+  /* The clock is a figure, not the page's loudest thing: the shortcuts are what a new tab is for, and at 40 px the
+     clock was louder than all of them together (Brave comparison, 2026-12-21). */
+  --sadim-type-figure: 32px;
   --sadim-type-figure-line: 44px;
   /* The 4 px grid */
   --sadim-space-1: 4px;
@@ -56,13 +58,31 @@
   --sadim-mark: 24px;
   /* The sheet: as wide as B's (docs/design/redesign-2026-12/mockups/b.css), narrower in a narrow page */
   --sadim-sheet-inline: 1060px;
-  /* The sheet's height while it sits at the page's bottom, written by SadimHome.mjs, so the page scrolls clear */
-  --sadim-sheet-block: 0px;
   /*
-   * The tint of Firefox's shortcuts on the picture: over a pure white picture white text is 7.5:1 (SadimHomeRules.mjs
-   * CARD).
+   * The tint of Firefox's shortcuts on the picture: the page's own ground laid over the drawing, so the shortcuts read
+   * as a card on the picture in both schemes and not as a dark slab on a light page (2026-12-21). Over a pure white
+   * picture the names are 18.2:1 in light and 6.4:1 in dark (SadimHomeRules.mjs CARD).
    */
-  --sadim-card-tint: rgb(10 11 14 / 0.7);
+  --sadim-card-tint: light-dark(rgb(255 255 255 / 0.7), rgb(10 11 14 / 0.7));
+  /* Over his drawing the cards and the ink follow the ground, not the window: the drawing is dark in both schemes, so
+     a card over it is a dark card with light ink in both. The light theme's white card on his artwork read as a panel
+     dropped onto a picture (dev2.5 row ج3). */
+  & body.sadim-image {
+    /* 0.86, not 0.62: at 0.62 the stones of the picture were countable through the plates and the page read as a
+       photograph with glass on it, which is the cheapness the owner named (2026-12-21). At 0.86 a plate is a surface
+       with text on it, and the blur still reads because the shapes move behind it. Over a pure white picture the light
+       ink is 11.6:1 and the secondary ink 6.1:1; at 0.62 they were 4.7:1 and 2.5:1, so the credit's grey was under
+       4.5:1 on the brightest picture it can land on (homepage/tests/rules.test.mjs). */
+    --sadim-card-tint: rgb(10 11 14 / 0.86);
+    /* The focus ring and a link follow the ground as well (state check, 2026-12-21): in a light window the ring was
+       #3a5a7a and a link #6c4f98 over a drawing that is dark in both, so a keyboard user got a ring nobody can see and
+       the panel's links sat at about 2.5:1. On the drawing they take the dark scheme's two colours. */
+    --sadim-focus: #899caf;
+    --sadim-accent: #a795c1;
+    --sadim-home-sheet: #222328;
+    --sadim-home-sheet-text: #ececee;
+    --sadim-home-sheet-secondary: #a8adb6;
+  }
   /*
    * The sheet (SadimHomeRules.mjs SHEET): opaque, white in light and Sadim's raised grey in dark on the picture, a
    * step of tone off the page on the plain page. Text 4.5:1 or more on each (homepage/tests/rules.test.mjs).
@@ -133,6 +153,14 @@
   background: center / cover no-repeat;
   pointer-events: none;
 }
+/* Under 609 px the page is a column and his drawing is 16:9: covering it showed a slice of the artwork, which read as
+   stray rules across the top rather than as his drawing (dev2.5 row ج3). The drawing is not cropped or edited: the
+   whole of it is shown, centred, at that width, and the page's ground carries the rest. */
+@media (max-width: 608px) {
+  .sadim-background {
+    background-size: contain;
+  }
+}
 body.activity-stream.sadim-image {
   background-color: #191929;
 }
@@ -160,7 +188,11 @@ body.activity-stream #root .nova-outer-wrapper.stuck-search::before {
   align-items: center;
   gap: var(--sadim-space-2);
   box-sizing: border-box;
-  inline-size: min(640px, calc(100% - 2 * var(--sadim-space-6)));
+  /* Never wider than the column the page is given, and never wider than the window either: at 390 the field ran past
+     the right edge because the column can be wider than the viewport (dev2.5 row ج3), and with the sidebar expanded the
+     column is hundreds of pixels narrower than the window, so a field sized off 100vw runs past the column's inline end
+     (owner's report on the published build, 2026-12-21). Both terms, the smaller one wins. */
+  inline-size: min(480px, calc(100vw - 2 * var(--sadim-space-4)), calc(100% - 2 * var(--sadim-space-6)));
   margin: 0 auto var(--sadim-space-6);
   padding-inline: var(--sadim-space-4);
   block-size: 48px;
@@ -219,21 +251,99 @@ body.activity-stream #root .nova-outer-wrapper.stuck-search::before {
   outline-offset: 2px;
 }
 
-/* On the picture Firefox's shortcut names are white, on the card tint. */
+/* On the picture Firefox's shortcut names take the sheet's ink, because the card tint is the page's ground in both
+   schemes: dark ink on the light tint, the light ink on the dark one. */
 body.sadim-image #root .top-site-outer .title,
 body.sadim-image #root .top-site-outer .title .title-label,
 body.sadim-image #root .top-site-outer .sponsored-label,
 body.sadim-image #root .top-site-outer.add-button .title {
-  color: #ffffff;
+  color: var(--sadim-home-sheet-text);
 }
-/* Firefox's newer new tab (nova-enabled) gives the shortcuts' section display: contents, which draws no box, so the
-   tint goes on the list inside it; the names stood on the bare picture (2026-12-18) */
+/* A list with no site in it is not a list. On a fresh profile the only tile is Firefox's "add a site" one, and it stood
+   alone in the middle of the drawing: the first thing anyone saw on a new install, and the thing that kept the site
+   from photographing the page (dev2.5 row ف5). The list is drawn only when there is a shortcut in it, so the add tile
+   comes with the shortcuts rather than before them, and hiding the mark leaves nothing behind. */
+body.sadim-image #root main.content section.top-sites:not(:has(.top-site-outer:not(.add-button))) {
+  display: none;
+}
+/* Every tile's name is whole. Firefox truncates a title to the tile's width, so at 1366 five shortcuts read
+   "Youtube", "Wikipedi...", "Facebook", "sadim.saq...", "Add Short..." - four of five names cut (row ف5 fixed the add
+   tile alone; the rule was the site's, not that tile's). The name takes two lines now, centred, and only a name too
+   long for two lines is cut, at the second line. */
+body.sadim-image #root .top-site-outer .title,
+body.sadim-image #root .top-site-outer .title .title-label {
+  /* Firefox sizes a shortcut's name to the column: `.nova-enabled .top-site-outer .title .title-label` sets
+     width: var(--col-width), so a name longer than the column is cut no matter what the tile does. The name's own
+     box takes its content's width here, which is what lets the tile grow to the longest label the region module
+     writes ("What's new in Sadim") rather than to the longest one a profile happens to show. */
+  inline-size: max-content;
+  width: max-content;
+  max-inline-size: none;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: nowrap;
+}
+/* One line, and the whole name on it: the tile is as wide as its name (never narrower than the disc), so a name is
+   not cut - the arrangement in his Brave stills, and it does not fight Firefox's row height. */
+body.sadim-image #root .top-site-outer {
+  inline-size: max-content;
+  min-inline-size: 88px;
+}
+/* The row of shortcuts is the page's one centred object (Brave comparison, 2026-12-21): the tracks take their own
+   width and the row is centred, rather than starting at the column's edge. */
+body.sadim-image #root main.content section.top-sites > .top-sites-list-wrapper {
+  /* The section itself is display: contents, so the wrapper is the box the page lays out: it centres in the column
+     with its own margins rather than a parent's alignment. It never runs past the column: with the sidebar expanded the
+     column is 566 and five tiles need 570, and the row scrolled the page sideways (owner's report, 2026-12-21). */
+  margin-inline: auto;
+  inline-size: max-content;
+  max-inline-size: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+/* The row wraps by construction rather than by a breakpoint: it is a flex row whose items keep their own width, so a
+   column too narrow for five tiles gets two rows instead of a row that scrolls or runs past the edge (owner's report,
+   2026-12-21). A grid with max-content tracks could not do this - auto-fit needs a definite track size - and the
+   container query that would have asked the column never fired. */
+body.sadim-image #root .top-sites-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sadim-space-2) var(--sadim-space-4);
+}
+body.sadim-image #root .top-site-outer .title .title-label {
+  /* Readable over any photograph: the page's own card tint behind the name, the same treatment the credit line takes,
+     rather than a shadow the design system does not have. */
+  padding-inline: var(--sadim-space-2);
+  padding-block: 1px;
+  /* One plate per tile with a gap between neighbours: the plates were butted together and read as one bar with two
+     labels in it (owner's report, 2026-12-21). The inset widens the tile, so the gap is the row's own. */
+  margin-inline: var(--sadim-space-1);
+  border-radius: var(--sadim-radius-small);
+  background: var(--sadim-card-tint);
+}
+/* The add tile is the one tile that is not a site, and it announced that by inverting: a dark disc with a white plus
+   among light discs. It is the same disc as its neighbours now, and the plus is the ink the discs are cut out of. */
+body.sadim-image #root .top-site-outer.add-button .tile {
+  background-color: var(--sadim-home-sheet-text);
+}
+body.sadim-image #root .top-site-outer.add-button .tile::before {
+  color: var(--sadim-home-sheet);
+}
+/* The shortcuts sit on his drawing and nothing else: no slab behind the row, no fill, no corners of its own (dev2.5
+   row ج3). Each tile is its own rounded square with its name under it, which is the arrangement he pointed at. */
 body.sadim-image #root main.content section.top-sites:not(:has(> .top-sites-list-wrapper)),
 body.sadim-image #root main.content section.top-sites > .top-sites-list-wrapper {
   box-sizing: border-box;
-  padding: var(--sadim-space-4);
-  border-radius: var(--sadim-radius-card);
-  background: var(--sadim-card-tint);
+  padding: 0;
+  border-radius: 0;
+  background: none;
+}
+/* The tiles clear the drawing's inner frame (Brave comparison, 2026-12-21): the frame's top line ran behind the first
+   row of tiles, so they read as standing on it rather than on the ground inside it. The frame does not move; the
+   tiles' own offset inside it does, and the row of tiles takes the room from the picture above it. */
+body.sadim-image #root main.content section.top-sites {
+  margin-block-start: var(--sadim-space-4);
 }
 /* There the row of shortcuts is wider than the column it sits in, so the tint takes the row's own width, centred,
    with the same space on every side */
@@ -263,6 +373,9 @@ body.sadim-image #root main.content section.top-sites > .top-sites-list-wrapper 
     grid-template-columns: repeat(3, auto);
   }
 }
+/* A tile's hover and keyboard focus are the same on the drawing in either window scheme: the tint was light-dark, so in a
+   light window it was 6% black over a drawing that is dark in both, which is no change anyone can see (state check,
+   2026-12-21). The tiles sit on the ground, and the ground does not change with the window. */
 body.sadim-image #root .top-sites-list:not(.dnd-active) .top-site-outer:is(:hover, :focus-within, .active) {
   background: rgb(255 255 255 / 0.12);
 }
@@ -275,24 +388,60 @@ body.sadim-image #root .top-sites-list:not(.dnd-active) .top-site-outer:is(:hove
 body.activity-stream #root .nova-enabled.logo-in-content .content {
   grid-row: 2 / span 2;
 }
-/* The shortcuts, when they are on, sit a little above the window's middle; nothing moves on load. */
+/* The shortcuts sit a little above the window's middle, and the band above them is closed: 22vh of empty picture made
+   the page read as small content floating in the middle of a drawing, and put the eye on the picture before the tiles
+   (Brave comparison, 2026-12-21). Nothing moves on load. */
 :root[sadim-home-ready] body.activity-stream #root main.content {
-  /* Lifted by SadimHome.mjs measureSheet when the sheet would cover the shortcuts */
-  padding-block-start: max(var(--sadim-space-12), calc(22vh - var(--sadim-middle-lift, 0px)));
+  /* 7vh, not 10: at 830 of viewport the band plus the sheet's own height put the document past the window, and the page
+     fits rather than scrolls (owner's rule, 2026-12-21). The foot's own inset is paid for out of this band, so the
+     empty picture gives and the thing with a job keeps its room. */
+  padding-block-start: max(var(--sadim-space-12), 7vh);
 }
-/* A sheet that follows the page starts it near the top, so as much of it as fits shows without scrolling */
-:root[sadim-home-ready][sadim-sheet-flow] body.activity-stream #root main.content {
-  padding-block-start: var(--sadim-space-12);
+/* On the picture the page is one column as tall as the window: the shortcuts, the search, and then the sheet at the
+   bottom, so the picture fills above the sheet instead of the page ending under it. */
+body.sadim-image #root main.content {
+  display: flex;
+  flex-direction: column;
+  /* The window's height, less what Firefox's own new-tab layout puts above the column: the column has no definite
+     height of its own, so a percentage here resolves to the content's height and the sheet stops being anchored to the
+     bottom at all. The 96 px is that layout's own top offset, measured in the frame; 6rem was a guess at it and was
+     6 px short at 830, which is a page that scrolls (owner's rule, 2026-12-21). */
+  min-block-size: calc(100vh - 96px);
+  box-sizing: border-box;
+}
+body.sadim-image #root main.content > section.top-sites {
+  align-self: center;
+  inline-size: max-content;
+  max-inline-size: 100%;
+  /* A name that takes two lines makes the row taller than Firefox's own tile height: the row keeps the room, so the
+     second line is not cut by the search box under it. */
+  padding-block-end: var(--sadim-space-4);
 }
 
 /*
  * Shortcuts are round (owner, 2026-12-11). A site's bundled icon fills the 48 px circle; a small favicon keeps the
  * theme's 24 px on the flat tone. The hover tint over the whole shortcut keeps an 8 px radius (content.css).
  */
+/* The tint of Firefox's shortcuts on the picture (--sadim-card-tint, :66): the rule that gives it to the tile was
+   missing, so a name sat in white directly on his drawing (owner's report on the published build, 2026-12-21). */
 body.activity-stream #root .top-site-outer .tile,
-body.activity-stream #root .top-site-outer:is(:hover, :focus-within, .active) .tile,
-body.activity-stream #root .top-site-outer .tile .icon-wrapper:has(> .rich-icon),
-body.activity-stream #root .top-site-outer .tile .rich-icon {
+body.activity-stream #root .top-site-outer:is(:hover, :focus-within, .active) .tile {
+  border-radius: 50%;
+  background: var(--sadim-card-tint);
+}
+/* A tile's mark sits on a light disc, the ground Firefox gives a rich icon: a favicon drawn for a light page was dark
+   on the dark tint and could not be read (owner's report, 2026-12-21 - the Sadim tile, and the two blank discs beside
+   it were the same ground with no icon in it). */
+body.sadim-image #root .top-site-outer .tile,
+body.sadim-image #root .top-site-outer .tile .icon-wrapper,
+body.sadim-image #root .top-site-outer .tile .icon-wrapper:has(> .rich-icon),
+body.sadim-image #root .top-site-outer .tile .rich-icon {
+  /* The disc itself, not the card's tint behind it: a tile whose favicon has no white plate of its own was a dark mark
+     on a dark disc, next to neighbours that were light (owner's report, 2026-12-21). Explicit, so moving the card's
+     tint cannot break it again. */
+  background-color: var(--sadim-home-sheet-text);
+  /* The disc stays a disc: the tint rule that carried the 50% radius to the wrapper and the mark no longer sets their
+     ground, and a square favicon in a square white plate read as a card, not a shortcut (2026-12-21). */
   border-radius: 50%;
 }
 
@@ -320,14 +469,18 @@ body.activity-stream #root .icon:is(.icon-pin, .icon-unpin, .icon-pin-small, .ic
   --sadim-sheet-well: var(--sadim-home-sheet-well);
   /* In the page the bar takes the window's width, not the shortcuts' column, which Firefox narrows to about 380 px in
      a window under 1000 px wide */
-  --sadim-sheet-width: min(var(--sadim-sheet-inline), calc(100vw - 2 * var(--sadim-space-6)));
+  /* The column and the window, whichever is narrower: the column can be wider than the viewport (dev2.5 row ج3) and
+     the window can be wider than the column once the sidebar is expanded (owner's report, 2026-12-21). */
+  --sadim-sheet-width: min(var(--sadim-sheet-inline), calc(100vw - 2 * var(--sadim-space-6)), calc(100% - 2 * var(--sadim-space-6)));
   grid-column: 1 / -1;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: var(--sadim-space-2);
   inline-size: var(--sadim-sheet-width);
-  margin-block-start: var(--sadim-space-12);
+  /* The page ends at the window's bottom, not in mid-air: the sheet was in the flow right under the search, leaving
+     215 px of empty picture below it at 1366 by 800 (Brave comparison, 2026-12-21). The picture fills above it. */
+  margin-block-start: auto;
   margin-inline: calc((100% - var(--sadim-sheet-width)) / 2);
   padding: var(--sadim-space-4) var(--sadim-space-6);
   border-radius: var(--sadim-radius-sheet);
@@ -343,33 +496,82 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
 #root main.content > .sadim-sheet {
   container-type: normal;
 }
+/*
+ * A guard, not a fix (2026-12-22). A sheet's child that takes its own max-content width instead of the sheet's runs past
+ * the sheet's inline end and out of the window: the owner's build showed the foot 1408 wide on a 1060 sheet, so
+ * Customise sat 189 px past the sheet at every window width and could not be clicked, and the cards ran past the
+ * window with it. Measured at 0d63212, in this tree, the same geometry lays the foot and the row at the sheet's own
+ * 1060 in both directions, so nothing here is being repaired; what was missing is that the stretch was only the flex
+ * default. Stated here, and capped, a child can no longer be wider than the surface it sits on whatever a rule above
+ * the sheet does in a future tree.
+ */
+.sadim-sheet {
+  align-items: stretch;
+}
+.sadim-sheet > * {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+/* The row's own surface is the cards' now: the sheet is the wrapper that puts them in the page's column */
+.sadim-sheet.sadim-bar {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+}
+/* What is left directly on the sheet, the credit and a sponsor strip, gets the cards' tint so no text stands on the
+   bare drawing */
+.sadim-bar > :is(.sadim-sheet-credit, .sadim-sponsor-strip),
+.sadim-sheet-foot > .sadim-sheet-credit {
+  box-sizing: border-box;
+  inline-size: max-content;
+  max-inline-size: 100%;
+  padding: var(--sadim-space-1) var(--sadim-space-3);
+  border-radius: var(--sadim-radius-small);
+  background: var(--sadim-card-tint);
+}
 .sadim-sheet[hidden],
 .sadim-sheet [hidden] {
   display: none;
 }
-@media (min-height: 480px) {
-  :root[sadim-home-ready]:not([sadim-sheet-flow]) .sadim-sheet {
-    position: fixed;
-    inset-block-end: var(--sadim-space-6);
-    inset-inline: 0;
-    z-index: 3;
-    margin: 0 auto;
-  }
-}
-
-/* The row: the slots on one line, a rule between each pair, Customise at the end. 60 px is the floor, so the bar's
-   height does not change when a slot comes or goes and the page never jumps under the pointer. */
+/* The row: each slot its own card on the ground, a gutter between the cards, and the row scrolls sideways rather than
+   wrapping (dev2.5 row ج3). The cards carry the tint, so the drawing shows behind each one and through the gaps; the
+   sheet itself is no longer a surface. 60 px is the floor, so the row's height does not change when a slot comes or
+   goes and the page never jumps under the pointer. */
 .sadim-bar-row {
   display: flex;
-  align-items: center;
-  gap: var(--sadim-space-6);
+  align-items: stretch;
+  gap: var(--sadim-space-4);
   min-block-size: 60px;
+  /* The cards fit the column or take another row. Scrolling is not an option the owner accepts (2026-12-21: he drew
+     a box round Brave's news card and wrote "no" over ours). */
+  flex-wrap: wrap;
 }
-.sadim-rule {
-  flex: none;
-  inline-size: 1px;
-  block-size: 40px;
-  background: var(--sadim-line);
+.sadim-card {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  /* A card is as wide as its own longest line: the clock's date ran past the card and the weather card's plate cut it
+     (owner's report, 2026-12-21). */
+  flex: 0 0 auto;
+  min-inline-size: max-content;
+  padding: var(--sadim-space-4) var(--sadim-space-6);
+  border-radius: var(--sadim-radius-card);
+  /* Glass, not a grey box on a photograph (owner, 2026-12-21: our cards read as a dark plate where Brave's blur the
+     picture behind them). The picture is blurred behind the card and the plate is lighter because the blur carries
+     part of the contrast; the plate stays dark enough for the text's 4.5:1 on a pure white picture, which is the
+     worst case a blurred backdrop can still produce. */
+  background: var(--sadim-card-tint);
+  backdrop-filter: blur(20px) saturate(1.1);
+  scroll-snap-align: start;
+}
+/* The news takes the room the others do not need, and it is the card that holds a sentence rather than a figure.
+   It never squeezes below a readable width: with the sidebar expanded the column is 566 and the card was pressed to
+   180, where its own "Try again" was cut inside the card. The row scrolls sideways (row ج3), so the card keeps its
+   width and the row takes the room. */
+.sadim-card:has(> .sadim-slot-content) {
+  flex: 1 1 34ch;
+  min-inline-size: min(240px, 100%);
 }
 
 /* A slot: a quiet label and one line, or a figure. No fill, border or radius of its own - the bar is the surface. */
@@ -385,6 +587,7 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
   font-size: var(--sadim-type-caption);
   line-height: var(--sadim-type-caption-line);
   font-weight: 600;
+  letter-spacing: 0.02em;
   white-space: nowrap;
 }
 /* The slot that carries a block's one line takes the room the others do not need */
@@ -418,6 +621,16 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
   cursor: pointer;
 }
 /* Today: the time at the display size and the date under it, both on the bar's fill */
+/* The clock's own column is as wide as its widest line, the date: with min-inline-size 0 the slot shrank to the
+   figure and the date ran under the card beside it (owner's report, 2026-12-21). */
+.sadim-slot-today {
+  min-inline-size: max-content;
+}
+/* The clock's date was wider than its card and ran out of it, because the 40ch ceiling above is for the news card's
+   sentences and the card is only as wide as what it holds (owner's report, 2026-12-21). */
+.sadim-slot-today .sadim-dates {
+  max-inline-size: none;
+}
 .sadim-slot-today .sadim-figure {
   font-size: var(--sadim-type-display);
   line-height: var(--sadim-type-display-line);
@@ -426,18 +639,25 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
 .sadim-slot-today .sadim-ampm {
   margin-inline-start: var(--sadim-space-1);
   font-size: var(--sadim-type-cardhead);
-  line-height: var(--sadim-type-caption-line);
+  /* The digits' own line height, so the period's box is the digits' line box and its baseline is theirs (defect 2) */
+  line-height: inherit;
   font-weight: 500;
 }
 .sadim-slot .sadim-dates {
+  display: flex;
+  flex-direction: column;
   margin: 0;
-  max-inline-size: 34ch;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  max-inline-size: 40ch;
   color: var(--sadim-sheet-ink-secondary);
   font-size: var(--sadim-type-caption);
   line-height: var(--sadim-type-caption-line);
+}
+/* Each date is its own line, and a line that does not fit wraps rather than being cut: the Arabic date is longer than
+   the English one, and 34ch cut it mid-word («الاثنين، ٢١ دير…») with room to spare in the card (dev2.5 row ف4). */
+.sadim-slot .sadim-dates > bdi {
+  overflow: visible;
+  white-space: normal;
+  text-overflow: clip;
 }
 /* Weather: the icon leads the line, in the secondary ink, then the shipped sentence */
 .sadim-slot-weather .sadim-weather {
@@ -451,13 +671,41 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
   color: var(--sadim-sheet-ink-secondary);
 }
 
+/* The sheet's foot: the picture's credit at one end and Customise at the other, on one line, so neither reads as a
+   fourth card or a control that fell out of the row (Brave comparison, 2026-12-21). */
+.sadim-sheet-foot {
+  display: flex;
+  /* A real inset under the credit, not whatever the sheet had left: the second line sat one pixel off the sheet's own
+     edge and read as text about to fall out of the frame (owner's report, 2026-12-21). */
+  padding-block-end: var(--sadim-space-3);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sadim-space-2) var(--sadim-space-4);
+  min-inline-size: 0;
+  /* A credit that wraps to two lines in a narrow column takes the line to itself and Customise follows under it,
+     rather than the second line running beneath the control (owner's report, 2026-12-21). */
+  flex-wrap: wrap;
+}
+.sadim-sheet-foot > .sadim-sheet-credit {
+  flex: 1 1 16ch;
+}
+/* In a narrow window the credit takes the line and Customise sits under it, at the sheet's own edge: side by side, a
+   two-line credit ran beneath the control (owner's report, 2026-12-21). */
+@media (max-width: 1000px) {
+  /* Five tiles never leave one stranded: a single orphan under a full row reads as a mistake, and the orphan would be
+     the add tile (owner's report, 2026-12-21). Capped at three tiles and their gaps, five wrap as three and two. */
+  body.sadim-image #root .top-sites-list {
+    max-inline-size: 430px;
+  }
+}
 /* The credit: the bar's own second line, small and quiet, cut with an ellipsis; the whole of it in the tooltip */
 .sadim-sheet-credit {
   flex: 0 1 auto;
   min-inline-size: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  /* A licence credit is never cut: it wraps to a second line when the column is narrow (owner's report, 2026-12-21 -
+     it read up to "by Ja" and stopped). One line when it fits, two when it must. */
+  white-space: normal;
+  overflow-wrap: anywhere;
   color: var(--sadim-sheet-ink-secondary);
   font-size: var(--sadim-type-caption);
   line-height: var(--sadim-type-caption-line);
@@ -472,6 +720,7 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
 .sadim-sheet-customise {
   display: inline-flex;
   align-items: center;
+  align-self: center;
   gap: var(--sadim-space-2);
   flex: none;
   margin-inline-start: auto;
@@ -491,23 +740,16 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
 }
 
 /*
- * Narrow windows (609 px and under, the breakpoint the page already uses): the content slot is dropped so the bar
- * stays one row, the weather keeps the icon and the temperature, and Customise is the icon alone. A two-row bar at
- * 360 is no longer thin, and a sideways scroll hides a slot with no affordance.
+ * Narrow windows (609 px and under, the breakpoint the page already uses): the row scrolls sideways, so every card is
+ * still reachable and none is dropped (dev2.5 row ج3); Customise stays the icon alone, because it is the one control
+ * that must be in reach without scrolling.
  */
 @media (max-width: 609px) {
-  .sadim-sheet {
-    padding: var(--sadim-space-3) var(--sadim-space-4);
-    border-radius: var(--sadim-radius);
-  }
   .sadim-bar-row {
-    gap: var(--sadim-space-3);
+    gap: var(--sadim-space-2);
   }
-  .sadim-rule {
-    block-size: 32px;
-  }
-  .sadim-slot-content {
-    display: none;
+  .sadim-card {
+    padding: var(--sadim-space-2) var(--sadim-space-3);
   }
   .sadim-sheet-customise {
     inline-size: var(--sadim-control);
@@ -530,7 +772,7 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
 }
 /* Secondary text: the sheet's grey, never fainter, at the sheet's text size; a line that wraps wraps to balanced
    lines, never one word alone */
-.sadim-slot :is(.sadim-note, .sadim-dates) {
+.sadim-slot .sadim-note {
   color: var(--sadim-sheet-ink-secondary);
   text-wrap: balance;
 }
@@ -549,6 +791,7 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
 }
 .sadim-ampm {
   font-size: var(--sadim-type-body);
+  line-height: inherit;
   font-weight: 500;
 }
 /* Every figure, date and name is isolated, so "3:32 ص" and "17°C" keep their order in Arabic */
@@ -671,9 +914,9 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
 }
 
 /*
- * Headlines off: its heading with the hide button, one short line and its own switch on the column's bottom edge.
- * The switch's label wraps to at most two balanced lines; its outline and knob are the secondary text colour, 3:1 or
- * more on the sheet.
+ * Headlines off: its heading, one short line and its own switch, and the hide button at the end of that line. The
+ * switch's label wraps to at most two balanced lines; its outline and knob are the secondary text colour, 3:1 or more
+ * on the sheet.
  */
 .sadim-card-hide {
   display: grid;
@@ -681,9 +924,6 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
   flex: none;
   inline-size: var(--sadim-space-6);
   block-size: var(--sadim-space-6);
-  /* Taller than the heading's line by as much above as below, so the heading keeps the other columns' line */
-  margin-block: calc((var(--sadim-type-cardhead-line) - var(--sadim-space-6)) / 2);
-  margin-inline-start: auto;
   padding: 0;
   border: 0;
   border-radius: var(--sadim-radius-small);
@@ -694,7 +934,6 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
   display: flex;
   align-items: center;
   gap: var(--sadim-space-2);
-  margin-block-start: auto;
   padding: var(--sadim-space-2) var(--sadim-space-3);
   border: 0;
   border-radius: var(--sadim-radius-small);
@@ -761,7 +1000,7 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
   inset-block: var(--sadim-space-4) auto;
   inset-inline: auto var(--sadim-space-6);
   margin: 0;
-  inline-size: min(384px, calc(100vw - 2 * var(--sadim-space-6)));
+  inline-size: min(384px, calc(100vw - 2 * var(--sadim-space-6)), calc(100% - 2 * var(--sadim-space-6)));
   max-block-size: calc(100vh - 2 * var(--sadim-space-4));
   overflow-y: auto;
   box-sizing: border-box;
@@ -848,9 +1087,11 @@ body.activity-stream:not(.sadim-image) .sadim-sheet {
   border-block-start: 1px solid var(--sadim-line);
 }
 
-/* The page ends with calm space under the last block, and under the sheet while it sits at the bottom. */
+/* The page ends with calm space under the last block, the sheet included - but never at the price of a scrollbar: at
+   830 of viewport the fixed 64 px took the document 19 px past the window, and the owner's rule is that the page fits
+   rather than that the page may scroll (2026-12-21). */
 :root[sadim-home-ready] body.activity-stream #root main.content {
-  padding-block-end: calc(var(--sadim-sheet-block) + var(--sadim-space-16));
+  padding-block-end: min(var(--sadim-space-16), 3vh);
 }
 
 @media (forced-colors) {

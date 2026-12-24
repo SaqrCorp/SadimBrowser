@@ -103,9 +103,9 @@ Sadim's frame is Firefox's interface restyled through Sadim's theme files, not r
   page of the space just shown arrives from the side it came from (the panels' micro spring,
   `sadim.spaces.motion`; there is no leaving half since the owner's review of dev1, 2026-12-20, so the
   outgoing page is replaced at once rather than sliding away), and the tab's own menu moves a tab to another space. A space's
-  own tabs drop Firefox's container line, since the chip and the tint already name the space. In the sidebar layout
-  the spaces also show at the bottom from the second space on, and New space is in the menu a right-click below the
-  tabs opens too.
+  own tabs drop Firefox's container line, since the chip and the tint already name the space. The chip is the
+  window's one spaces switcher, in both layouts: it keeps its icon alone, centred, when the sidebar is collapsed to
+  its launcher, and New space is in the menu a right-click below the tabs opens too.
 - **A tab can be named** (Karim, dev1, 2026-12-20): the menu a tab opens on a right-click has Tab, with a name to give
   it, an icon from the tab's own icon set, and a colour from the spaces' nine; when several tabs are selected, the name,
   the icon and the colour go to all of them. The name stays on the tab when the page
@@ -322,7 +322,7 @@ sheet; everything else is off until the user turns it on, with one click on the 
 | Block | Default | What it shows |
 | --- | --- | --- |
 | Background | Picture of the day | Wikimedia Commons' picture of the day (landscape only), fetched once a day by the parent process; its title, author, licence and source on the sheet's first line. No veil covers the picture and no text stands on it bare: Sadim's text is on the opaque sheet, and Firefox's shortcuts sit on the card tint `rgb(10 11 14 / 0.7)` with white names (7.5:1 or more on a white picture; internal identity notes, row I22). Plain is the page colour (`#ffffff`, `#18191c` dark); Sadim is a flat `#191929`, the mark's colours at 30% over black (`wallpaper.svg`). Until the day's picture is saved, and offline, the page shows the Sadim picture |
-| Date and clock | On | The Today column: the time as a figure, then the Gregorian date (and the Hijri date when that regional row is on). A private or Tor window shows the clock and date only |
+| Date and clock | On | The Today column: the time as a figure, then the Gregorian date (and the Hijri date when that regional row is on). A private or Tor window shows the clock only - no date, and no other card: the page's job is to get out of the way |
 | Weather | On | One line under the date in the Today column: icon, temperature, condition and place; the city is picked in the customise panel. One request to Nour's `/api/v1/here`, which reads the city from the connection as any site can; a picked city wins. Only while the new tab is visible, cached 30 minutes, hidden on failure, never in a private or Tor window |
 | Where you left off | On | Read later pages and closed tabs, then the week's visited pages no tab has open, three lines, read on the device; shown once there is one |
 | SShield | On | What SShield blocked this week, or in total (`sadim.home.shield.period`), counted on the device and cleared with history, with a link to SShield's settings; shown once it has blocked something, never in a private or Tor window |

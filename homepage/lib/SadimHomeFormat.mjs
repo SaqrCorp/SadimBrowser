@@ -16,42 +16,14 @@ import {
   Qibla,
 } from "./adhan.mjs";
 import { methodFor } from "./SadimHomeRules.mjs";
+import { formatTime, formatTimeParts, hourCycleOf, withDigits } from "./SadimTimeFormat.mjs";
 
-/** The locale with the user's digits: Western (latn) by default in every language; Arabic-Indic (arab) on request. */
-export function withDigits(locale, digits) {
-  return `${locale}-u-nu-${digits === "arab" ? "arab" : "latn"}`;
-}
+// The clock's own module, shared with the private window (patches/0123), which loads it without the rest of this file.
+export { formatTime, formatTimeParts, hourCycleOf, withDigits };
 
-export function formatTime(date, locale, digits, timeZone) {
+export function formatGregorian(date, locale, digits) {
   return new Intl.DateTimeFormat(withDigits(locale, digits), {
-    hour: "numeric",
-    minute: "2-digit",
-    ...(timeZone ? { timeZone } : {}),
-  }).format(date);
-}
-
-/**
- * The time split as Nour's home card draws it: the figures, then the day period ("AM", «ص») in a smaller size, or
- * none in a 24-hour locale.
- */
-export function formatTimeParts(date, locale, digits, timeZone) {
-  const parts = new Intl.DateTimeFormat(withDigits(locale, digits), {
-    hour: "numeric",
-    minute: "2-digit",
-    ...(timeZone ? { timeZone } : {}),
-  }).formatToParts(date);
-  const join = list => list.map(p => p.value).join("").trim();
-  return {
-    time: join(parts.filter(p => p.type !== "dayPeriod")),
-    period: join(parts.filter(p => p.type === "dayPeriod")),
-  };
-}
-
-export function formatGregorian(date, locale, digits, style = "long") {
-  // "short" drops the weekday: in the bar's slot at 320 px the full line would truncate mid-word, which reads as a bug
-  // (shape 1, section 4). The day and the month fit whole at every width the page supports.
-  return new Intl.DateTimeFormat(withDigits(locale, digits), {
-    weekday: style === "short" ? undefined : "long",
+    weekday: "long",
     day: "numeric",
     month: "long",
   }).format(date);
@@ -64,6 +36,15 @@ export function formatHijri(date, locale, digits) {
     month: "long",
     year: "numeric",
   }).format(date);
+}
+
+/**
+ * A name in one direction inside a sentence in the other, isolated with a first-strong isolate. Without it the bidi
+ * algorithm resolves the punctuation beside the name against the name's direction: the Arabic weather line rendered
+ * "19°C غائم جزئيا ,Cairo" with the comma moved to the Latin side (seen 2026-12-21).
+ */
+export function isolate(text) {
+  return text ? `\u2068${text}\u2069` : text;
 }
 
 /** The Hijri month by the Umm al-Qura calendar, 1 to 12, in a time zone (the city's, or the system's). */

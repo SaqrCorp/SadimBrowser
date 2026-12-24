@@ -10,6 +10,7 @@ table, read the second one.
 
 - How the three layers fit together, and where a change belongs: [`LAYERS.md`](LAYERS.md)
 - How a patch works, the number ranges and the four files most patches touch: [`PATCHES.md`](PATCHES.md)
+- What looks wrong and is Firefox's, and why we leave it: [`STOCK.md`](STOCK.md)
 - One feature, followed end to end: [`ADDING-A-FEATURE.md`](ADDING-A-FEATURE.md)
 - The words Sadim and Gecko use: [`GLOSSARY.md`](GLOSSARY.md)
 
@@ -70,6 +71,7 @@ see where a change of a given kind goes.
 | VPN | `vpn/` | `vpn/locales/` | `sadim.vpn.*` | `0070`–`0072` | `tests/vpn/`, `unit-tests.yml` |
 | Tabs, spaces, focus mode | `tabs/` | `tabs/locales/` | `sadim.tabs.*`, `sadim.focus.*` | `0150`, `0151`, `0195` | `tabs/tests/`, `unit-tests.yml` |
 | New tab feed | `homepage/lib/` | `homepage/locales/` | `sadim.home.*` | `0120`–`0122` | `homepage/tests/`, `home-tests.yml` |
+| The new tab's default shortcuts, by region | `features/SadimDefaultSites.mjs` | - | `browser.newtabpage.activity-stream.default.sites`, `sadim.newtab.siteLabels` | `0047` | `features/tests/` |
 | Sponsored shortcut | `sponsored/` | `sponsored/locales/` | `sadim.sponsored.*` | `0110`–`0113` | `sponsored/tests/` |
 | Arc import | `arcimport/` | `arcimport/locales/` | - | `0140`–`0146` | `arcimport/tests/` |
 | Dates, Hijri, region | `features/SadimDates.sys.mjs`, `features/SadimRegion.sys.mjs` | `features/locales/` | `sadim.regional.*` | `0092`, `0131`, `0132` | `tests/international/` |
@@ -78,6 +80,7 @@ see where a change of a given kind goes.
 | Memory and energy savers | `components/sadimperformance/` | `components/sadimperformance/locales/` | `sadim.performance.*` | `0100` | `tests/performance/` |
 | Themes and Appearance | `components/sadimaddons/`, `theme/` | `components/sadimaddons/locales/` | `sadim.theme.*` | `0187` | `tests/appearance/` |
 | Update log after an update | `components/sadimupdate/` | `components/sadimupdate/locales/` | `startup.homepage_override_url` | `0032` | `tests/update/` |
+| The first run's welcome, once per profile | `components/sadimupdate/` | - | `startup.homepage_welcome_url`, `sadim.firstrun.welcomeShown` | `0032` | `tests/update/` |
 
 ### SShield: read the right layer, or lose a day
 
@@ -157,8 +160,8 @@ comment naming the module that registers it and the patch number.
 
 ### The convention that makes the seams readable
 
-73 of the 104 patches mark what they add with a `Sadim:` comment naming the repository folder and, usually, the patch
-number. `rg 'Sadim:' patches/` is therefore a list of every place Sadim hooks into Firefox, 149 lines in all. Keep
+74 of the 105 patches mark what they add with a `Sadim:` comment naming the repository folder and, usually, the patch
+number. `rg 'Sadim:' patches/` is therefore a list of every place Sadim hooks into Firefox, 152 lines in all. Keep
 the convention when you add one; it is what makes a rebase a reading job instead of a guessing job.
 
 Full list of what touches what: [`PATCHES.md`](PATCHES.md), "The four seams".

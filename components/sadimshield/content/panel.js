@@ -36,10 +36,12 @@
  * since SShield was not the cause. While paused, the panel says until when
  * and offers to keep it off.
  *
- * While SShield blocks on the page, Firefox's own "trackers blocked" count is
- * hidden (panel.css, the popup's sadim-shield-on attribute): it counts only
- * what Firefox's tracking protection stopped, so it would contradict
- * SShield's count on its button.
+ * While SShield counts on the page, the site panel shows SShield's own figure in
+ * the place of Firefox's "trackers blocked" count (panel.css, the popup's
+ * sadim-shield-on attribute): Firefox's counts only what its tracking protection
+ * stopped, so beside SShield's number it can only contradict it. The figure is
+ * the same one the shield panel and the shield button show, from the same record
+ * (SadimShield.record).
  *
  * With fingerprinting protection on (Settings, SShield; off by default), a
  * second switch under SShield's turns it off for the site, or back on, and
@@ -67,6 +69,8 @@ var gSadimShieldPanel = {
     this.fingerprinting = ChromeUtils.importESModule(this.FINGERPRINTING).SadimShieldFingerprinting;
     window.windowUtils.loadSheetUsingURIString(this.STYLE, window.windowUtils.AUTHOR_SHEET);
     window.addEventListener("popupshowing", this, true);
+    // Firefox fills its own tracker count when the site panel opens; SShield's row goes in after it.
+    window.addEventListener("popupshown", this, true);
     for (let topic of ["sadim-shield-counted", "sadim-shield-installed"]) {
       Services.obs.addObserver(this, topic);
     }
@@ -142,8 +146,19 @@ var gSadimShieldPanel = {
       this._fillHost();
       this.update();
     } else if (event.type == "popupshowing" && event.target.id == "trustpanel-popup") {
-      // The site panel no longer carries the shield's area; it only has to hide Firefox's protection headline there.
-      this._el("trustpanel-popup")?.toggleAttribute("sadim-shield-area", this._applies(gBrowser.selectedBrowser));
+      // The site panel no longer carries the shield's area; it has to hide Firefox's protection headline there, and
+      // Firefox's own tracker count with it: that count is only what Firefox's tracking protection stopped, so on a
+      // page where SShield stopped some it says "0 Trackers blocked" beside SShield's figure. Both attributes are set
+      // here, not only in update(): update() runs when the shield's own panel opens, and the site panel is usually
+      // the one opened first. Measured on build 153.9.0.1a0, 2026-12-22.
+      let popup = this._el("trustpanel-popup");
+      let browser = gBrowser.selectedBrowser;
+      popup?.toggleAttribute("sadim-shield-area", this._applies(browser));
+      popup?.toggleAttribute("sadim-shield-on", this._blocking(browser));
+      this._fillSiteCount(browser);
+    } else if (event.type == "popupshown" && event.target.id == "trustpanel-popup") {
+      // Again once Firefox has filled the row: its count goes, SShield's takes its place.
+      this._fillSiteCount(gBrowser.selectedBrowser);
     } else if (event.type == "command" && event.currentTarget.id == "sadim-shield-advanced") {
       this._toggleAdvanced();
     } else if (event.type == "command" && event.currentTarget.id == "sadim-shield-popup-close") {
@@ -190,7 +205,7 @@ var gSadimShieldPanel = {
     }
     this._el("sadim-shield-site").addEventListener("toggle", this);
     this._el("sadim-shield-fingerprinting-site").addEventListener("toggle", this);
-    for (let id of ["sadim-shield-keep-off", "sadim-shield-show-hidden", "sadim-shield-settings"]) {
+    for (let id of ["sadim-shield-keep-off", "sadim-shield-filter-anyway", "sadim-shield-show-hidden", "sadim-shield-settings"]) {
       this._el(id).addEventListener("command", this);
     }
     this._built = true;
@@ -228,6 +243,8 @@ var gSadimShieldPanel = {
                 <vbox id="sadim-shield-actions">
                   <toolbarbutton id="sadim-shield-keep-off" class="subviewbutton"
                                  data-l10n-id="sadim-shield-keep-off" hidden="true"/>
+                  <toolbarbutton id="sadim-shield-filter-anyway" class="subviewbutton"
+                                 data-l10n-id="sadim-shield-filter-anyway" hidden="true"/>
                   <toolbarbutton id="sadim-shield-show-hidden" class="subviewbutton"
                                  data-l10n-id="sadim-shield-show-hidden" hidden="true"/>
                   <toolbarbutton id="sadim-shield-settings" class="subviewbutton"
@@ -254,7 +271,57 @@ var gSadimShieldPanel = {
     if (!panel || panel.state == "open") {
       return;
     }
-    panel.openPopup(anchor, "bottomright topright", 0, 4, false, false, event);
+    // Through PanelMultiView, not panel.openPopup: the panel's content is a <panelview>, and only PanelMultiView's
+    // own openPopup shows the main view (it sets [visible] on it, and panelUI-shared.css collapses a panelview that
+    // is not [visible]). Opened directly, the panel reached state=open with a 2x2 box and painted nothing while its
+    // content was built and correct: build 153.9.0.1a0, measured 2026-12-22.
+    PanelMultiView.openPopup(panel, anchor, "bottomright topright", 0, 4, false, false, event).catch(e =>
+      console.error("SShield: the panel did not open", e)
+    );
+  },
+
+  /** Everything SShield stopped on the page: the figure on the button, in the shield panel and in the site panel. */
+  _blockedTotal(record) {
+    let total = 0;
+    for (let category of this.CATEGORIES) {
+      total += record?.counts?.[category] ?? 0;
+    }
+    return total + (record?.other ?? 0);
+  },
+
+  /**
+   * SShield's own count in the site panel, in the place Firefox's tracker count was: one number for the page, the
+   * same one the shield panel and the shield button show, from the same record (owner, 2026-12-22). Firefox's own
+   * count is hidden there by panel.css while SShield counts, since it only counts what Firefox's tracking
+   * protection stopped and would contradict this one (build 153.9.0.1a0: 0 there, 2 on the button).
+   */
+  _fillSiteCount(browser) {
+    let section = this._el("trustpanel-blocker-section");
+    if (!section) {
+      return;
+    }
+    let row = this._el("sadim-shield-blocker-count");
+    if (!row) {
+      MozXULElement.insertFTLIfNeeded("browser/sadim/shield.ftl");
+      row = document.createXULElement("label");
+      row.id = "sadim-shield-blocker-count";
+      row.className = "trustpanel-header";
+      row.hidden = true;
+      section.append(row);
+    }
+    if (!this._blocking(browser)) {
+      row.hidden = true;
+      return;
+    }
+    let record = this.shield.record(browser);
+    let total = this._blockedTotal(record);
+    row.hidden = false;
+    if (total == 0) {
+      document.l10n.setAttributes(row, "sadim-shield-nothing");
+      return;
+    }
+    let digits = new Intl.NumberFormat(Services.locale.regionalPrefsLocales);
+    document.l10n.setAttributes(row, "sadim-shield-blocked", { count: digits.format(total) });
   },
 
   /** The site's name at the top of the panel: what the answer below is about. */
@@ -326,7 +393,9 @@ var gSadimShieldPanel = {
     }
     let toggle = this._el("sadim-shield-site");
     let keepOff = this._el("sadim-shield-keep-off");
+    let filterAnyway = this._el("sadim-shield-filter-anyway");
     keepOff.hidden = true;
+    filterAnyway.hidden = true;
     this._showCounts(null);
     this._showHidden(browser);
     this._showFingerprinting(browser);
@@ -344,8 +413,11 @@ var gSadimShieldPanel = {
       return;
     }
     toggle.disabled = false;
-    let { off, until } = this.shield.siteState(browser.contentPrincipal);
+    let { state, off, until } = this.shield.siteState(browser.contentPrincipal);
     toggle.pressed = !off;
+    // Only a site with an exception can have it refused: that is the third
+    // state, and it is offered where the exception is.
+    filterAnyway.hidden = state != "allow";
     if (off) {
       document.l10n.setAttributes(toggle, "sadim-shield-site-off");
       if (until) {
@@ -360,6 +432,10 @@ var gSadimShieldPanel = {
       toggle,
       this.shield.level == "strict" ? "sadim-shield-site-on-strict" : "sadim-shield-site-on"
     );
+    if (state == "noop") {
+      // Filtered here, and recorded: the exception was refused for this site.
+      this._note("sadim-shield-filtered-here");
+    }
     this._showCounts(this.shield.record(browser));
   },
 
@@ -392,7 +468,7 @@ var gSadimShieldPanel = {
       return;
     }
     // The status line: everything SShield stopped, the number on its button.
-    this._note("sadim-shield-blocked", { count: digits.format(total + record.other) });
+    this._note("sadim-shield-blocked", { count: digits.format(this._blockedTotal(record)) });
     let top = [...record.hosts].sort((a, b) => b[1] - a[1]).slice(0, this.HOSTS_SHOWN);
     for (let [host] of top) {
       let li = document.createElementNS("http://www.w3.org/1999/xhtml", "li");
@@ -565,6 +641,17 @@ var gSadimShieldPanel = {
         return;
       }
       this.update();
+    } else if (id == "sadim-shield-filter-anyway") {
+      try {
+        this.shield.setSiteState(browser.contentPrincipal, "noop");
+      } catch (e) {
+        console.error("SShield: could not change the site setting", e);
+        this._note("sadim-shield-save-error");
+        return;
+      }
+      this.shield.forgetTab(browser);
+      this._hidePanel();
+      this._reload(browser);
     } else if (id == "sadim-shield-show-hidden") {
       this._hidePanel();
       this.shield

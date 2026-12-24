@@ -38,6 +38,12 @@ BUILT_NAMES = {
     r"browser\.migrate\.[\w-]+\.enabled": "browser.migrate.${key}.enabled",
     r"browser\.backup\.template\.fallback-download\.\w+": "browser.backup.template.fallback-download.${updateChannel}",
     r"font\.name-list\.[\w-]+\.[\w-]+": "font.name-list.",
+    # The user agent's prefs are built by the macro the header defines:
+    # "#define UA_PREF(_pref) UA_PREF_PREFIX _pref", UA_PREF_PREFIX being
+    # "general.useragent." (esr153, netwerk/protocol/http/nsHttpHandler.cpp:119,137).
+    # general.useragent.compatMode.firefox is read through it at 1321-1323 and is
+    # what keeps the Firefox/<version> token once the app is not named Firefox.
+    r"general\.useragent\.[\w.]+": "UA_PREF_PREFIX",
 }
 # Files that define prefs without reading them.
 DEFINITIONS = ("all.js", "firefox.js", "firefox-branding.js", "tor-window-prefs.js")

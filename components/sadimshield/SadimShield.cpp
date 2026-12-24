@@ -346,6 +346,13 @@ Maybe<SadimShieldRequest> SadimShieldService::MakeRequest(
   ExtContentPolicyType type = loadInfo->GetExternalContentPolicyType();
   bool topLevel = type == ExtContentPolicyType::TYPE_DOCUMENT;
 
+  // A stand-in answers a blocked file with a data: redirect, and Firefox refuses one unless the channel's load info
+  // allows it. The flag is set here, when the shield first sees the channel, as well as at the redirect itself:
+  // Firefox lets WebExtensions set it at the start of a load, and a channel whose load info is snapshotted before
+  // Apply runs would refuse the redirect however Apply is written (artifact fb92f5f, 2026-12-21: every stand-in
+  // was blocked instead of answered). Setting it twice costs nothing.
+  loadInfo->SetAllowInsecureRedirectToDataURI(true);
+
   // The site the user is on decides whether SShield is on.
   nsCOMPtr<nsIURI> topURI;
   if (topLevel) {
@@ -435,10 +442,17 @@ bool SadimShieldService::Apply(nsIChannel* aChannel,
       if (loadInfo) {
         loadInfo->SetAllowInsecureRedirectToDataURI(true);
       }
-      if (NS_SUCCEEDED(http->RedirectTo(standIn))) {
+      nsresult rv = http->RedirectTo(standIn);
+      if (NS_SUCCEEDED(rv)) {
         Notify(aChannel, aResult.mNote);
         return true;
       }
+      // Said out loud, because a stand-in that is refused and a rule that only blocks look the same on the page.
+      NS_WARNING(nsPrintfCString(
+                     "Sadim shield: stand-in redirect to data: refused (0x%08x), "
+                     "the file is stopped instead",
+                     static_cast<unsigned int>(rv))
+                     .get());
     }
     // Fall through: stop it instead.
   }

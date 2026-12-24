@@ -23,10 +23,12 @@ browser. Knowing which is which is the difference between a ten-second answer an
 | The VPN | `tests/vpn`, `node --test` | a config that loses a rule, a retry that overwrites one |
 | The Wasl add-on | `node --test tests/*.test.mjs` in `extensions/wasl/` | a rule that stops matching, a message that leaks the page |
 | The home feed | `node --test homepage/tests/*.test.mjs` | a card that renders the wrong thing |
+| The new tab's default shortcuts | `node --test features/tests/defaultsites.test.mjs` | a list from the wrong country, a shortcut that shows its host name instead of its name |
 | The new tab's sponsored shortcut | `node --test sponsored/tests/*.test.mjs`, the signature list | a shortcut shown on a sensitive page |
 | The website | `node site/build.mjs` then `node --test site/tests/*.test.mjs` | a broken page, a broken link |
 | The Worker | `node --test` in `worker/` | the crash intake, the waitlist |
 | Update files or versioning | `tests/update` | a channel that points at the wrong build |
+| The first run's welcome | `node --test tests/update/firstrun.test.mjs`, then a build on an empty profile | a first start that opens a new tab instead of the welcome, or a welcome that opens twice |
 
 ## The static checks
 
@@ -102,6 +104,7 @@ These need a build and a display. They are the only way to see what a person see
 | `tests/privacy/site_panel.py` | the site panel's controls |
 | `tests/warnings/settings.py` | Settings warns only when the warning is true |
 | `tests/update/apply_update.py` | an update applies and the update log opens |
+| a build on an empty profile (`sadim --profile <new folder>`) | the first start opens the welcome, and the second start of the same profile does not |
 
 The benchmark (`tests/bench/bench.py`) compares a Sadim build with stock Firefox ESR of the same version on one
 machine, interleaved; `docs/PERFORMANCE.md` holds the numbers and `docs/ENGINEERING.md` the command.
