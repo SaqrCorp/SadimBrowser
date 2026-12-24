@@ -12,8 +12,9 @@ already known. Run it by workflow_dispatch before anything depends on it.
 
 What this closes, and with what assertion:
 
-  ص4   the shortcuts block is on by default: the built browser starts with
-       browser.newtabpage.activity-stream.feeds.topsites true.
+  ص4   the built browser starts with the shortcuts default the repository
+       ships in settings/prefs.js, which has been false since the first commit
+       (6f8f0b1): a build made from the wrong tree shows up here.
   و3   Wasl's button is in the nav-bar: a toolbarbutton whose id names the
        add-on exists in the chrome of a running window.
   و4   the button opens the docked panel: after the panel's toggle the box
@@ -29,9 +30,11 @@ What it does not attempt, and why:
   ج3، ج12، ل5               whether a picture is the right one is a person's
        call; the drawing's URL and size are printed as an observation only.
                              A headless window draws no new-tab background at
-                             all, so this run prints an explicit line saying the
-                             rows cannot be judged in this mode and need a real
-                             window under Xvfb.
+                             all, so a headless run prints an explicit line
+                             saying the rows cannot be judged in this mode and
+                             need a real window under Xvfb. A headed run that
+                             draws none says so too, and does not blame the
+                             mode for it (2026-12-24).
   ح2                        sync reaching a real state needs an account and a
        server, not a local browser.
 
@@ -52,6 +55,7 @@ import base64
 import importlib.util
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -174,10 +178,19 @@ def main():
     port = free_port()
     proc, m = start_browser(args.install, profile, port, headed=args.headed)
     try:
-        # ص4: the shortcuts block is on by default. What the product does is draw
-        # the tiles on the new tab (SadimHome), so the check counts them; the
-        # Firefox pref is read for the observation only. Asserting the pref alone
-        # called the product broken while the tiles were on screen (2026-12-24).
+        # ص4: the built browser starts with the default the repository ships. The
+        # row read "the shortcuts block is on by default", which is Firefox's
+        # default and not Sadim's: settings/prefs.js has shipped the pref false
+        # since 6f8f0b1, so the row called a correct build broken (2026-12-24).
+        # Comparing the build with the tree it came from is the assertion that
+        # can pass or fail for a reason: a build from the wrong tree shows up.
+        topsites = "browser.newtabpage.activity-stream.feeds.topsites"
+
+        def shipped_default(name):
+            source = Path(__file__).resolve().parents[2] / "settings" / "prefs.js"
+            found = re.search(rf'^pref\("{re.escape(name)}",\s*(true|false)\)', source.read_text(encoding="utf-8"), re.M)
+            return None if not found else found.group(1) == "true"
+
         def shortcuts_block():
             # A fresh profile has no history, so there is nothing for the
             # shortcuts block to draw and a count of zero proves nothing. The
@@ -203,6 +216,7 @@ def main():
               done(Services.prefs.getBoolPref(
                 "browser.newtabpage.activity-stream.feeds.topsites", null));
             """)
+            shipped = shipped_default(topsites)
             # The new tab runs out of process, so its DOM is not reachable from
             # chrome: contentDocument is null there. The tiles are counted from
             # the content context instead, which is where the page lives.
@@ -233,13 +247,16 @@ def main():
             seen["pref"] = pref
             if seen.get("error"):
                 return False, seen["error"]
-            # The row is "the shortcuts block is on by default", which is the
-            # pref; the tiles are the observation. On a tree with no topsites
-            # markup the count is zero for a reason that has nothing to do with
-            # this row (2026-12-24: the tree tested was a retired branch).
-            return seen["pref"] is True, (
+            if shipped is None:
+                return False, f"settings/prefs.js does not ship {topsites}, so there is nothing to compare"
+            # The row is the build against the tree; the tiles are the
+            # observation, and their count is zero for reasons of its own on a
+            # tree with no topsites markup (2026-12-24: the tree tested was a
+            # retired branch).
+            return seen["pref"] is shipped, (
+                f"feeds.topsites={seen['pref']}, settings/prefs.js ships {shipped}; "
                 f"tiles drawn={seen['tiles']} ({seen['used'] or 'no selector matched'}), "
-                f"feeds.topsites={seen['pref']}, page {seen['url']} ({seen['elements']} elements, "
+                f"page {seen['url']} ({seen['elements']} elements, "
                 f"classes: {', '.join(seen['classes'][:20])})"
             )
 
@@ -440,24 +457,41 @@ def main():
           done(true);
         """)
         time.sleep(4)
-        observed = m.run("""
-          const win = Services.wm.getMostRecentWindow("navigator:browser");
-          const doc = win.gBrowser.selectedBrowser.contentDocument;
-          const bg = doc ? doc.querySelector(".sadim-background") : null;
-          const sheet = doc ? doc.querySelector(".sadim-sheet") : null;
-          const image = bg ? win.getComputedStyle(bg).backgroundImage : "";
-          done({
-            image: image,
-            sheet: sheet ? [sheet.getBoundingClientRect().width, sheet.getBoundingClientRect().height] : null,
-          });
-        """)
+        # The new tab runs out of process, so contentDocument is null from chrome
+        # and every field read that way came back empty (2026-12-24). The page is
+        # read from the content context, which is where it lives.
+        m.send("Marionette:SetContext", {"value": "content"})
+        try:
+            observed = m.run("""
+              const bg = document.querySelector(".sadim-background");
+              const sheet = document.querySelector(".sadim-sheet");
+              done({
+                image: bg ? getComputedStyle(bg).backgroundImage : "",
+                element: !!bg,
+                body: document.body ? document.body.className : "",
+                credit: document.querySelector(".sadim-sheet-credit")?.textContent ?? "",
+                sheet: sheet ? [sheet.getBoundingClientRect().width, sheet.getBoundingClientRect().height] : null,
+                url: document.URL,
+              });
+            """)
+        finally:
+            m.send("Marionette:SetContext", {"value": "chrome"})
         print(f"OBSERVED (ج3، ج8، ج12، ل5 — not a verdict): background {observed.get('image')} "
-              f"sheet {observed.get('sheet')}", flush=True)
+              f"sheet {observed.get('sheet')} page {observed.get('url')}", flush=True)
         if not observed.get("image"):
-            print("OBSERVED (ج3، ج8، ج12، ل5 — nothing to judge here): the new tab drew no "
-                  "background in a headless window, so these rows cannot be judged in this mode "
-                  "at all. They need a real window (run the same script without MOZ_HEADLESS, "
-                  "under Xvfb). This line is not a pass.", flush=True)
+            # A headed run that draws no picture is the page's answer, and saying
+            # "headless" here blamed the mode for it (2026-12-24).
+            if args.headed:
+                state = (".sadim-background carries no image" if observed.get("element")
+                         else ".sadim-background is absent")
+                where = (f"in a headed window: {state}, body '{observed.get('body') or ''}', "
+                         f"credit '{observed.get('credit') or ''}'. That is the page's answer, not the mode's, "
+                         f"and it is still not a verdict")
+            else:
+                where = ("in a headless window, so these rows cannot be judged in this mode at all. They need a "
+                         "real window (run the same script without MOZ_HEADLESS, under Xvfb)")
+            print(f"OBSERVED (ج3، ج8، ج12، ل5 — nothing to judge here): the new tab drew no background {where}. "
+                  f"This line is not a pass.", flush=True)
     finally:
         proc.terminate()
         try:

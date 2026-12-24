@@ -819,10 +819,13 @@ pref("browser.toolbars.bookmarks.visibility", "never");
 // edge on by default and the two delays are SadimBrowser #129's answer to the
 // owner's ask of 2026-12-18, "make easy gestures like in zen on compact mode"
 // (docs/research/2026-12-18-focus-mode-motion.md). hintShown records the
-// one-time hint. On by default from 2026-12-20 (the owner's word, dev1): off,
-// the one behaviour that makes Sadim feel unlike Firefox is invisible in a
-// fresh profile. A first run shows the hint once (sadim.focus.hintShown).
-pref("sadim.focus.enabled", true);
+// one-time hint. On by default from 2026-12-20 (the owner's word, dev1), and
+// off by default from 2026-12-24 (the owner's word, on the audit of the
+// efcbb0e draft: "the focus mode must turn off not on by default"). Off, a
+// fresh profile opens with the toolbar drawn, which is the window every
+// capture on the site is of, and the shield button in the address bar is
+// reachable at rest. A first run shows the hint once (sadim.focus.hintShown).
+pref("sadim.focus.enabled", false);
 pref("sadim.focus.revealDelay", 50);
 pref("sadim.focus.hideDelay", 150);
 pref("sadim.focus.revealOnLine", true);
