@@ -154,20 +154,27 @@ def main():
               done(true);
             """)
             time.sleep(5)
-            seen = m.run("""
-              const win = Services.wm.getMostRecentWindow("navigator:browser");
-              const doc = win.gBrowser.selectedBrowser.contentDocument;
-              const pref = Services.prefs.getBoolPref(
-                "browser.newtabpage.activity-stream.feeds.topsites", null);
-              if (!doc) { done({error: "no content document for the new tab"}); return; }
-              const selectors = [".top-site-outer", "[class*='top-site']", "[class*='shortcut']"];
-              let tiles = 0, used = "";
-              for (const sel of selectors) {
-                const n = doc.querySelectorAll(sel).length;
-                if (n > tiles) { tiles = n; used = sel; }
-              }
-              done({tiles, used, pref});
+            pref = m.run("""
+              done(Services.prefs.getBoolPref(
+                "browser.newtabpage.activity-stream.feeds.topsites", null));
             """)
+            # The new tab runs out of process, so its DOM is not reachable from
+            # chrome: contentDocument is null there. The tiles are counted from
+            # the content context instead, which is where the page lives.
+            m.send("Marionette:SetContext", {"value": "content"})
+            try:
+                seen = m.run("""
+                  const selectors = [".top-site-outer", "[class*='top-site']", "[class*='shortcut']"];
+                  let tiles = 0, used = "";
+                  for (const sel of selectors) {
+                    const n = document.querySelectorAll(sel).length;
+                    if (n > tiles) { tiles = n; used = sel; }
+                  }
+                  done({tiles, used, title: document.title});
+                """)
+            finally:
+                m.send("Marionette:SetContext", {"value": "chrome"})
+            seen["pref"] = pref
             if seen.get("error"):
                 return False, seen["error"]
             return seen["tiles"] > 0, (
@@ -241,9 +248,19 @@ def main():
               const button = [...(bar ? bar.querySelectorAll("toolbarbutton") : [])]
                 .find(b => /wasl/i.test(b.id));
               if (!button) { done({error: "no toolbarbutton whose id names wasl in #nav-bar"}); return; }
+              const described = {
+                id: button.id,
+                tag: button.tagName,
+                command: button.getAttribute("command") || "",
+                type: button.getAttribute("type") || "",
+                hasOnCommand: !!button.oncommand,
+                hasClick: typeof button._handleClick == "function",
+                disabled: !!button.disabled,
+              };
               if (typeof button.doCommand == "function") button.doCommand();
               else button.click();
-              done({id: button.id, how: typeof button.doCommand == "function" ? "doCommand" : "click"});
+              button.dispatchEvent(new win.MouseEvent("click", {bubbles: true, cancelable: true, view: win}));
+              done({...described, how: typeof button.doCommand == "function" ? "doCommand" : "click"});
             """)
             if clicked.get("error"):
                 return False, clicked["error"]
@@ -259,7 +276,10 @@ def main():
             observed = (
                 f"direct show: open={direct['open']} id={direct['id']} width={direct['width']}px; "
                 f"button {clicked['id']} via {clicked['how']}: open={by_button['open']} "
-                f"id={by_button['id']} width={by_button['width']}px"
+                f"id={by_button['id']} width={by_button['width']}px; button is "
+                f"{clicked.get('tag')} command={clicked.get('command') or 'none'} "
+                f"type={clicked.get('type') or 'none'} oncommand={clicked.get('hasOnCommand')} "
+                f"handleClick={clicked.get('hasClick')} disabled={clicked.get('disabled')}"
             )
             if opened_directly and not opened_by_button:
                 observed += " (the sidebar works; the button's handler does not answer a synthetic command)"
