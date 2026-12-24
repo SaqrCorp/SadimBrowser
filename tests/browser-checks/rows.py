@@ -40,6 +40,7 @@ log carries the observation rather than a red mark.
 """
 
 import argparse
+import base64
 import importlib.util
 import json
 import os
@@ -83,7 +84,7 @@ def check(row, fn):
     report(row, ok, observed)
 
 
-def start_browser(install, profile, port):
+def start_browser(install, profile, port, headed=False):
     binary = Path(install) / "sadim"
     if not binary.exists():
         raise SystemExit(f"no sadim binary in {install}")
@@ -117,7 +118,7 @@ def start_browser(install, profile, port):
             "--marionette",
             "--remote-allow-system-access",
         ],
-        env={**os.environ, "MOZ_HEADLESS": "1", "MOZ_LOG": ""},
+        env={**os.environ, **({"MOZ_HEADLESS": "1"} if not headed else {}), "MOZ_LOG": ""},
         stdout=log,
         stderr=subprocess.STDOUT,
     )
@@ -141,11 +142,14 @@ def start_browser(install, profile, port):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--install", required=True, help="the folder holding the sadim binary")
+    parser.add_argument("--headed", action="store_true",
+                        help="draw a real window under Xvfb instead of a headless one; the picture rows need it")
+    parser.add_argument("--out", default="browser-checks-out", help="where the DOM dump and the screenshot go")
     args = parser.parse_args()
 
     profile = Path(tempfile.mkdtemp(prefix="sadim-checks-"))
     port = free_port()
-    proc, m = start_browser(args.install, profile, port)
+    proc, m = start_browser(args.install, profile, port, headed=args.headed)
     try:
         # ص4: the shortcuts block is on by default. What the product does is draw
         # the tiles on the new tab (SadimHome), so the check counts them; the
@@ -370,6 +374,36 @@ def main():
             )
 
         check("ف11", sadim_menu_enabled)
+
+        # The new tab's real DOM, and a frame of it: "no element matched" is
+        # only evidence once the element list is in the log (2026-12-24).
+        out = Path(args.out)
+        out.mkdir(parents=True, exist_ok=True)
+        m.send("Marionette:SetContext", {"value": "content"})
+        try:
+            dom = m.run("""
+              done([...document.querySelectorAll("*")].map(el => ({
+                tag: el.tagName.toLowerCase(),
+                id: el.id || "",
+                class: typeof el.className == "string" ? el.className : "",
+              })));
+            """)
+        finally:
+            m.send("Marionette:SetContext", {"value": "chrome"})
+        (out / "newtab-dom.json").write_text(json.dumps(
+            {"url": m.run("""
+                const win = Services.wm.getMostRecentWindow("navigator:browser");
+                done(win.gBrowser.selectedBrowser.currentURI?.spec ?? "");
+              """),
+             "elements": dom}, indent=1))
+        summary = ", ".join(f"{e['tag']}.{e['class'].split()[0]}" if e["class"] else e["tag"] for e in dom[:120])
+        print(f"DOM ({len(dom)} elements): {summary}", flush=True)
+        try:
+            shot = m.send("WebDriver:TakeScreenshot", {"full": False})["value"]
+            (out / "newtab.png").write_bytes(base64.b64decode(shot))
+            print(f"OBSERVED (ج3، ج8، ج12، ل5 — a frame, not a verdict): {out / 'newtab.png'}", flush=True)
+        except Exception as error:  # noqa: BLE001 - a missing frame is not a failed row
+            print(f"OBSERVED: no frame could be taken ({type(error).__name__}: {error})", flush=True)
 
         # Observations only: the drawing a new tab shows (ج3، ج8، ج12، ل5).
         drawing = m.run("""

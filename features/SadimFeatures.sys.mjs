@@ -35,6 +35,7 @@
 import { FEATURES_FTL } from "./SadimDates.sys.mjs";
 import { SadimHelp } from "./SadimHelp.sys.mjs";
 import { SadimQrButton } from "./SadimQrButton.sys.mjs";
+import { SadimWaslButton } from "./SadimWaslButton.sys.mjs";
 import { SadimSettingsDoor } from "./SadimSettingsDoor.sys.mjs";
 
 const lazy = {};
@@ -69,6 +70,8 @@ export const SadimFeatures = {
     // its customiser, and our settings were one link at the foot of someone else's panel.
     SadimSettingsDoor.init(win);
     SadimQrButton.init(win);
+    // Wasl's button: the attribute it used to carry never ran under the CSP.
+    SadimWaslButton.init(win);
     win.windowUtils.loadSheetUsingURIString(
       "chrome://browser/skin/sadim/features.css",
       Ci.nsIDOMWindowUtils.AUTHOR_SHEET
