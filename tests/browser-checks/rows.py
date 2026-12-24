@@ -152,6 +152,18 @@ def main():
         # Firefox pref is read for the observation only. Asserting the pref alone
         # called the product broken while the tiles were on screen (2026-12-24).
         def shortcuts_block():
+            # A fresh profile has no history, so there is nothing for the
+            # shortcuts block to draw and a count of zero proves nothing. The
+            # check visits two sites first, then asks the new tab what it drew.
+            for url in ("https://example.com/", "https://www.wikipedia.org/"):
+                m.run(f"""
+                  const win = Services.wm.getMostRecentWindow("navigator:browser");
+                  const tab = win.gBrowser.addTab({url!r},
+                    {{triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal()}});
+                  win.gBrowser.selectedTab = tab;
+                  done(true);
+                """)
+                time.sleep(3)
             m.run("""
               const win = Services.wm.getMostRecentWindow("navigator:browser");
               const tab = win.gBrowser.addTab("about:newtab",
@@ -159,7 +171,7 @@ def main():
               win.gBrowser.selectedTab = tab;
               done(true);
             """)
-            time.sleep(5)
+            time.sleep(6)
             pref = m.run("""
               done(Services.prefs.getBoolPref(
                 "browser.newtabpage.activity-stream.feeds.topsites", null));
@@ -170,7 +182,8 @@ def main():
             m.send("Marionette:SetContext", {"value": "content"})
             try:
                 seen = m.run("""
-                  const selectors = [".top-site-outer", "[class*='top-site']", "[class*='shortcut']"];
+                  const selectors = [".top-site-outer", "[class*='top-site']", "[class*='shortcut']",
+                                     "[class*='topsites']", "[class*='sadim-tile']"];
                   let tiles = 0, used = "";
                   for (const sel of selectors) {
                     const n = document.querySelectorAll(sel).length;
