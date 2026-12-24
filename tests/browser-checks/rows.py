@@ -83,6 +83,22 @@ def start_browser(install, profile, port):
     binary = Path(install) / "sadim"
     if not binary.exists():
         raise SystemExit(f"no sadim binary in {install}")
+    # Marionette listens on the port the profile names, not on an environment
+    # variable: tests/update/apply_update.py writes the same pref, and the first
+    # run of this script got "Connection refused" for want of it (2026-12-24).
+    profile = Path(profile)
+    (profile / "user.js").write_text(
+        "\n".join(
+            f'user_pref("{k}", {json.dumps(v)});'
+            for k, v in {
+                "marionette.port": port,
+                "remote.prefs.recommended": False,
+                "browser.shell.checkDefaultBrowser": False,
+            }.items()
+        )
+        + "\n"
+    )
+    log = (profile / "browser.log").open("wb")
     proc = subprocess.Popen(
         [
             str(binary),
@@ -90,14 +106,25 @@ def start_browser(install, profile, port):
             "--no-remote",
             "--marionette",
             "--remote-allow-system-access",
-            "-headless",
         ],
-        env={**os.environ, "MOZ_MARIONETTE_PORT": str(port)},
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
+        env={**os.environ, "MOZ_HEADLESS": "1", "MOZ_LOG": ""},
+        stdout=log,
+        stderr=subprocess.STDOUT,
     )
-    m = Marionette(port, timeout=120)
-    m.start()
+    try:
+        m = Marionette(port, timeout=120)
+        m.start()
+    except Exception:
+        # The browser's own words are the diagnosis; DEVNULL hid them once.
+        proc.terminate()
+        try:
+            proc.wait(timeout=20)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+        log.close()
+        tail = (profile / "browser.log").read_text(errors="replace")[-4000:]
+        print(f"the browser did not answer on port {port}. Its output:\n{tail}", flush=True)
+        raise
     return proc, m
 
 
