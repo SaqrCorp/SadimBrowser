@@ -3,7 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 // Every number the crawler Worker keeps itself to, in one place
-// (SaqrCorp/SShield-Extended's docs/DETECTION.md section 10.4). The provider's free limits are in
+// (docs/DETECTION.md section 10.4). The provider's free limits are in
 // FREE, as read from the provider's pages on the date given there; everything
 // else is a choice that stays well inside them.
 
@@ -42,7 +42,7 @@ export const BUDGET = Object.freeze({
 
 /**
  * What one invocation spends of the plan's 50 subrequests (FREE.workerSubrequests;
- * a D1 query counts as one, SaqrCorp/SShield-Extended's docs/DETECTION.md section 10.4). The allowance is
+ * a D1 query counts as one, docs/DETECTION.md section 10.4). The allowance is
  * shared by everything a run does: every host it asks about costs a resolution
  * and a request, and its own database work and its browser call come out of the
  * same 50. On 2026-12-21 a run claimed 22 hosts, spent the allowance on their

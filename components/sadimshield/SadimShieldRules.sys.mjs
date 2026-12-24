@@ -349,6 +349,33 @@ export function parseManifest(m, { now = Date.now() } = {}) {
   m.canaries.block.forEach((c, i) => checkCanary(c, i, ids));
   m.canaries.allow.forEach((c, i) => checkCanary(c, i, ids));
   checkRollout(m.rollout);
+  // A bundle that is missing a list says so in its own metadata: the list's id
+  // and why it is not here. An omission can never name a list the bundle has,
+  // and a complete bundle carries no such field (2026-12-23).
+  if (m.omitted !== undefined) {
+    if (!Array.isArray(m.omitted) || m.omitted.length > LIMITS.lists) {
+      fail("omitted is not a list of omissions");
+    }
+    const named = new Set();
+    for (const o of m.omitted) {
+      if (!o || typeof o.id != "string" || !ID.test(o.id)) {
+        fail("an omission does not name a list");
+      }
+      // An omission says what happened to that list. Either the bundle ships
+      // without it, or it ships the last copy and the omission says so.
+      if (ids.has(o.id) != (o.kept === true)) {
+        fail(`omission ${o.id} does not match what the bundle carries`);
+      }
+      if (named.has(o.id)) {
+        fail(`omission ${o.id} is listed twice`);
+      }
+      named.add(o.id);
+      checkText(o.reason, `omission ${o.id} reason`, 200);
+      if (typeof o.kept != "boolean") {
+        fail(`omission ${o.id} does not say whether the last copy was kept`);
+      }
+    }
+  }
   if (!Array.isArray(m.changes)) {
     fail("changes is missing");
   }

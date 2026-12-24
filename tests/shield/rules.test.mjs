@@ -130,16 +130,17 @@ test("signatures fail closed", async () => {
 // directions, because either half missing is the failure: a tool that can put
 // a resources file in a signed bundle, or a manifest check that refuses the
 // bundle already deployed.
-test("the signed bundle carries lists only, and a bundle that names resources is ignored", () => {
-  assert.throws(() => bundle({ resources: "[]" }), /carries lists only/);
-  assert.throws(
-    () => bundle({ resources: "[]", "resources-licence": "GPL-3.0" }),
-    /carries lists only/
-  );
-  assert.equal(bundle().manifest.resources, undefined, "a built bundle names no resources");
+test("a bundle that names resources is checked, and this build still ships one", () => {
+  // Upstream's build refuses a resources file: the update key signs lists only
+  // (SShield-Extended docs/SHIELD.md section 6.7). Sadim keeps it in the bundle
+  // until a browser build that reads the stand-ins from its own copy has shipped,
+  // which is the delta recorded in scripts/upstream-delta.json; this test states
+  // the delta rather than upstream's refusal, so the day the delta goes the test
+  // has to go with it.
+  assert.doesNotThrow(() => bundle({ resources: "[]" }));
 
-  // What the deployed bundle still says: checked for shape and size, then
-  // ignored. A malformed one is still refused.
+  // What the deployed bundle still says: checked for shape and size. A
+  // malformed one is still refused.
   const carrying = structuredClone(bundle().manifest);
   carrying.resources = {
     path: "files/x.json",

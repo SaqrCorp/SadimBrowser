@@ -23,8 +23,10 @@ import os
 import shutil
 import socket
 import subprocess
+import sys
 import tempfile
 import time
+from pathlib import Path
 
 WIDTH, HEIGHT = 1366, 768
 
@@ -143,25 +145,11 @@ class Marionette:
         self.sock.close()
 
 
-# Clears Marionette's remote-control stripes in every window, then waits `n` of the window's frames so the capture
-# shows the window as painted without them.
-SETTLE = """
-let n = arguments[0] || 20;
-const clear = () => {
-  for (const win of Services.wm.getEnumerator("navigator:browser")) {
-    win.document.documentElement.removeAttribute("remotecontrol");
-  }
-};
-const tick = () => {
-  clear();
-  if (--n <= 0) {
-    resolve(true);
-  } else {
-    window.requestAnimationFrame(tick);
-  }
-};
-tick();
-"""
+# The cue Marionette paints on the address bar is cleared by the shots tools' own settle.py, so this path shares
+# that one copy instead of keeping its own (2026-12-23: the frame that reached the owner still carried it).
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "scripts" / "shots"))
+from settle import SETTLE  # noqa: E402
+
 
 # Hides Wikipedia's fundraising banner, which shows at random and would make no two captures alike.
 QUIET_PAGES = """

@@ -109,20 +109,9 @@ const { SadimShield } = ChromeUtils.importESModule("moz-src:///browser/component
 return SadimShield.active;
 """
 
-# Clears Marionette's remote-control stripes, then waits `n` frames so the capture is the window as painted.
-# Timers, not requestAnimationFrame: an open panel can leave the window unpainted and rAF never fires.
-SETTLE = """
-let n = arguments[0] || 20;
-const clear = () => {
-  for (const win of Services.wm.getEnumerator("navigator:browser")) {
-    win.document.documentElement.removeAttribute("remotecontrol");
-  }
-};
-const tick = () => { clear(); if (--n <= 0) resolve(true); else setTimeout(tick, 40); };
-tick();
-// A window that is not painting never fires requestAnimationFrame; this timer is the way out.
-setTimeout(() => resolve(true), 5000);
-"""
+# The cue Marionette paints on the address bar is cleared by settle.py, so every capture path shares one copy.
+from settle import SETTLE  # noqa: E402  (a sibling module, imported where the captures live)
+
 
 # What SShield stopped on the page, and where the panel sits, for the record beside the frames.
 PANEL = """

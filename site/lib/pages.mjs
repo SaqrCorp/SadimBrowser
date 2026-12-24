@@ -300,7 +300,12 @@ function structuredData(lang, { crumbs, software, assets, nodes = [] }) {
   if (software) {
     graph.push({
       "@type": "SoftwareApplication",
-      "@id": `${home}#browser`,
+      // One @id for the one browser, not one per language: the Arabic and the
+      // English page describe the same application, so a search engine reads
+      // "Sadim", "Sadim Browser" and "سديم" as names of one thing rather than
+      // two (2026-12-24, entity work). `url` and `inLanguage` still follow the
+      // page they are written on.
+      "@id": `${SITE}/#browser`,
       name: t.name,
       alternateName: names(t.name),
       description: t.description,
@@ -352,9 +357,12 @@ const navLinks = (lang, t) => [
 // the menu button (owner, 2026-12-17): the links, the other language and the
 // theme move into the menu's list. `switchTo` is this page in the other
 // language; the missing page has none, since it has no address of its own.
-function header(lang) {
+function header(lang, path = "/", bare = false) {
   const t = COPY[lang];
   const links = navLinks(lang, t);
+  const other = otherLang(lang);
+  const switchHref = `/${other}${path}`;
+  const switchLabel = other === "ar" ? "العربية" : "English";
   return `<a class="skip" href="#main">${esc(t.skip)}</a>
 <header class="bar">
 <div class="wrap-wide bar-inner">
@@ -363,12 +371,13 @@ function header(lang) {
 ${links.map(([href, text]) => `<a href="${href}">${esc(text)}</a>`).join("\n")}
 </nav>
 <div class="bar-tools">
+${lang === "ar" && !bare ? `<a class="bar-lang-link" href="${switchHref}" hreflang="${other}" lang="${other}" dir="${dirOf(other)}">${esc(switchLabel)}</a>` : ""}
 <button class="tool theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="${esc(t.themeDark)}" title="${esc(t.themeDark)}" hidden>${icon("moon", "i-moon")}${icon("sun", "i-sun")}</button>
 <a class="nav-cta" href="/${lang}/waitlist/"><span>${esc(t.heroJoin)}</span></a>
 <details class="menu nav-menu" data-menu>
 <summary class="tool" aria-label="${esc(t.menu)}">${icon("menu", "i-open")}${icon("close", "i-close")}</summary>
 <nav class="nav-menu-list">
-${[...links, [`/${lang}/waitlist/`, t.heroJoin]].map(([href, text]) => `<a href="${href}">${esc(text)}</a>`).join("\n")}
+${[...links, ...(lang === "ar" && !bare ? [[switchHref, switchLabel]] : []), [`/${lang}/waitlist/`, t.heroJoin]].map(([href, text]) => `<a href="${href}">${esc(text)}</a>`).join("\n")}
 <button class="menu-extra menu-theme" type="button" data-theme-toggle aria-pressed="false" hidden>${icon("moon")}<span>${esc(t.themeDark)}</span>${icon("check", "i-on")}</button>
 </nav>
 </details>
@@ -426,7 +435,7 @@ ${wide ? assets.headingFonts[lang].map((href) => `<link rel="preload" href="${hr
 <link rel="stylesheet" href="${assets.css}">
 ${scripts.map((src) => `<script src="${src}" defer></script>\n`).join("")}${noindex ? "" : structuredData(lang, { crumbs: steps, software, assets, nodes })}</head>
 <body${bodyClass ? ` class="${bodyClass}"` : ""}>
-${header(lang)}
+${header(lang, path)}
 <main id="main" tabindex="-1"${wide ? ' class="wide"' : ""}>
 ${wide ? body : `<div class="wrap">\n${body}\n</div>`}
 </main>
@@ -906,69 +915,122 @@ export function homePage(lang, { platforms, log = [], assets }) {
   // a real capture close up, and the Arabic claim on the Arabic page only. No
   // feature grid, no cards, no drawings: the drawings are on /features/, where
   // each one is the figure of the feature it describes.
+  const replayLabel = lang === "ar" ? "إعادة التشغيل" : "Replay";
+  const heroSvg = `<div class="hero-nebula" aria-hidden="true">
+<div class="neb-layer neb-a" data-depth="0.14"></div>
+<div class="neb-layer neb-b" data-depth="0.26"></div>
+<div class="neb-layer neb-c" data-depth="0.38"></div>
+<div class="neb-dust"></div>
+</div>
+<svg class="hero-svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+<g class="hero-layer" data-depth="0.08">
+<circle cx="140" cy="130" r="1.1" fill="#fff" opacity="0.65"/>
+<circle cx="280" cy="210" r="1.4" fill="#e0d6ff" opacity="0.8"/>
+<circle cx="420" cy="95" r="0.9" fill="#fff" opacity="0.5"/>
+<circle cx="540" cy="290" r="1.6" fill="#bae6fd" opacity="0.85"/>
+<circle cx="680" cy="150" r="1.1" fill="#fff" opacity="0.6"/>
+<circle cx="810" cy="80" r="1.7" fill="#f5d0fe" opacity="0.9"/>
+<circle cx="960" cy="190" r="1" fill="#fff" opacity="0.55"/>
+<circle cx="1110" cy="115" r="1.4" fill="#c4b5fd" opacity="0.8"/>
+<circle cx="1290" cy="230" r="1.2" fill="#fff" opacity="0.7"/>
+<circle cx="1440" cy="90" r="1.8" fill="#bae6fd" opacity="0.9"/>
+<circle cx="1610" cy="180" r="1" fill="#fff" opacity="0.55"/>
+<circle cx="1770" cy="130" r="1.3" fill="#f5d0fe" opacity="0.75"/>
+<circle cx="210" cy="520" r="1.1" fill="#fff" opacity="0.5"/>
+<circle cx="340" cy="780" r="1.4" fill="#c4b5fd" opacity="0.65"/>
+<circle cx="720" cy="830" r="1.3" fill="#bae6fd" opacity="0.6"/>
+<circle cx="1310" cy="790" r="1.5" fill="#f5d0fe" opacity="0.75"/>
+<circle cx="1590" cy="840" r="1.2" fill="#fff" opacity="0.65"/>
+<circle cx="1790" cy="670" r="1.4" fill="#c4b5fd" opacity="0.8"/>
+</g>
+<g class="hero-layer" data-depth="0.44">
+<rect x="656" y="374" width="802" height="466" rx="22" fill="#181228" fill-opacity="0.18" stroke="#C4B5FD" stroke-width="1.5" opacity="0.16"/>
+<rect x="678" y="394" width="180" height="8" rx="4" fill="#C4B5FD" opacity="0.08"/>
+</g>
+<g class="hero-layer" data-depth="0.58">
+<rect x="602" y="340" width="862" height="500" rx="22" fill="#181228" fill-opacity="0.22" stroke="#C4B5FD" stroke-width="1.5" opacity="0.22"/>
+<rect x="624" y="360" width="180" height="8" rx="4" fill="#C4B5FD" opacity="0.11"/>
+</g>
+<g class="hero-layer" data-depth="0.72">
+<rect x="548" y="307" width="921" height="533" rx="22" fill="#181228" fill-opacity="0.26" stroke="#C4B5FD" stroke-width="1.5" opacity="0.28"/>
+<rect x="570" y="327" width="180" height="8" rx="4" fill="#C4B5FD" opacity="0.14"/>
+</g>
+<g class="hero-layer" data-depth="0.86">
+<rect x="494" y="273" width="981" height="567" rx="22" fill="#181228" fill-opacity="0.32" stroke="#C4B5FD" stroke-width="1.5" opacity="0.34"/>
+<rect x="516" y="293" width="180" height="8" rx="4" fill="#C4B5FD" opacity="0.17"/>
+</g>
+<g class="hero-layer" data-depth="1.0">
+<rect x="440" y="240" width="1040" height="600" rx="22" fill="#181228" fill-opacity="0.38" stroke="#C4B5FD" stroke-width="1.5" opacity="0.42"/>
+<rect x="462" y="260" width="180" height="8" rx="4" fill="#C4B5FD" opacity="0.22"/>
+</g>
+</svg>`;
+  const showcaseItems = ["split", "actions", "vpn", "savers"].map((id) => {
+    const f = t.everything.find((x) => x.id === id);
+    const copy = a.bento[id];
+    return {
+      id,
+      title: copy.title,
+      body: copy.body,
+      shot: f.shot,
+      alt: f.alt,
+      caption: copy.caption,
+    };
+  });
   const body = `<div class="a-stage">
 <section class="a-hero" aria-labelledby="hero-title">
-<div class="wrap-wide a-hero-text">
+${heroSvg}
+<div class="wrap-wide a-hero-inner">
+<div class="a-hero-text">
 <h1 id="hero-title" data-reveal="1">${accented(a.sentence, a.accent)}</h1>
-<div class="a-acts a-hero-acts" data-reveal="3">
+<div class="a-acts a-hero-acts" data-reveal="2">
 <a class="button button-big" href="/${lang}/waitlist/"><span>${esc(a.close.button)}</span></a>
 </div>
-<p class="a-os" data-reveal="3">${esc(t.heroPlatforms)}</p>
-<p class="a-promise a-hero-promise" data-reveal="3">${esc(a.close.promise)}</p>
+<p class="a-os" data-reveal="3">${esc(t.heroPlatforms)} · ${esc(a.close.promise)}</p>
 </div>
 </div>
 </section>
-
-
+<div class="wrap-wide a-hero-plate" data-reveal="3">
+<figure class="a-hero-media">
+<div class="a-hero-frame">
+<img class="a-hero-img" src="${assets.shots[`home-${lang}-light-1229.webp`]}" srcset="${assets.shots[`home-${lang}-light-615.webp`]} 615w, ${assets.shots[`home-${lang}-light-1229.webp`]} 1229w" sizes="(min-width: 1120px) 1120px, calc(100vw - 32px)" width="1229" height="752" alt="${esc(a.firstAlt)}" fetchpriority="high" decoding="async">
 </div>
-<section class="a-shield" aria-labelledby="shield-title">
-<div class="wrap-wide a-shield-grid">
-<div class="a-shield-text">
-<h2 id="shield-title" data-reveal="1">${esc(a.shield.title)}</h2>
-${a.shield.body.map((para) => `<p data-reveal="2">${esc(para)}</p>`).join("\n")}
-</div>
-<figure class="a-fig a-fig-shield" data-reveal="2">
-${shot("shield", lang, a.shield.alt, assets, { sizes: "(min-width: 960px) 34rem, calc(100vw - 40px)" })}
-<figcaption class="a-figcap">${esc(a.shield.caption)}</figcaption>
 </figure>
 </div>
-</section>
-<section class="a-savers a-shield" aria-labelledby="savers-title">
-<div class="wrap-wide a-shield-grid">
-<div class="a-shield-text">
-<h2 id="savers-title" data-reveal="1">${esc(a.savers.title)}</h2>
-<p data-reveal="2">${esc(a.savers.body)}</p>
 </div>
-<figure class="a-fig a-fig-savers" data-reveal="2">
-${shot("savers", lang, a.savers.caption, assets, { sizes: "(min-width: 960px) 34rem, calc(100vw - 40px)" })}
-<figcaption class="a-figcap">${esc(a.savers.caption)}</figcaption>
+<section class="a-showcase" aria-label="${esc(t.navFeatures)}">
+<div class="wrap-wide">
+<div class="a-bento">
+${showcaseItems
+  .map(
+    (item, idx) => `<article class="a-bento-card" data-reveal="${(idx % 2) + 1}">
+<div class="a-bento-copy">
+<h2>${esc(item.title)}</h2>
+<p>${esc(item.body)}</p>
+</div>
+<figure class="a-bento-media">
+<div class="a-bento-stage">
+${shot(item.shot, lang, item.alt, assets, { sizes: "(min-width: 960px) 34rem, calc(100vw - 40px)" })}
+</div>
+<figcaption class="a-figcap">${esc(item.caption)}</figcaption>
 </figure>
-</div>
-</section>
-${["tor", "reader"]
-  .map((id) => {
-    const f = t.everything.find((x) => x.id === id);
-    return `<section class="a-shield a-${id}" aria-labelledby="${id}-title">
-<div class="wrap-wide a-shield-grid">
-<div class="a-shield-text">
-<h2 id="${id}-title" data-reveal="1">${esc(f.title)}</h2>
-<p data-reveal="2">${esc(f.body)}</p>
-</div>
-<figure class="a-fig a-fig-${id}" data-reveal="2">
-${shot(f.shot, lang, f.alt, assets, { sizes: "(min-width: 960px) 34rem, calc(100vw - 40px)" })}
-</figure>
-</div>
-</section>`;
-  })
+</article>`,
+  )
   .join("\n")}
+</div>
+<p class="a-bento-more" data-reveal="2"><a class="arrow-link" href="/${lang}/features/"><span>${esc(t.everythingLink)}</span>${icon("chevron", "flip")}</a></p>
+</div>
+</section>
 <section class="a-moves" aria-labelledby="moves-title">
 <div class="wrap-wide">
 <h2 id="moves-title" data-reveal="1">${esc(a.moves.title)}</h2>
 <div class="a-moves-band">
 ${a.moves.items
   .map(
-    (m, i) => `<figure class="a-move a-move-${i + 1}" data-reveal="2" data-story>
+    (m, i) => `<figure class="a-move a-move-${i + 1}" data-reveal="${Math.min(i + 1, 3)}" data-story>
+<div class="a-move-stage">
 ${scene(["sshield", "tabs", "tor"][i], dirOf(lang))}
+<button class="a-move-replay" type="button" data-replay aria-label="${esc(replayLabel)}: ${esc(m.name)}" title="${esc(replayLabel)}" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button>
+</div>
 <figcaption><span class="a-move-num">${esc(m.num)}</span><span class="a-move-name">${esc(m.name)}</span><span class="a-move-line">${esc(m.line)}</span></figcaption>
 </figure>`,
   )
@@ -977,13 +1039,13 @@ ${scene(["sshield", "tabs", "tor"][i], dirOf(lang))}
 </div>
 </section>
 <section class="a-close">
-<div class="wrap-wide">
-${a.close.title ? `<h2>${esc(a.close.title)}</h2>` : ""}
-<p>${esc(a.close.body)}</p>
+<div class="wrap-wide a-close-inner">
+${a.close.title ? `<h2 data-reveal="1">${esc(a.close.title)}</h2>` : ""}
+<p data-reveal="2">${esc(a.close.body)}</p>
 ${a.arabic ? `<p class="a-arabic-body" data-reveal="2">${esc(a.arabic.body)}</p>
 <p class="a-src">${esc(a.arabic.source)}</p>` : ""}
-<div class="a-acts"><a class="button button-big" href="/${lang}/waitlist/"><span>${esc(a.close.button)}</span></a></div>
-<p class="a-promise">${esc(a.close.promise)}</p>
+<div class="a-acts" data-reveal="3"><a class="button button-big" href="/${lang}/waitlist/"><span>${esc(a.close.button)}</span></a></div>
+<p class="a-promise" data-reveal="3">${esc(a.close.promise)}</p>
 </div>
 </section>`;
   const title = release ? t.titleRelease : t.title;
@@ -1253,13 +1315,6 @@ function releaseArticle(lang, { entry, heading, description, assets }) {
 // and from screen readers, so only a bot fills it.
 export function waitlistPage(lang, { assets }) {
   const t = COPY[lang];
-  const features = t.waitlistFeatures
-    .map(([id, name, title, body, note]) => `<li id="${id}">${icon(name)}<div>
-<h2>${esc(title)}</h2>
-<p>${esc(body)}</p>
-${note ? `<p class="meta">${esc(note)}</p>\n` : ""}</div></li>`)
-    .join("\n");
-
   const body = `<div class="wrap-wide page-head">
 <h1 data-reveal="1">${esc(t.waitlistTitle)}</h1>
 <section class="arc-note" data-arc-note data-arc-note-src="${assets.arcNote}" hidden></section>
@@ -1274,19 +1329,10 @@ ${note ? `<p class="meta">${esc(note)}</p>\n` : ""}</div></li>`)
 <div class="wl-hp" aria-hidden="true"><label>${esc(t.waitlistHoneypot)} <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
 <button class="button-big" type="submit">${esc(t.heroJoin)}</button>
 </form>
-<p class="meta">${esc(t.heroPromise)}</p>
+<p class="meta">${esc(t.waitlistPromise)}</p>
 <p class="meta">${esc(t.waitlistKept)}</p>
 <p class="meta">${esc(t.waitlistLeave)}</p>
-</div>
-<section class="wrap-wide wl-paid" aria-labelledby="paid-title">
-<h2 id="paid-title">${esc(t.waitlistPaidTitle)}</h2>
-<p class="lead">${esc(t.waitlistPaidLead)}</p>
-<ul class="wl-features">
-${features}
-</ul>
-<p class="wl-next"><a class="button-big" href="#join">${esc(t.waitlistPaidButton)}</a></p>
-<p class="meta">${esc(t.waitlistPromise)}</p>
-</section>`;
+</div>`;
   return layout(lang, { title: titled(t, t.waitlistTitle), description: t.waitlistDescription, path: "/waitlist/", body, assets, scripts: [assets.arc], wide: true });
 }
 
@@ -1508,7 +1554,7 @@ ${iconLinks(assets)}<script src="${assets.prefs}"></script>
 <link rel="stylesheet" href="${assets.css}">
 </head>
 <body>
-${header(lang)}
+${header(lang, "/", true)}
 <main id="main" tabindex="-1" class="wrap not-found">
 <div class="ill-card">
 ${art("lost", "art-lost", STORY)}

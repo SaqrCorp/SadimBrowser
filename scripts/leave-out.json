@@ -1,0 +1,13 @@
+{
+  "comment": [
+    "Lists the publish leaves out of the bundle even when the build would accept",
+    "them, with the reason written into the bundle's own metadata. A list belongs",
+    "here when its source shrank below the 30% floor every browser enforces: the",
+    "build's drop guard only compares lists the previous bundle also carries, so a",
+    "bundle that already left the list out stops the guard from firing on the next",
+    "one (2026-12-23). Remove an entry when its source is whole again."
+  ],
+  "lists": {
+    "phishing-links": "phishing-links: its source shrank from 557634 rules to 20978, below the 30% floor every browser enforces on a list it already has; left out of this bundle rather than published smaller"
+  }
+}

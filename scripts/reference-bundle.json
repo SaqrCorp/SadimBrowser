@@ -1,0 +1,30 @@
+{
+  "comment": [
+    "The bundle the browsers in the field hold, as the shrink guard's baseline.",
+    "A list in this file that the next bundle carries with fewer than 70% of these",
+    "rules is left out of the bundle instead of being published smaller, because",
+    "every browser refuses such a bundle and the client stays where it is",
+    "(docs/SHIELD.md section 6.6). The build's own --previous is whatever the last",
+    "run deployed, which any publish can move; this file moves only when a person",
+    "moves it. 2026-12-23: taken from serial 1797866899, the bundle issued at",
+    "2026-12-21T15:28:19Z."
+  ],
+  "serial": 1797866899,
+  "issued": "2026-12-21T15:28:19.281Z",
+  "lists": {
+    "easylist": 83811,
+    "easyprivacy": 57123,
+    "liste-ar": 1604,
+    "ubo-filters": 24030,
+    "ubo-privacy": 1887,
+    "ubo-badware": 4746,
+    "ubo-resource-abuse": 78,
+    "ubo-unbreak": 2575,
+    "ubo-quick-fixes": 530,
+    "ubo-cookies": 2409,
+    "ubo-annoyances": 3518,
+    "sshield-params": 17,
+    "phishing-domains": 378354,
+    "phishing-links": 557634
+  }
+}

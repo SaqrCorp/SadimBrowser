@@ -65,7 +65,7 @@ export async function listLive({ read, keys = PINNED_KEYS, now = Date.now(), pub
     const hours = Math.floor((now - Date.parse(manifest.issued)) / 3600e3);
     return {
       ok: false,
-      reason: `SShield's bundle ${manifest.serial} was issued ${hours} hours ago; publishing runs every 6 hours and this check wants one from the last ${publishingHours}, so the publish job has stopped or GitHub is dropping its scheduled runs (SaqrCorp/SShield-Extended's docs/OPERATIONS.md).`,
+      reason: `SShield's bundle ${manifest.serial} was issued ${hours} hours ago; publishing runs every 6 hours and this check wants one from the last ${publishingHours}, so the publish job has stopped or GitHub is dropping its scheduled runs (docs/OPERATIONS.md).`,
     };
   }
   const dangerous = manifest.lists.filter(l => l.category == "dangerous" && l.rules > 0);

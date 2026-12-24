@@ -1,0 +1,92 @@
+# Runs the dev 2.5 checks that need a built browser, on a build that already
+# exists: it downloads the Linux package from a test build's draft release and
+# drives it over Marionette. Written 2026-12-24 and never executed yet; the
+# first run by hand is the evidence, not this comment.
+#
+# Each check names the ledger row it closes and prints what it observed
+# (tests/browser-checks/rows.py). The rows it refuses — ب4، ب10، ز4، ج8، هـ3،
+# ط4 — are refused because a passing assertion about how something looks is
+# coverage mistaken for judgement.
+name: Browser checks
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Draft release tag holding the built Linux package, as the API names it (untagged-... for a draft)'
+        required: true
+      asset:
+        description: 'Asset pattern for the Linux package'
+        required: true
+        default: '*linux-x86_64.tar.xz'
+
+# Draft releases are visible only to a token with write access, and the built
+# package this workflow tests lives in a draft, so the job asks for it. Nothing
+# here pushes: the checkout keeps no credentials and no step writes to the repo.
+permissions:
+  contents: write
+
+concurrency:
+  group: browser-checks-${{ inputs.release_tag }}
+  cancel-in-progress: true
+
+jobs:
+  rows:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Fetch the built package
+        # Through the API by tag, not `gh release download`: a draft release is
+        # not in the releases list gh searches, so the first run of this workflow
+        # said "release not found" for a draft that is there (2026-12-24), and the
+        # API answers 404 to a read-only token for the same reason. Each asset is
+        # downloaded by id with the run's own token.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag }}
+          PATTERN: ${{ inputs.asset }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/pkg"
+          release="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG")" || {
+            echo "::error title=No such release::$TAG is not a release in $GITHUB_REPOSITORY, draft or published"; exit 1; }
+          echo "$release" | jq -r '"release \(.id) \(.name // "") draft=\(.draft)"'
+          mapfile -t assets < <(echo "$release" | jq -r --arg p "$PATTERN" \
+            '.assets[] | select(.name | test($p | gsub("\\*"; ".*"))) | "\(.id) \(.name)"')
+          if [ "${#assets[@]}" -eq 0 ]; then
+            echo "::error title=No matching asset::$TAG has no asset matching $PATTERN"; exit 1
+          fi
+          for asset in "${assets[@]}"; do
+            id="${asset%% *}"; name="${asset#* }"
+            echo "downloading $name"
+            gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$id" > "$RUNNER_TEMP/pkg/$name"
+          done
+          ls -l "$RUNNER_TEMP/pkg"
+
+      - name: Unpack it
+        run: |
+          cd "$RUNNER_TEMP/pkg"
+          tar -xf ./*.tar.xz
+          find . -maxdepth 2 -name sadim -type f -print
+
+      - name: Run the row checks
+        # rows.py drives the browser through tests/update/apply_update.py's
+        # Marionette, and that module imports the update harness (mardor), so the
+        # pinned requirements are installed the same way updater-signature.yml
+        # installs them. The first run of this workflow died on
+        # "No module named 'mardor'" for want of this step (2026-12-24).
+        run: |
+          set -euo pipefail
+          install_dir="$(dirname "$(find "$RUNNER_TEMP/pkg" -maxdepth 3 -name sadim -type f | head -1)")"
+          echo "install dir: $install_dir"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet --require-hashes --no-deps --only-binary=:all: \
+            -r scripts/requirements-updates.txt
+          xvfb-run --auto-servernum "$RUNNER_TEMP/venv/bin/python" -B tests/browser-checks/rows.py \
+            --install "$install_dir"
