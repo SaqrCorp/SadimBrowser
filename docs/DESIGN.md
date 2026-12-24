@@ -474,6 +474,12 @@ The website (`site/`, words in `site/lib/copy.mjs`) lets Sadim speak for itself 
   the home page's stage, Sadim's violet tint behind a screenshot or a home scene or under a notice (an unreleased
   version's page), controls, menus, code, and the reader's own system on the download page; a field keeps its line,
   which a control needs.
+- The home page has grounds, and the stage is only the first of them (owner, 2026-12-24, after reading the page and
+  calling it horrible): the night under the sentence and the window, one ground from the top of the page to a clean
+  line below the window; the plum band the drawings sit on, which the ask ends; and the page itself between them. A
+  capture sits on a matte one shade off the page instead of floating on it, the four showcase rows take turns either
+  side of their words, one numbered row each, and the bar turns to the page's own colour when its bottom clears the
+  first ground. This amends the bullet above for the home page only; every other page keeps it.
 - Controls are filled, never outlined (owner, 2026-12-16): the header's tools, quiet buttons and the download page's
   chosen card use a fill; the focus ring shows for keyboards only (`:focus-visible`).
 - Written like Karim (owner, 2026-12-18, `SAQR_AGENT_INSTRUCTIONS.md` section 1.5): direct, plain and short, the

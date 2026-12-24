@@ -147,3 +147,61 @@ the panel; the one check that came later, on the build of `efcbb0e`, is the row 
 reading of Firefox's source beyond what the patches quote. A line-by-line reading of 120,000 lines is not a pass, it
 is a project; what is above is what fifteen suites, sixteen checks and six sweeps can say, with the one real gap they
 found named in section 3.
+
+## 7. The second pass over the home page, on the owner's word
+
+The owner read the page on 2026-12-24 and said it was still horrible, and asked for both: the two items section 5 left
+and a visual comparison against other browsers. So the five first screens were taken again at 1440x900 the same day,
+and the page was read in the browser at 1440, 1280 and 390, in English and Arabic, light and dark, rather than from
+its source.
+
+What the five do with the first screen, read from those captures:
+
+- **Zen**: cream ground, one centered serif sentence with one word in italic serif, a sub-line and a dark pill, then
+  the window with rounded corners on the same cream, running nearly the width of the page. Nothing else above the
+  fold.
+- **Brave**: white ground, one large left-aligned sans sentence, one line under it, one small button, and a row of
+  three cards (search, VPN, what is new) that carries the fold. The cards are the only colour in the first screen.
+- **Dia**: one saturated yellow ground from the top of the page down, the sentence centered in it, the wordmark large
+  behind, and the window on a lighter panel of the same yellow with one black pill. One colour family for the page.
+- **Chrome**: white, a huge centered sentence with one word in a chip, one blue button, one small line, then the
+  window on a pastel panel, and a cookie bar over the bottom of it.
+- **Vivaldi**: a soft pastel gradient, centered sentence, two buttons, then the window in a soft frame with a phone
+  beside it.
+
+The pattern all five keep, and which the page broke: the window stands on a ground of its own, and the ground ends
+before the next thing begins. On Sadim's page the window straddled the line between the hero's night and the cream
+page, so its tab strip and toolbar sat on the night and its page content on the cream, with a hard edge across it.
+
+Four defects, all of them visible in a browser and none of them in the source:
+
+1. **The seam under the window.** The dark ground belonged to the hero section, and the window's plate overlapped the
+   hero's bottom padding, so the cream page started across the window's toolbar.
+2. **The bar turned cream too early.** `prefs.js` measured the hero section alone, so the bar left its dark state a
+   window's height before the dark ground actually ended.
+3. **Four identical rows.** From 1120 px up, the showcase was four full-width rows of words then capture, one column,
+   which reads as one row written four times; and a capture with no frame of its own floated on the page.
+4. **One flat colour from the hero to the footer,** with the ask on the same cream as everything else, so the page had
+   no second act and no ending.
+
+What changed, and what holds it:
+
+- `.a-stage`, the wrapper that already held the hero and the window's plate, carries the ground, so the night runs
+  from the top of the page to a clean line below the window and the page goes on in cream. `.a-hero` keeps its
+  padding and loses its own background.
+- `prefs.js` measures the stage, and turns the bar cream when the bar's own bottom clears it.
+- Each showcase row is two columns from 1120 px up, the words on one side and the capture on the other, the side
+  taking turns; the capture sits on a matte one shade off the page (`.a-bento-stage`), and each row is numbered
+  (`01` to `04`). The row copy is set larger than the old grid's.
+- The drawings band (`.a-moves`) is plum and the ask (`.a-close`) is the end of it, so the page opens in the night,
+  works in cream, and closes in the night. The drawings keep their light stage and read as screens in it.
+- `docs/DESIGN.md` records the three grounds as the owner's, and `site/tests/build.test.mjs` names the three new
+  gradient selectors one at a time in the test that keeps decoration off the site, the same way it names the hero's
+  ground and the nebula.
+
+Checked after the change: `node --test site/tests/*.test.mjs` passes 75 of 75, `site/tests/overlap.mjs` reports 192
+page views and 0 colliding line pairs, and the page was photographed at 1440, 1280 and 390 in English and Arabic,
+light and dark.
+
+Still open, and not a CSS change: the three capture defects in section 5 stand, and the hero capture is still stamped
+`153.9.0.1a0` while the newest build is `153.9.0.1b3`. A capture pass from a b3 Linux build closes all four.

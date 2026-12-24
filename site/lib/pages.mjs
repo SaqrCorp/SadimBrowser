@@ -915,6 +915,14 @@ export function homePage(lang, { platforms, log = [], assets }) {
   // a real capture close up, and the Arabic claim on the Arabic page only. No
   // feature grid, no cards, no drawings: the drawings are on /features/, where
   // each one is the figure of the feature it describes.
+  //
+  // 2026-12-24, the owner read the page again and said it was still horrible,
+  // and asked for this page and the last one both: the window now stands on the
+  // hero's own night instead of straddling the line between it and the page; the
+  // captures take turns either side of their words with a number on each, on a
+  // matte, because four identical rows are one row written four times; and the
+  // drawings sit on plum so the page has a second ground. The four sections and
+  // their order are the owner's of 2026-12-23 and do not change.
   const replayLabel = lang === "ar" ? "إعادة التشغيل" : "Replay";
   const heroSvg = `<div class="hero-nebula" aria-hidden="true">
 <div class="neb-layer neb-a" data-depth="0.14"></div>
@@ -1004,6 +1012,7 @@ ${showcaseItems
   .map(
     (item, idx) => `<article class="a-bento-card" data-reveal="${(idx % 2) + 1}">
 <div class="a-bento-copy">
+<span class="a-bento-num">${String(idx + 1).padStart(2, "0")}</span>
 <h2>${esc(item.title)}</h2>
 <p>${esc(item.body)}</p>
 </div>
