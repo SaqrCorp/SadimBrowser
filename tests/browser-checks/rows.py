@@ -37,6 +37,14 @@ What it does not attempt, and why:
 
 Each check prints its row and what it observed, pass or fail, so a failure in a
 log carries the observation rather than a red mark.
+
+An open row prints OPEN and the run exits 0; an exception inside a check prints
+COULD NOT RUN and exits 1. --gate-open-rows asks for the strict reading. Every
+run names the commit it tested, first and last, so a red or a green cannot be
+read against the wrong tree. Those five changes came from a patch cut against
+d365653 that no longer applied here, because --headed, --out and the DOM dump
+had moved the hunks; they were applied by hand in full, not by patch, and this
+note is here so the next person knows the file is not the patch's output.
 """
 
 import argparse
