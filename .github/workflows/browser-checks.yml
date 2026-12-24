@@ -1,0 +1,63 @@
+# Runs the dev 2.5 checks that need a built browser, on a build that already
+# exists: it downloads the Linux package from a test build's draft release and
+# drives it over Marionette. Written 2026-12-24 and never executed yet; the
+# first run by hand is the evidence, not this comment.
+#
+# Each check names the ledger row it closes and prints what it observed
+# (tests/browser-checks/rows.py). The rows it refuses — ب4، ب10، ز4، ج8، هـ3،
+# ط4 — are refused because a passing assertion about how something looks is
+# coverage mistaken for judgement.
+name: Browser checks
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Draft release tag holding the built Linux package'
+        required: true
+        default: 'build-fix-first-run-welcome'
+      asset:
+        description: 'Asset pattern for the Linux package'
+        required: true
+        default: '*linux-x86_64.tar.xz'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: browser-checks-${{ inputs.release_tag }}
+  cancel-in-progress: true
+
+jobs:
+  rows:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Fetch the built package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/pkg"
+          gh release download "${{ inputs.release_tag }}" \
+            --repo "$GITHUB_REPOSITORY" \
+            --pattern "${{ inputs.asset }}" \
+            --dir "$RUNNER_TEMP/pkg"
+          ls -l "$RUNNER_TEMP/pkg"
+
+      - name: Unpack it
+        run: |
+          cd "$RUNNER_TEMP/pkg"
+          tar -xf ./*.tar.xz
+          find . -maxdepth 2 -name sadim -type f -print
+
+      - name: Run the row checks
+        run: |
+          install_dir="$(dirname "$(find "$RUNNER_TEMP/pkg" -maxdepth 3 -name sadim -type f | head -1)")"
+          echo "install dir: $install_dir"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb
+          xvfb-run --auto-servernum python3 tests/browser-checks/rows.py --install "$install_dir"
