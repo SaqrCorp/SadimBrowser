@@ -122,6 +122,10 @@ answering every old host for good.
 
 ## Open risks
 
+## At the next merge of `fix/first-run-welcome`
+
+- Delete `features/SadimWaslButton.sys.mjs` in the same commit that lands that branch: its `moz.build` line, its import and `SadimWaslButton.init(win)` call in `features/SadimFeatures.sys.mjs`, and `features/tests/waslbutton.test.mjs`. That branch has its own Wasl: `features/SadimWaslPanel.sys.mjs` builds a docked box in `#browser` (the owner asked for that on 2026-12-21, not Firefox's sidebar) and wires the button itself, with no inline `oncommand`. The module here is the repair for the older sidebar shape that main still ships, so after the merge it would be a second listener answering the same click and opening the wrong panel. Recorded 2026-12-24, when the merge conflict showed both implementations.
+
 - Two SShield crawlers may run: `sadim-shield-crawler` on `kimo`, which builds and `shield-publish.yml` use, and
   SShield-Extended's own on the SShield account. Which is live `[OWNER TO CONFIRM]`.
 - `CRASH_READ_TOKEN` is not on the Worker, so the daily crash record cannot run.
