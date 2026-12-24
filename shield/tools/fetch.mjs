@@ -53,40 +53,124 @@ export function refusedHost(url) {
 }
 
 /**
+ * How many redirects a list address may take, each one checked like the
+ * address that asked for it. A host that answered yesterday can answer with a
+ * redirect today, and the licence rules and the https rule are about where
+ * the bytes come from, not only about the address in sources.json.
+ */
+export const MAX_REDIRECTS = 5;
+
+const REDIRECTS = new Set([301, 302, 303, 307, 308]);
+
+/** The bytes a list may be as downloaded, before it is cleaned. */
+function sourceLimit(source) {
+  return source.category == "dangerous" ? LIMITS.dangerousSourceBytes : LIMITS.listBytes;
+}
+
+/**
+ * The body as text, counted as it arrives. A Content-Length can be missing
+ * (chunked) or a lie, and a compressed answer can expand far past the limit it
+ * declared, so the count is of what was received, and the stream is cancelled
+ * the moment it passes the cap.
+ */
+export async function readCapped(response, limit, id) {
+  if (!response?.body || typeof response.body.getReader != "function") {
+    const text = await response.text();
+    if (Buffer.byteLength(text) > limit) {
+      throw new Error(`${id}: over ${limit} bytes`);
+    }
+    return text;
+  }
+  const reader = response.body.getReader();
+  const chunks = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) {
+      break;
+    }
+    total += value.byteLength;
+    if (total > limit) {
+      await reader.cancel();
+      throw new Error(`${id}: over ${limit} bytes`);
+    }
+    chunks.push(Buffer.from(value));
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+/** The address a redirect points at, resolved against the one that answered. */
+function redirectTarget(location, from, id) {
+  if (typeof location != "string" || !location) {
+    throw new Error(`${id}: a redirect with no address`);
+  }
+  let next;
+  try {
+    next = new URL(location, from).href;
+  } catch {
+    throw new Error(`${id}: a redirect to an address that is not one`);
+  }
+  return next;
+}
+
+/**
  * One HTTP GET for a list or a shard manifest, with the source's token and
  * ETag. Returns {status, text, etag}; a 304 comes back as status 304.
+ *
+ * Redirects are followed here, not by fetch, so every hop is held to the same
+ * two rules as the address in sources.json: https, and not a refused host
+ * (docs/SHIELD.md 4.2). The body is read against the size cap as it arrives
+ * (readCapped), so a compressed answer cannot expand past it.
  */
 async function get(url, source, { etag = "", fetchImpl = fetch, env = process.env } = {}) {
-  if (!url.startsWith("https://")) {
-    throw new Error(`${source.id}: the address must be https`);
-  }
-  if (refusedHost(url)) {
-    throw new Error(`${source.id}: lists from ${refusedHost(url)} are not shipped`);
-  }
   const token = source.tokenEnv ? (env[source.tokenEnv] ?? "") : "";
   if (source.tokenEnv && !token) {
     throw new Error(`${source.id}: ${source.tokenEnv} is not set`);
   }
-  const response = await fetchImpl(url, {
-    headers: { "User-Agent": USER_AGENT, ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(etag ? { "If-None-Match": etag } : {}) },
-    signal: AbortSignal.timeout(60_000),
-  });
-  if (response.status == 304) {
-    return { status: 304, text: "", etag: "" };
+  const limit = sourceLimit(source);
+  let address = url;
+  for (let hop = 0; ; hop++) {
+    if (!address.startsWith("https://")) {
+      throw new Error(`${source.id}: the address must be https`);
+    }
+    if (refusedHost(address)) {
+      throw new Error(`${source.id}: lists from ${refusedHost(address)} are not shipped`);
+    }
+    const response = await fetchImpl(address, {
+      redirect: "manual",
+      headers: { "User-Agent": USER_AGENT, ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(etag ? { "If-None-Match": etag } : {}) },
+      signal: AbortSignal.timeout(60_000),
+    });
+    if (REDIRECTS.has(response.status)) {
+      if (hop >= MAX_REDIRECTS) {
+        throw new Error(`${source.id}: more than ${MAX_REDIRECTS} redirects`);
+      }
+      address = redirectTarget(response.headers?.get?.("location"), address, source.id);
+      continue;
+    }
+    if (response.status == 304) {
+      return { status: 304, text: "", etag: "" };
+    }
+    if (!response.ok) {
+      const error = new Error(`${source.id}: HTTP ${response.status}`);
+      error.status = response.status;
+      throw error;
+    }
+    return {
+      status: response.status,
+      text: await readCapped(response, limit, source.id),
+      etag: response.headers?.get?.("etag") ?? "",
+    };
   }
-  if (!response.ok) {
-    const error = new Error(`${source.id}: HTTP ${response.status}`);
-    error.status = response.status;
-    throw error;
-  }
-  return { status: response.status, text: await response.text(), etag: response.headers.get("etag") ?? "" };
 }
 
 /** The text of a fetched list, checked as a list rather than as a web page. */
 function asList(source, text) {
   // A dangerous source is cleaned and hashed before it ships, so it may be
-  // larger as downloaded (tools/dangerous.mjs).
-  const limit = source.category == "dangerous" ? LIMITS.dangerousSourceBytes : LIMITS.listBytes;
+  // larger as downloaded (tools/dangerous.mjs). A download is already counted
+  // against this as it arrives (readCapped); this also holds a copy from
+  // filters/ to the same limit.
+  const limit = sourceLimit(source);
   if (Buffer.byteLength(text) > limit) {
     throw new Error(`${source.id}: over ${limit} bytes`);
   }

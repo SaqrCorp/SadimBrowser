@@ -39,7 +39,7 @@ test("government, education and local names need a person", () => {
   assert.match(guard("printer.local"), /local/);
   assert.match(guard("localhost"), /usable|local/);
   assert.match(guard("10.0.0.7"), /private/);
-  assert.equal(guard("203.0.113.9"), null);
+  assert.equal(guard("8.8.8.8"), null);
 });
 
 test("the allowlist holds no hosting platform as a whole", () => {
@@ -52,7 +52,11 @@ test("private, loopback and reserved addresses are recognised", () => {
   for (const a of ["127.0.0.1", "10.1.2.3", "172.16.0.1", "172.31.255.1", "192.168.1.1", "169.254.169.254", "100.64.0.1", "0.0.0.0", "224.0.0.1", "::1", "fe80::1", "fd00::5", "::ffff:10.0.0.1"]) {
     assert.equal(isPrivateAddress(a), true, a);
   }
-  for (const a of ["8.8.8.8", "203.0.113.9", "172.32.0.1", "1.1.1.1", "2606:4700:4700::1111"]) {
+  // The three documentation ranges (192.0.2.0/24, 198.51.100.0/24,
+  // 203.0.113.0/24) answer nothing on the public internet, so they count as
+  // private: a name answering with one means the resolver is being steered
+  // (2026-12-24). A public example is a real public address.
+  for (const a of ["8.8.8.8", "172.32.0.1", "1.1.1.1", "2606:4700:4700::1111"]) {
     assert.equal(isPrivateAddress(a), false, a);
   }
 });
@@ -71,7 +75,7 @@ test("an IPv4 address inside an IPv6 one counts as that address, in every spelli
 });
 
 test("the browser's network policy refuses names that resolve inside the network", async () => {
-  const resolve = async host => ({ "internal.example.test": [{ address: "10.0.0.5" }], "public.example.test": [{ address: "203.0.113.7" }], "mixed.example.test": [{ address: "203.0.113.7" }, { address: "127.0.0.1" }] })[host] ?? Promise.reject(new Error("ENOTFOUND"));
+  const resolve = async host => ({ "internal.example.test": [{ address: "10.0.0.5" }], "public.example.test": [{ address: "8.8.8.8" }], "mixed.example.test": [{ address: "8.8.8.8" }, { address: "127.0.0.1" }] })[host] ?? Promise.reject(new Error("ENOTFOUND"));
   const allow = makeNetworkPolicy(resolve);
   assert.equal(await allow("public.example.test"), true);
   assert.equal(await allow("internal.example.test"), false);
