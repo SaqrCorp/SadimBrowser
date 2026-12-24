@@ -923,55 +923,16 @@ export function homePage(lang, { platforms, log = [], assets }) {
   // matte, because four identical rows are one row written four times; and the
   // drawings sit on plum so the page has a second ground. The four sections and
   // their order are the owner's of 2026-12-23 and do not change.
+  //
+  // 2026-12-24, later the same day, the owner said the whole site was still what
+  // a generated landing page looks like and named the bar: chrome, safari,
+  // firefox, brave, zen and dia. So the first screen lost everything that was
+  // drawn on it (the nebula, the star field, the five frames stacked behind the
+  // words) and the display serif, and the window moved up to meet the words: a
+  // flat night, the sentence in the browser's own face, one action, one line
+  // under it, and the build's window large under them, cut by the ground's own
+  // edge. The sections below are unchanged in number and order.
   const replayLabel = lang === "ar" ? "إعادة التشغيل" : "Replay";
-  const heroSvg = `<div class="hero-nebula" aria-hidden="true">
-<div class="neb-layer neb-a" data-depth="0.14"></div>
-<div class="neb-layer neb-b" data-depth="0.26"></div>
-<div class="neb-layer neb-c" data-depth="0.38"></div>
-<div class="neb-dust"></div>
-</div>
-<svg class="hero-svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-<g class="hero-layer" data-depth="0.08">
-<circle cx="140" cy="130" r="1.1" fill="#fff" opacity="0.65"/>
-<circle cx="280" cy="210" r="1.4" fill="#e0d6ff" opacity="0.8"/>
-<circle cx="420" cy="95" r="0.9" fill="#fff" opacity="0.5"/>
-<circle cx="540" cy="290" r="1.6" fill="#bae6fd" opacity="0.85"/>
-<circle cx="680" cy="150" r="1.1" fill="#fff" opacity="0.6"/>
-<circle cx="810" cy="80" r="1.7" fill="#f5d0fe" opacity="0.9"/>
-<circle cx="960" cy="190" r="1" fill="#fff" opacity="0.55"/>
-<circle cx="1110" cy="115" r="1.4" fill="#c4b5fd" opacity="0.8"/>
-<circle cx="1290" cy="230" r="1.2" fill="#fff" opacity="0.7"/>
-<circle cx="1440" cy="90" r="1.8" fill="#bae6fd" opacity="0.9"/>
-<circle cx="1610" cy="180" r="1" fill="#fff" opacity="0.55"/>
-<circle cx="1770" cy="130" r="1.3" fill="#f5d0fe" opacity="0.75"/>
-<circle cx="210" cy="520" r="1.1" fill="#fff" opacity="0.5"/>
-<circle cx="340" cy="780" r="1.4" fill="#c4b5fd" opacity="0.65"/>
-<circle cx="720" cy="830" r="1.3" fill="#bae6fd" opacity="0.6"/>
-<circle cx="1310" cy="790" r="1.5" fill="#f5d0fe" opacity="0.75"/>
-<circle cx="1590" cy="840" r="1.2" fill="#fff" opacity="0.65"/>
-<circle cx="1790" cy="670" r="1.4" fill="#c4b5fd" opacity="0.8"/>
-</g>
-<g class="hero-layer" data-depth="0.44">
-<rect x="656" y="374" width="802" height="466" rx="22" fill="#181228" fill-opacity="0.18" stroke="#C4B5FD" stroke-width="1.5" opacity="0.16"/>
-<rect x="678" y="394" width="180" height="8" rx="4" fill="#C4B5FD" opacity="0.08"/>
-</g>
-<g class="hero-layer" data-depth="0.58">
-<rect x="602" y="340" width="862" height="500" rx="22" fill="#181228" fill-opacity="0.22" stroke="#C4B5FD" stroke-width="1.5" opacity="0.22"/>
-<rect x="624" y="360" width="180" height="8" rx="4" fill="#C4B5FD" opacity="0.11"/>
-</g>
-<g class="hero-layer" data-depth="0.72">
-<rect x="548" y="307" width="921" height="533" rx="22" fill="#181228" fill-opacity="0.26" stroke="#C4B5FD" stroke-width="1.5" opacity="0.28"/>
-<rect x="570" y="327" width="180" height="8" rx="4" fill="#C4B5FD" opacity="0.14"/>
-</g>
-<g class="hero-layer" data-depth="0.86">
-<rect x="494" y="273" width="981" height="567" rx="22" fill="#181228" fill-opacity="0.32" stroke="#C4B5FD" stroke-width="1.5" opacity="0.34"/>
-<rect x="516" y="293" width="180" height="8" rx="4" fill="#C4B5FD" opacity="0.17"/>
-</g>
-<g class="hero-layer" data-depth="1.0">
-<rect x="440" y="240" width="1040" height="600" rx="22" fill="#181228" fill-opacity="0.38" stroke="#C4B5FD" stroke-width="1.5" opacity="0.42"/>
-<rect x="462" y="260" width="180" height="8" rx="4" fill="#C4B5FD" opacity="0.22"/>
-</g>
-</svg>`;
   const showcaseItems = ["split", "actions", "vpn", "savers"].map((id) => {
     const f = t.everything.find((x) => x.id === id);
     const copy = a.bento[id];
@@ -986,14 +947,13 @@ export function homePage(lang, { platforms, log = [], assets }) {
   });
   const body = `<div class="a-stage">
 <section class="a-hero" aria-labelledby="hero-title">
-${heroSvg}
-<div class="wrap-wide a-hero-inner">
+<div class="a-hero-inner">
 <div class="a-hero-text">
 <h1 id="hero-title" data-reveal="1">${accented(a.sentence, a.accent)}</h1>
 <div class="a-acts a-hero-acts" data-reveal="2">
 <a class="button button-big" href="/${lang}/waitlist/"><span>${esc(a.close.button)}</span></a>
 </div>
-<p class="a-os" data-reveal="3">${esc(t.heroPlatforms)} · ${esc(a.close.promise)}</p>
+<p class="a-note" data-reveal="3">${esc(t.heroPlatforms)} · ${esc(a.close.promise)}</p>
 </div>
 </div>
 </section>

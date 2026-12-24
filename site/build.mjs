@@ -70,14 +70,13 @@ const FACES = [
   // whole: the variable file as Google Fonts publishes it, no subsetting and
   // no metric overrides, so headings are the drawn face.
   { family: "Alexandria", weight: "100 900", file: "alexandria-arabic-subset.woff2" },
-  // The display pair (owner via main, 2026-12-21, chosen from three specimens rendered at 118 px): Instrument Serif
-  // for the Latin headings and Amiri for the Arabic ones. Amiri is the only Arabic face of the three that keeps its
-  // letterforms separate at that size, and Instrument Serif shares its thick-to-thin axis, so the two read as one
-  // voice in two scripts. Both OFL, self-hosted whole: no subsetting, no metric overrides.
-  { family: "Instrument Serif", weight: 400, file: "instrument-serif-400.woff2" },
-  { family: "Amiri", weight: 700, file: "amiri-700-subset.woff2" },
+  // Headings are the product's own faces (2026-12-24): Sora for Latin and IBM Plex Sans Arabic for Arabic, the two
+  // the browser itself draws with. The display pair of 2026-12-21 (Instrument Serif and Amiri) is gone from the site:
+  // a serif headline with an italic accent word is what every generated landing page looks like, and the browser
+  // sites the page is measured against (chrome, safari, firefox, brave, zen, dia) all set their headlines in their
+  // own product face. The files stay in theme/ for the browser; the site no longer ships them.
 ];
-const LICENCES = ["Sora-OFL.txt", "IBMPlexSansArabic-OFL.txt", "IBMPlexMono-OFL.txt", "Alexandria-OFL.txt", "InstrumentSerif-OFL.txt", "Amiri-OFL.txt"];
+const LICENCES = ["Sora-OFL.txt", "IBMPlexSansArabic-OFL.txt", "IBMPlexMono-OFL.txt", "Alexandria-OFL.txt"];
 
 // form-action 'self': the waitlist's form posts to the Worker on this origin
 // (worker/src/waitlist.js); nothing else on the site has a form.
@@ -207,11 +206,12 @@ function buildAssets(out) {
         .filter((name) => name.endsWith(".webp"))
         .map((name) => [name, asset(out, `shots/${name}`, readFileSync(join(SHOTS_DIR, name)))]),
     ),
-    // Preload the actual display and body faces rendered above the fold so
-    // the hero headline does not reflow after first paint.
+    // Preload the face the hero headline is drawn in, so it does not reflow
+    // after first paint: Sora on a Latin page, IBM Plex Sans Arabic on an
+    // Arabic one, each with the weight the headline is set in.
     headingFonts: {
-      ar: [urls["amiri-700-subset.woff2"], urls["ibm-plex-sans-arabic-400.woff2"]],
-      en: [urls["instrument-serif-400.woff2"], urls["sora-latin-400-normal.woff2"]],
+      ar: [urls["ibm-plex-sans-arabic-600.woff2"], urls["ibm-plex-sans-arabic-400.woff2"]],
+      en: [urls["sora-latin-600-normal.woff2"], urls["sora-latin-400-normal.woff2"]],
     },
   };
 }
