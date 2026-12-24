@@ -170,10 +170,12 @@ def main():
         def wasl_panel():
             state = m.run("""
               const win = Services.wm.getMostRecentWindow("navigator:browser");
-              const button = win.document.getElementById("wasl_sadim-browser-action");
-              if (!button) { done({error: "no wasl_sadim-browser-action button"}); return; }
+              const bar = win.document.getElementById("nav-bar");
+              const button = [...(bar ? bar.querySelectorAll("toolbarbutton") : [])]
+                .find(b => /wasl/i.test(b.id));
+              if (!button) { done({error: "no toolbarbutton whose id names wasl in #nav-bar"}); return; }
               button.click();
-              done({clicked: true});
+              done({clicked: true, id: button.id});
             """)
             if state.get("error"):
                 return False, state["error"]
