@@ -163,21 +163,31 @@ def main():
 
         check("و3", wasl_button)
 
-        # و4: the button opens the docked panel, and it closes again.
+        # و4: the button opens the docked panel, and it closes again. Wasl is a
+        # sidebar_action (extensions/wasl/extension/manifest.json), so the button
+        # toggles the sidebar; the first version of this check looked for a
+        # gSadimWaslPanel window object that does not exist (2026-12-24).
         def wasl_panel():
+            state = m.run("""
+              const win = Services.wm.getMostRecentWindow("navigator:browser");
+              const button = win.document.getElementById("wasl_sadim-browser-action");
+              if (!button) { done({error: "no wasl_sadim-browser-action button"}); return; }
+              button.click();
+              done({clicked: true});
+            """)
+            if state.get("error"):
+                return False, state["error"]
+            time.sleep(3)
             opened = m.run("""
               const win = Services.wm.getMostRecentWindow("navigator:browser");
-              const panel = win.gSadimWaslPanel;
-              if (!panel) { done({error: "gSadimWaslPanel is not on the window"}); return; }
-              panel.toggle();
-              const box = win.document.getElementById("sadim-wasl-panel");
-              const rect = box ? box.getBoundingClientRect() : null;
-              done({shown: !!box && !box.hidden, width: rect ? rect.width : 0});
+              const c = win.SidebarController;
+              const box = win.document.getElementById("sidebar-box");
+              const width = box ? box.getBoundingClientRect().width : 0;
+              c.hide();
+              done({open: !!c.isOpen, id: c.currentID || "", width});
             """)
-            if opened.get("error"):
-                return False, opened["error"]
-            return opened["shown"] and opened["width"] > 100, (
-                f"panel shown={opened['shown']} width={opened['width']}px"
+            return bool(opened["open"]) and opened["width"] > 100, (
+                f"sidebar open={opened['open']} id={opened['id']} width={opened['width']}px"
             )
 
         check("و4", wasl_panel)
