@@ -148,15 +148,19 @@ jobs:
         # (2026-12-23). A whole category that came back empty stops fetch.mjs
         # itself, so this only ever reports a gap inside a category that is
         # still live.
+        # The script goes in on stdin, not as `node -e '...'`: actionlint runs
+        # shellcheck over every run block and SC2016 stops the security job on a
+        # single-quoted string holding a ${...} that shell will not expand -
+        # here a template literal, where not expanding is the point.
         run: |
           if [ ! -s lists/omitted.json ]; then exit 0; fi
-          node -e '
-            const omitted = JSON.parse(require("node:fs").readFileSync("lists/omitted.json", "utf8"));
-            for (const o of omitted) {
-              console.log(`::warning title=List omitted::${o.id} could not be read (${o.reason}) and is not in this bundle${o.kept ? "; the copy already in the list folder was kept" : ""}.`);
-            }
-            if (omitted.length) console.log(`::notice title=Degraded bundle::${omitted.length} list(s) omitted; the bundle names them in its manifest.`);
-          '
+          node - <<'JS'
+          const omitted = JSON.parse(require("node:fs").readFileSync("lists/omitted.json", "utf8"));
+          for (const o of omitted) {
+            console.log(`::warning title=List omitted::${o.id} could not be read (${o.reason}) and is not in this bundle${o.kept ? "; the copy already in the list folder was kept" : ""}.`);
+          }
+          if (omitted.length) console.log(`::notice title=Degraded bundle::${omitted.length} list(s) omitted; the bundle names them in its manifest.`);
+          JS
 
       - name: Canaries
         # The same canaries every browser runs before it installs a bundle
