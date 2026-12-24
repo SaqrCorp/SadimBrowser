@@ -17,6 +17,9 @@ import { Preferences } from "chrome://global/content/preferences/Preferences.mjs
 const { SadimShield, SITE_PERMISSION } = ChromeUtils.importESModule(
   "moz-src:///browser/components/sadimshield/SadimShield.sys.mjs"
 );
+const { statusLine } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/sadimshield/SadimShieldStatus.sys.mjs"
+);
 
 document.l10n.addResourceIds(["browser/sadim/shield.ftl"]);
 
@@ -86,35 +89,6 @@ function refreshStatus(emitChange) {
     .catch(e => console.error("SShield: status unavailable", e));
 }
 
-/** The status line's string and arguments. */
-export function statusL10n(s, busy) {
-  if (busy) {
-    return { l10nId: "sadim-shield-status-checking" };
-  }
-  if (!s) {
-    return { l10nId: "sadim-shield-status-none" };
-  }
-  if (!s.enabled) {
-    return { l10nId: "sadim-shield-status-off" };
-  }
-  if (!s.serial) {
-    return {
-      l10nId: s.lastError ? "sadim-shield-status-failed" : "sadim-shield-status-none",
-    };
-  }
-  const args = {
-    date: Date.parse(s.issued),
-    lists: s.lists.length,
-  };
-  if (s.expired) {
-    return { l10nId: "sadim-shield-status-expired", l10nArgs: args };
-  }
-  if (s.lastError) {
-    return { l10nId: "sadim-shield-status-stale", l10nArgs: args };
-  }
-  return { l10nId: "sadim-shield-status-current", l10nArgs: args };
-}
-
 Preferences.addSetting({
   id: "sadimShieldStatus",
   deps: ["sadimShieldEnabled"],
@@ -131,7 +105,8 @@ Preferences.addSetting({
     };
   },
   getControlConfig(config) {
-    return { ...config, ...statusL10n(status, checking) };
+    // The reader's language, so a list of names reads as a list there too.
+    return { ...config, ...statusLine(status, checking, Services.locale.appLocaleAsBCP47) };
   },
 });
 

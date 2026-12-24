@@ -66,6 +66,7 @@ MOZ_SRC_FILES += [
     "SadimShieldParent.sys.mjs",
     "SadimShieldProcedural.sys.mjs",
     "SadimShieldRules.sys.mjs",
+    "SadimShieldStatus.sys.mjs",
     "SadimShieldStore.sys.mjs",
 ]
 

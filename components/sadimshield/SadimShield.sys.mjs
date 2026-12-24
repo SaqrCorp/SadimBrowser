@@ -33,6 +33,7 @@
 import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 import { SadimShieldStore } from "moz-src:///browser/components/sadimshield/SadimShieldStore.sys.mjs";
+import { missingLists } from "moz-src:///browser/components/sadimshield/SadimShieldStatus.sys.mjs";
 import { SadimShieldUpdater } from "moz-src:///browser/components/sadimshield/SadimShieldBundle.sys.mjs";
 import { SadimShieldFingerprinting } from "moz-src:///browser/components/sadimshield/SadimShieldFingerprinting.sys.mjs";
 import {
@@ -824,6 +825,7 @@ class Shield {
       expired: installed ? Date.parse(installed.manifest.expires) < Date.now() : false,
       emergencySerial: installed?.emergency?.serial ?? 0,
       lists: installed?.manifest.lists ?? [],
+      omitted: missingLists(installed?.manifest),
       lastCheck: state.lastCheck,
       lastError: state.lastError,
       stats,

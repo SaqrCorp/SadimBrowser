@@ -54,7 +54,7 @@ came back empty or explainable:
   remote fetch are off; DoH's rollout is off in every region; the telemetry client id is the fixed one Tor uses
   (`settings/prefs.js`, lines 289 to 322 and 416 to 497).
 
-## 3. One thing it found that matters: a bundle can be missing a list and the browser says nothing
+## 3. One thing it found that matters: a bundle can be missing a list, and the browser now says so
 
 `node scripts/check-protection.mjs` against the live server today:
 
@@ -68,21 +68,25 @@ floor a list already in service gets, so `phishing-links` was left out of the bu
 the manifest carries `omitted: [{ id, reason, kept }]` (SShield's `tools/build.mjs`, line 312, in
 `SaqrCorp/SShield-Extended`).
 
-In the browser, nothing reports it. `SadimShield.status()` returns `lists` and not `omitted`
-(`components/sadimshield/SadimShield.sys.mjs`, line 826), and the panel's note line has no state for it
-(`components/sadimshield/content/panel.js`, whose `_note` line at 290 offers no state for it). A reader running today has no link-level
-phishing list and cannot see it.
+In the browser, nothing reported it: `SadimShield.status()` returned `lists` and not `omitted`
+(`components/sadimshield/SadimShield.sys.mjs`), and the panel's one note line has no state for it
+(`components/sadimshield/content/panel.js`, the `_note` method). A reader running today has no link-level phishing
+list and could not see it.
 
 Brave shows this state as "Shields are down" on the shield button, and Firefox turns its shield grey with a line under
-it. The gap is small and it is the one this pass found that a reader would feel:
+it. Closed in this pass, in the place the lists' own state already lives:
 
-1. `status()` adds `omitted: installed?.manifest.omitted ?? []`.
-2. The panel, when `omitted` is not empty, sets the shield's state to its warning form and writes one note naming the
-   lists, from a new message in `locales/en-US/shield.ftl` and its Arabic.
-3. A test over `manifest.omitted` and over the note's strings, which is the part that can run without a build.
+1. `components/sadimshield/SadimShieldStatus.sys.mjs` is the status line, pure, so a test reads what Settings draws:
+   `missingLists(manifest)` keeps the entries the publisher left out and did not keep from the saved copy (`kept !==
+   true`), and `statusLine(state, busy, locale)` puts "Not in this update: phishing-links" in front of a failed check
+   and behind an expired date.
+2. `SadimShield.status()` now returns `omitted`, and Settings' status row shows the line, with `$names` joined the
+   reader's way by `Intl.ListFormat`, so Arabic reads «ليست في هذا التحديث: ⁨…⁩».
+3. `tests/shield/status.test.mjs` holds the five states and the precedence, and `repo.test.mjs` holds the strings in
+   both languages as it holds every other.
 
-Not done here: steps 2 and 3 need a built browser to see and a panel change I could not run is not one to claim. It is
-the first thing I would take next, with a `build` label on the pull request.
+Not done: the site panel's own line. It has one note and the block count already owns it, and a change there needs a
+built browser to look at, so it waits for a session with a `build` label.
 
 ## 4. Where Sadim stands against the other browsers, practice by practice
 
@@ -92,7 +96,7 @@ their code, which I did not read this pass.
 | Practice | Firefox, Brave, Chromium, Zen, Dia | Sadim | Verdict |
 | --- | --- | --- | --- |
 | A protection surface per site | Brave's shields button per site with the count; Firefox's shield panel | SShield's panel: count, on or off here, pause, the lists' state | Present |
-| A protection state a reader can see when it is degraded | Brave "Shields are down", Firefox's grey shield | None | **Gap, section 3** |
+| A protection state a reader can see when it is degraded | Brave "Shields are down", Firefox's grey shield | Settings' lists row names a list a bundle is without, as of this pass (section 3) | **Was a gap, closed in this pass** |
 | Lists fetched and verified | Brave's component updater, Firefox Remote Settings | Signed bundle, a pinned key set, a floor on shrinkage, verified at start | Present, and the floor is stricter than the others' |
 | Telemetry off by default | Brave off, Firefox on with an opt-out, Chromium on | Off, with the fixed client id | Stronger than all of them |
 | Fingerprinting | Brave farbling, Firefox FPP and RFP behind a switch | Firefox's FPP as it ships, with the canvas answer keystoned per site (docs/research/2026-12-18-fingerprinting-protection.md) | Present, no worse than Firefox |
