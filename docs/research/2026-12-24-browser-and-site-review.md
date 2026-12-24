@@ -225,5 +225,12 @@ The bottoms are left alone on purpose: the four variants of a name share one hei
 is taller than the English one, so a common cut that cleared the English fragment would slice the Arabic card.
 
 Still open: the hero capture. It is stamped `153.9.0.1a0` while the newest build is `153.9.0.1b3`, and its own frame
-holds a tooltip cut to "Add Shor…". Nothing in the page can fix that; it needs a capture from a b3 Linux build,
+holds a tooltip cut to "Add Shor…". Nothing in the page can fix that; it needs a capture from a current Linux build,
 stamped with that binary's own source stamp.
+
+**Corrected the same evening:** b3 is not the newest build. The drafts on the releases page are the previews of the
+recent changes, and the newest of them (`untagged-8273cfd134d3d154ee36`, `main` at `efcbb0e`) was downloaded and run.
+The hero is not blocked on a build any more, and it is not open in the way this paragraph says: it is blocked on two
+decisions about what the site's pictures are of, because the build now opens in focus mode with no address bar, and
+its shield button opens a different panel from the one `shield-*` shows. See
+`docs/research/2026-12-24-latest-draft-audit.md`, sections 3 and 5.

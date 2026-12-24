@@ -94,3 +94,12 @@ the Arabic card.
 The rows that exist today were backfilled from the paragraph above and are marked `"legacy": true` with
 `"commit": null`, because the commit was never recorded at capture time. They are honest about what is known and they
 cannot be captioned: retake a name with a build from a known commit, stamp it, and the caption opens.
+
+**Why the set was not retaken on 2026-12-24, though the build was in hand.** The newest draft (`main` at `efcbb0e`,
+`153.9.0.1a0`, BuildID `20261224172436`) was downloaded and run, and `scripts/shots/capture.py --verify` fails
+against the committed `shield-en-light-814` at 44.4 mean difference, above the 24 the rule allows. Two reasons, both
+in the product rather than the crop: the build opens in focus mode, where `#sadim-shield-button` measures 0x0 until
+the toolbar is revealed, and the button now opens SShield's own panel (`#sadim-shield-popup`) rather than the site
+panel this directory's `shield-*` files show. The panel's element also reports a 2x2 arrow box, so the frame rule
+has nothing to measure. The retake waits on which chrome and which panel the pictures should be of; the detail is in
+`docs/research/2026-12-24-latest-draft-audit.md`.
