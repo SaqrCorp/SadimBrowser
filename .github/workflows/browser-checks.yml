@@ -20,8 +20,11 @@ on:
         required: true
         default: '*linux-x86_64.tar.xz'
 
+# Draft releases are visible only to a token with write access, and the built
+# package this workflow tests lives in a draft, so the job asks for it. Nothing
+# here pushes: the checkout keeps no credentials and no step writes to the repo.
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: browser-checks-${{ inputs.release_tag }}
@@ -39,8 +42,9 @@ jobs:
       - name: Fetch the built package
         # Through the API by tag, not `gh release download`: a draft release is
         # not in the releases list gh searches, so the first run of this workflow
-        # said "release not found" for a draft that is there (2026-12-24). Each
-        # asset is downloaded by id with the run's own token.
+        # said "release not found" for a draft that is there (2026-12-24), and the
+        # API answers 404 to a read-only token for the same reason. Each asset is
+        # downloaded by id with the run's own token.
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.release_tag }}
