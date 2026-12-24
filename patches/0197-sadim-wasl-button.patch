@@ -10,7 +10,7 @@
  
 --- a/browser/base/content/navigator-toolbox.inc.xhtml
 +++ b/browser/base/content/navigator-toolbox.inc.xhtml
-@@ -531,6 +531,12 @@
+@@ -531,6 +531,11 @@
        </box>
      </toolbarbutton>
  
