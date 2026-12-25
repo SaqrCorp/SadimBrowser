@@ -2976,6 +2976,27 @@ body.home-a:not(.past-hero) .bar .nav-cta:hover {
   }
 }
 
+/* The first screen's palette, named. Everything else on the site reads
+   --page, --card, --tint and --accent from :root above; the hero predates them
+   and carried its values as literals, which is why a search for a colour could
+   not tell you what it was for. Same values, so nothing moves: these names only
+   say which part is the ground, which is the ink on it, and which is the plate
+   a picture sits on (2026-12-25, issue #235). The values inside a light-dark()
+   pair below stay literal on purpose: they are one half of a pair whose other
+   half is already a token, and pulling them out would read as two colours
+   rather than one decision. */
+:root {
+  --a-night: #0b0716;
+  --a-night-ink: #f4f1ea;
+  --a-night-cool: #f7f4ff;
+  --a-night-soft: #cbc6da;
+  --a-accent: #bfb0f5;
+  --a-plate-night: #292442;
+  --a-plate-day: #f5f2fc;
+  --a-plate-white: #ffffff;
+  --a-ink: #141220;
+}
+
 /* Home hero: the product on a flat night. One ground, and nothing on it but
    the words and the window. The browser sites read on 2026-12-24 (chrome,
    safari, firefox, brave, zen, dia) all do this one thing: a real window,
@@ -2992,7 +3013,7 @@ body.home-a:not(.past-hero) .bar .nav-cta:hover {
    are wrong in one clamp each. */
 .home-a .a-stage {
   position: relative;
-  background: #0b0716;
+  background: var(--a-night);
 }
 .home-a .a-hero {
   position: relative;
@@ -3000,7 +3021,7 @@ body.home-a:not(.past-hero) .bar .nav-cta:hover {
   align-items: flex-end;
   min-height: clamp(340px, 52svh, 560px);
   padding-block: clamp(112px, 10vw, 148px) 0;
-  color: #f7f4ff;
+  color: var(--a-night-cool);
 }
 .home-a .a-hero-inner {
   width: 100%;
@@ -3025,7 +3046,7 @@ body.home-a:not(.past-hero) .bar .nav-cta:hover {
   margin: 0;
   font-family: var(--font);
   font-weight: 600;
-  color: #f7f4ff;
+  color: var(--a-night-cool);
   font-size: clamp(46px, 7.2vw, 124px);
   line-height: 0.94;
   letter-spacing: -0.04em;
@@ -3059,15 +3080,15 @@ body.home-a:not(.past-hero) .bar .nav-cta:hover {
   gap: 10px;
   padding: 14px 26px;
   border-radius: 12px;
-  background: #f5f2fc;
+  background: var(--a-plate-day);
   border: 0;
-  color: #141220;
+  color: var(--a-ink);
   font-weight: 600;
   transition: background-color 150ms ease-out;
 }
 .home-a .button-big:hover {
-  background: #ffffff;
-  color: #141220;
+  background: var(--a-plate-white);
+  color: var(--a-ink);
 }
 
 .home-a .a-note {
@@ -3193,7 +3214,7 @@ body.home-a:not(.past-hero) .bar .nav-cta:hover {
   padding: clamp(12px, 1.2vw, 20px);
   border-radius: 12px;
   border: 1px solid rgb(255 255 255 / 0.08);
-  background: #0b0716;
+  background: var(--a-night);
 }
 .home-a .a-bento-stage .shot {
   max-width: 100%;
@@ -3242,7 +3263,7 @@ body.home-a:not(.past-hero) .bar .nav-cta:hover {
     padding: clamp(16px, 1.8vw, 28px);
     border: 1px solid rgb(255 255 255 / 0.08);
     border-radius: 12px;
-    background: #0b0716;
+    background: var(--a-night);
   }
   .home-a .a-bento-stage .shot {
     width: 100%;
@@ -3294,8 +3315,8 @@ body.home-a:not(.past-hero) .bar .nav-cta:hover {
    in the same cream as the page (owner, 2026-12-24). */
 .home-a .a-moves {
   padding-block: clamp(72px, 9vw, 128px);
-  color: #f4f1ea;
-  background: #0b0716;
+  color: var(--a-night-ink);
+  background: var(--a-night);
   border-top: 0;
 }
 .home-a .a-moves h2 {
@@ -3414,18 +3435,18 @@ body.home-a:not(.past-hero) .bar .nav-cta:hover {
 .home-a .a-move-line:lang(ar) { line-height: 1.9; }
 
 /* On the plum band the drawings' words are the band's, not the page's. */
-.home-a .a-move-num { color: #bfb0f5; }
-.home-a .a-move-line { color: #cbc6da; }
+.home-a .a-move-num { color: var(--a-accent); }
+.home-a .a-move-line { color: var(--a-night-soft); }
 .home-a .a-move-replay {
   border-color: rgb(255 255 255 / 0.16);
   background: rgb(24 22 36 / 0.92);
-  color: #f4f1ea;
+  color: var(--a-night-ink);
 }
 .home-a .a-move-replay:hover:not(:disabled),
 .home-a .a-move-replay:active:not(:disabled) {
   border-color: rgb(185 167 245 / 0.4);
-  background: #292442;
-  color: #f4f1ea;
+  background: var(--a-plate-night);
+  color: var(--a-night-ink);
 }
 
 @media (max-width: 860px) {
@@ -3443,8 +3464,8 @@ body.home-a:not(.past-hero) .bar .nav-cta:hover {
    thing in it (owner, 2026-12-24). */
 .home-a .a-close {
   padding-block: clamp(76px, 10vw, 136px) clamp(64px, 8.5vw, 108px);
-  color: #f4f1ea;
-  background: #0b0716;
+  color: var(--a-night-ink);
+  background: var(--a-night);
 }
 .home-a .a-close-inner {
   position: relative;
@@ -3473,16 +3494,16 @@ body.home-a:not(.past-hero) .bar .nav-cta:hover {
 .home-a .a-close p {
   max-width: 48ch;
   margin: 16px 0 0;
-  color: #cbc6da;
+  color: var(--a-night-soft);
 }
 .home-a .a-close .a-acts { justify-content: center; }
 .home-a .a-close .button-big {
-  background: #f5f2fc;
-  color: #141220;
+  background: var(--a-plate-day);
+  color: var(--a-ink);
 }
 .home-a .a-close .button-big:hover {
-  background: #ffffff;
-  color: #141220;
+  background: var(--a-plate-white);
+  color: var(--a-ink);
 }
 .home-a .a-promise {
   font-size: 0.85rem;

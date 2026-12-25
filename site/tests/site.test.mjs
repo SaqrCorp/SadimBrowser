@@ -150,3 +150,18 @@ test("an indexed page points its alternates at itself, in the other language", (
     assert.equal(alternates.find((a) => a.hreflang === "x-default")?.href, canonical.replace(`/${lang}/`, "/en/"), `${file}: x-default`);
   }
 });
+
+// Issue #235: the hero carried its palette as literals, so a change had no name
+// and a search for a colour did not say what it was for. The values moved into
+// tokens with no pixel moved (computed styles identical across 8 views); this
+// keeps them from drifting back.
+test("the first screen reads its colours from named tokens", () => {
+  const css = readFileSync(new URL("../assets/site.css", import.meta.url), "utf8");
+  for (const token of ["--a-night", "--a-night-ink", "--a-night-cool", "--a-night-soft", "--a-accent", "--a-plate-night", "--a-plate-day", "--a-ink"]) {
+    assert.match(css, new RegExp(`${token}:\\s*#[0-9a-f]{6};`), `${token} is what the hero's ground, ink or accent is called`);
+  }
+  const hero = css.slice(css.indexOf("/* Home hero:"));
+  for (const literal of ["#0b0716", "#bfb0f5", "#f4f1ea", "#cbc6da", "#292442", "#f5f2fc"]) {
+    assert.doesNotMatch(hero, new RegExp(`:\\s*${literal};`), `${literal} is written as a literal in the hero; use its token`);
+  }
+});
