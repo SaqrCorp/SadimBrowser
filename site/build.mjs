@@ -26,6 +26,7 @@
 // a web manifest per language; the link preview cards and icons are drawn by
 // site/scripts/social.mjs into site/assets/social/.
 import { COPY } from "./lib/copy.mjs";
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
@@ -34,6 +35,7 @@ import { releaseDownloads } from "./lib/downloads.mjs";
 import { fetchReleases } from "./lib/github.mjs";
 import { LANGS } from "./lib/html.mjs";
 import { INDEXNOW_KEY, INDEXNOW_KEY_FILE } from "./lib/indexnow.mjs";
+import { allStamps, captureStatus } from "./lib/shots.mjs";
 import { downloadPage, featuresPage, homePage, llmsTxt, logPage, manifest, notFoundPage, pageUpdated, privacyPage, releasePage, routePage, securityTxt, SITE, sitemap, WAITLIST_DONE, waitlistConfirmPage, waitlistDonePage, waitlistLeavePage, waitlistPage, whyWindowsPage } from "./lib/pages.mjs";
 import { loadReleases, updateLog } from "./lib/releases.mjs";
 
@@ -311,6 +313,42 @@ if (process.argv[1] && basename(process.argv[1]) === "build.mjs") {
     process.exit(2);
   }
   const live = await liveData();
+  reportCaptures();
   const out = buildSite({ ...live, ...(arg ? { out: arg } : {}) });
   console.log(`Built ${out}`);
+}
+
+// Names the pictures that are not of the code being deployed. The captions
+// promise "captured from the running build", and until now nothing compared the
+// commit a capture records with the one being built: the hero showed a build
+// nine days and six commits old without a word (2026-12-25). A warning, not a
+// failure: a stale picture must not stop a copy fix from shipping, but it has to
+// be visible in the log the deploy keeps. SITE_SHOTS_STRICT=1 turns it into a
+// failure for the day the owner wants the pictures enforced.
+export function reportCaptures({ captures = allStamps(), head, isAncestor, env = process.env } = {}) {
+  const git = (args) => execFileSync("git", args, { cwd: SITE_DIR, stdio: "pipe" }).toString().trim();
+  const resolve = () => {
+    if (head) return head;
+    try { return git(["rev-parse", "HEAD"]); } catch { return null; }
+  };
+  const contains = isAncestor ?? ((commit, tip) => {
+    try { execFileSync("git", ["merge-base", "--is-ancestor", commit, tip], { cwd: SITE_DIR, stdio: "pipe" }); return true; } catch { return false; }
+  });
+  const tip = resolve();
+  if (!tip) {
+    console.log("captures: no git checkout here, provenance not checked");
+    return null;
+  }
+  const status = captureStatus(captures, { head: tip, isAncestor: contains });
+  const { summary } = status;
+  console.log(`captures: ${summary.total} · ${summary.current} of this commit · ${summary.behind} behind · ${summary.orphan} from a commit this history no longer has · ${summary.unstamped} unstamped`);
+  for (const c of [...status.behind, ...status.orphan].slice(0, 6)) {
+    console.log(`  ${c.file} was captured at ${c.commit.slice(0, 7)} (${c.capturedAt}); the site ships ${tip.slice(0, 7)}`);
+  }
+  const drifted = summary.behind + summary.orphan;
+  if (drifted && env.SITE_SHOTS_STRICT === "1") {
+    console.error(`SITE_SHOTS_STRICT=1 and ${drifted} capture(s) are not of this commit`);
+    process.exit(1);
+  }
+  return status;
 }

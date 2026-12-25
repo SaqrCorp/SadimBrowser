@@ -23,6 +23,31 @@ export function shotStamp(name, lang, scheme, width) {
   return hit;
 }
 
+// Whether the pictures are of the code being deployed. A capture proves itself
+// with a build and a commit, and the reader can still be looking at a picture of
+// a tree that no longer ships: the commit is recorded at capture time and never
+// compared with the one being built, so the caption keeps its promise while the
+// picture ages (the hero showed a clipped label for two weeks, 2026-12-25).
+// `isAncestor(commit, head)` is the caller's seam to the repository: this module
+// reads no git and no clock.
+export function captureStatus(captures, { head, isAncestor }) {
+  const status = { head, current: [], behind: [], orphan: [], unstamped: [] };
+  for (const capture of captures) {
+    if (!capture.commit) status.unstamped.push(capture);
+    else if (capture.commit === head) status.current.push(capture);
+    else if (isAncestor(capture.commit, head)) status.behind.push(capture);
+    else status.orphan.push(capture);
+  }
+  status.summary = {
+    total: captures.length,
+    current: status.current.length,
+    behind: status.behind.length,
+    orphan: status.orphan.length,
+    unstamped: status.unstamped.length,
+  };
+  return status;
+}
+
 // The sentence a figure carries. Throws when the capture cannot prove itself.
 export function shotCaption(name, lang, scheme, width, wording) {
   const stamp = shotStamp(name, lang, scheme, width);
