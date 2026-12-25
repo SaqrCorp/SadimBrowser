@@ -2983,7 +2983,13 @@ body.home-a:not(.past-hero) .bar .nav-cta:hover {
    it. No glow, no star field, no frames drawn behind it, no serif accent: the
    page's own face and the build's own pixels carry the first screen. The
    window is cut by the stage's bottom edge, so the next section starts from
-   the window's own edge rather than from a line drawn under it. */
+   the window's own edge rather than from a line drawn under it.
+
+   The numbers are a guess, and are labelled as one (AGENTS.md, rule zero): the
+   six sites above were read for their arrangement, not measured for their type
+   sizes, so 124 px, 12ch and the 52svh fold are choices defended by three
+   prototypes the owner can look at, not by a source. If they are wrong they
+   are wrong in one clamp each. */
 .home-a .a-stage {
   position: relative;
   background: #0b0716;
