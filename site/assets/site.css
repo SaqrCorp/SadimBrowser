@@ -2990,16 +2990,21 @@ body.home-a:not(.past-hero) .bar .nav-cta:hover {
 }
 .home-a .a-hero {
   position: relative;
-  padding-block: clamp(124px, 12vw, 168px) clamp(36px, 4vw, 60px);
+  display: flex;
+  align-items: flex-end;
+  min-height: clamp(340px, 52svh, 560px);
+  padding-block: clamp(112px, 10vw, 148px) 0;
   color: #f7f4ff;
 }
 .home-a .a-hero-inner {
-  max-width: 88rem;
+  width: 100%;
+  max-width: 1360px;
   margin-inline: auto;
   padding-inline: var(--gutter);
+  padding-block-end: clamp(28px, 3vw, 44px);
 }
 .home-a .a-hero-plate {
-  max-width: 1360px;
+  max-width: none;
   margin-inline: auto;
   padding-inline: 0;
 }
@@ -3015,18 +3020,19 @@ body.home-a:not(.past-hero) .bar .nav-cta:hover {
   font-family: var(--font);
   font-weight: 600;
   color: #f7f4ff;
-  font-size: clamp(44px, 6.2vw, 96px);
-  line-height: 1.0;
-  letter-spacing: -0.035em;
-  max-width: 18ch;
+  font-size: clamp(46px, 7.2vw, 124px);
+  line-height: 0.94;
+  letter-spacing: -0.04em;
+  max-width: 12ch;
   text-wrap: balance;
 }
 .home-a .a-hero h1:lang(ar) {
   font-family: "IBM Plex Sans Arabic", system-ui, sans-serif;
   font-weight: 700;
-  line-height: 1.38;
+  font-size: clamp(40px, 5.6vw, 92px);
+  line-height: 1.26;
   letter-spacing: 0;
-  max-width: 16ch;
+  max-width: 13ch;
 }
 .home-a .a-accent { color: #b3a3dc; }
 .home-a .a-hero h1 .a-accent { white-space: nowrap; }
@@ -3085,12 +3091,14 @@ body.home-a:not(.past-hero) .bar .nav-cta:hover {
   display: block;
   width: 100%;
   height: auto;
-  border-radius: 12px 12px 0 0;
+  border-radius: 0;
   vertical-align: top;
 }
 
 @media (max-width: 720px) {
-  .home-a .a-hero { padding-block: 116px 40px; }
+  .home-a .a-hero { display: block; min-height: 0; padding-block: 116px 40px; }
+  .home-a .a-hero-inner { padding-block-end: 0; }
+  .home-a .a-hero-img { border-radius: 12px 12px 0 0; }
   .home-a .a-hero-acts { flex-direction: column; align-items: stretch; gap: 14px; }
   .home-a .a-hero-acts .button-big { justify-content: center; }
   .home-a .a-hero-img { border-radius: 10px 10px 0 0; }
