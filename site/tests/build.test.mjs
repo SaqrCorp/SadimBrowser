@@ -16,6 +16,7 @@ import { COPY } from "../lib/copy.mjs";
 import { PLATFORMS, releaseDownloads } from "../lib/downloads.mjs";
 import { fetchReleases, normalizeRelease, parseNotes, publishedReleases } from "../lib/github.mjs";
 import { esc, fill, formatDate, formatNumber, showVersion } from "../lib/html.mjs";
+import { page } from "./page.mjs";
 import { scene } from "../lib/icons.mjs";
 import { PAGE_UPDATED, PRIVACY_UPDATED, SHOTS, sitemap } from "../lib/pages.mjs";
 import { compareReleases, compareVersions, loadReleases, updateLog, validateRelease } from "../lib/releases.mjs";
@@ -105,15 +106,26 @@ test("both languages have the same strings", () => {
 test("every page exists in Arabic and English with its language and direction", () => {
   const site = build("pages");
   for (const lang of ["ar", "en"]) {
-    for (const page of [`${lang}/index.html`, `${lang}/features/index.html`, `${lang}/download/index.html`, `${lang}/privacy/index.html`, `${lang}/update-log/index.html`]) {
-      const html = site.read(page);
-      assert.match(html, new RegExp(`<html lang="${lang}" dir="${lang === "ar" ? "rtl" : "ltr"}">`), page);
+    for (const path of ["", "features/", "download/", "privacy/", "update-log/"]) {
+      const p = page(site.read(`${lang}/${path}index.html`));
+      assert.equal(p.lang, lang, `${lang}/${path}`);
+      assert.equal(p.dir, lang === "ar" ? "rtl" : "ltr", `${lang}/${path}`);
       // The English pages name no Arabic alternate (owner, 2026-12-21, 00:03):
       // a visitor reading them never learns the Arabic site exists. The Arabic
       // pages keep both alternates, so the pairing still reaches search engines.
-      if (lang === "ar") assert.match(html, /<link rel="alternate" hreflang="ar" href="https:\/\/sadim\.saqrcorp\.tech\/ar\//, page);
-      else assert.doesNotMatch(html, /hreflang="ar"/, page);
-      assert.match(html, /<link rel="alternate" hreflang="en" href="https:\/\/sadim\.saqrcorp\.tech\/en\//, page);
+      assert.deepEqual(
+        p.alternates.map((a) => a.hreflang).sort(),
+        lang === "ar" ? ["ar", "en", "x-default"] : ["en", "x-default"],
+        `${lang}/${path}`,
+      );
+      // An alternate points at the same page in that language, not at its home:
+      // the old assertion matched `.../ar/features/` against `.../ar/` because
+      // the pattern had no end (2026-12-25, found by reading the page as data).
+      const same = (l) => p.canonical.replace(`/${lang}/`, `/${l}/`);
+      assert.equal(p.alternates.find((a) => a.hreflang === lang)?.href, p.canonical, `${lang}/${path} self`);
+      const pair = lang === "ar" ? "en" : null;
+      if (pair) assert.equal(p.alternates.find((a) => a.hreflang === pair)?.href, same(pair), `${lang}/${path} pair`);
+      assert.equal(p.alternates.find((a) => a.hreflang === "x-default")?.href, same("en"), `${lang}/${path} x-default`);
     }
   }
   assert.ok(site.list.includes("_headers"));
@@ -486,19 +498,21 @@ test("sitemap.xml lists every indexed page in both languages with its alternates
 
 test("inner page titles name Sadim once", () => {
   const site = build("titles");
+  const titleOf = (path) => page(site.read(path)).title;
   for (const lang of ["ar", "en"]) {
     for (const path of ["download/", "privacy/", "waitlist/", "update-log/"]) {
-      const title = site.read(`${lang}/${path}index.html`).match(/<title>([^<]*)<\/title>/)[1];
+      const title = titleOf(`${lang}/${path}index.html`);
       assert.equal(title.split(COPY[lang].name).length - 1, 1, `${lang}/${path}: ${title}`);
     }
-    // A heading without the name ends with the words people search.
+    // A heading without the name ends with the words people search. The reader
+    // decodes the page's entities, so the name is compared as written in COPY.
     for (const path of ["privacy/", "waitlist/", "update-log/"]) {
-      const title = site.read(`${lang}/${path}index.html`).match(/<title>([^<]*)<\/title>/)[1];
-      assert.ok(title.endsWith(`: ${esc(COPY[lang].searchName)}`), `${lang}/${path}: ${title}`);
+      const title = titleOf(`${lang}/${path}index.html`);
+      assert.ok(title.endsWith(`: ${COPY[lang].searchName}`), `${lang}/${path}: ${title}`);
     }
   }
-  assert.equal(site.read("en/download/index.html").match(/<title>([^<]*)<\/title>/)[1], "1.0 opens soon: Sadim Browser");
-  assert.equal(site.read("en/privacy/index.html").match(/<title>([^<]*)<\/title>/)[1], "Privacy policy: Sadim Browser");
+  assert.equal(titleOf("en/download/index.html"), "1.0 opens soon: Sadim Browser");
+  assert.equal(titleOf("en/privacy/index.html"), "Privacy policy: Sadim Browser");
 });
 
 test("the home page's title leads with the words people search, and its first line and description say what Sadim is and who makes it", () => {
