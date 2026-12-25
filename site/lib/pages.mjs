@@ -1139,7 +1139,7 @@ ${steps}
 </section>
 <div class="cta-row">
 <a class="button" href="/${lang}/download/">${icon("download")}<span>${esc(t.windowsWarnDownload)}</span></a>
-<a class="button button-quiet" href="/${lang}/download/#check">${esc(t.windowsWarnCheck)}</a>
+<a class="button button-quiet" href="/${lang}/download/">${esc(t.windowsWarnCheck)}</a>
 </div>`;
   return layout(lang, {
     title: titled(t, t.windowsWarnTitle),
@@ -1322,11 +1322,15 @@ const DONE_KEYS = {
 export function waitlistDonePage(lang, { page, assets }) {
   const t = COPY[lang];
   const [title, text] = DONE_KEYS[page].map((key) => t[key]);
-  const back = ["retry", "expired"].includes(page) ? `<p>${arrowLink(`/${lang}/waitlist/#join-title`, t.waitlistBack)}</p>` : `<p><a href="/${lang}/">${esc(t.home)}</a></p>`;
+  const back = ["retry", "expired"].includes(page) ? `<p>${arrowLink(`/${lang}/waitlist/#join`, t.waitlistBack)}</p>` : `<p><a href="/${lang}/">${esc(t.home)}</a></p>`;
   const body = `<h1>${esc(title)}</h1>
 <p class="lead">${esc(text)}</p>
 ${page === "joined" ? `<p class="meta">${esc(t.waitlistLeave)}</p>\n` : ""}${back}`;
-  return layout(lang, { title: titled(t, title), description: text, path: `/waitlist/${page}/`, body, assets, noindex: true });
+  // A result page describes itself with one sentence, not with the whole
+  // instruction it shows (audit, 2026-12-25: the joined page's description was
+  // 201 characters, because it was the body).
+  const description = t[`waitlist${page[0].toUpperCase()}${page.slice(1)}Description`] ?? text;
+  return layout(lang, { title: titled(t, title), description, path: `/waitlist/${page}/`, body, assets, noindex: true });
 }
 
 // /<lang>/waitlist/leave/: what the email's leave link opens. The Worker
@@ -1519,6 +1523,7 @@ export function notFoundPage(lang, { assets }) {
 <meta name="color-scheme" content="dark light">
 <meta name="robots" content="noindex">
 <title>${esc(t.notFoundTitle)} | ${esc(t.name)}</title>
+${shareTags(lang, { title: `${t.notFoundTitle} | ${t.name}`, description: t.notFoundBody, url: `${SITE}/${lang}/`, assets })}
 ${iconLinks(assets)}<script src="${assets.prefs}"></script>
 <link rel="stylesheet" href="${assets.css}">
 </head>
