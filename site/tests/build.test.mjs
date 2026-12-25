@@ -1871,7 +1871,17 @@ test("the waitlist page is one signup for 1.0 and a form that works without scri
     const confirmForms = [...confirm.matchAll(/<form[^>]*>/g)].map(([f]) => f);
     assert.deepEqual(confirmForms, [`<form class="wl-form" method="post" action="/waitlist/confirm?t=${TOKEN_SLOT}">`]);
     assert.ok(confirm.includes(`<button class="button-big" type="submit">${esc(t.waitlistConfirmButton)}</button>`), lang);
-    for (const page of ["retry", "expired"]) assert.match(site.read(`${lang}/waitlist/${page}/index.html`), new RegExp(`href="/${lang}/waitlist/#join-title"`));
+    // The way back must land on the form. The test used to demand `#join-title`,
+    // an id the waitlist page never had, so it enshrined a dead anchor for
+    // months (audit, 2026-12-25). It now reads the link and checks the id is in
+    // the page it points at.
+    const formIds = new Set([...site.read(`${lang}/waitlist/index.html`).matchAll(/\sid="([^"]+)"/g)].map(([, id]) => id));
+    for (const result of ["retry", "expired"]) {
+      const back = page(site.read(`${lang}/waitlist/${result}/index.html`)).links.find((a) => a.href.startsWith(`/${lang}/waitlist/#`));
+      assert.ok(back, `${lang}/${result} has no way back to the form`);
+      const anchor = back.href.split("#")[1];
+      assert.ok(formIds.has(anchor), `${lang}/${result} links to #${anchor}, which the waitlist page does not have`);
+    }
     // Linked from every page's footer; the home page's download band offers
     // only what can be downloaded today.
     for (const page of [`${lang}/index.html`, `${lang}/download/index.html`, `${lang}/waitlist/index.html`]) {

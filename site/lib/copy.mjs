@@ -517,6 +517,7 @@ export const COPY = {
     waitlistArcBodyAfter: "توقف Arc عن العمل في ٢٢ ديسمبر. لم يصدر سديم ١٫٠ بعد، فانضم إلى القائمة أدناه لتعرف عند صدوره، واحتفظ بـ Arc مثبتا حتى تثبت سديم: يقرأ الاستيراد مساحاتك وتبويباتك المثبتة ومجلداتك من ملفك الشخصي على حاسبك.",
     waitlistJoinedTitle: "أكد عنوانك",
     waitlistJoinedBody: "سنرسل إليك رسالة فيها رابط للتأكيد، ولن نرسل إليك شيئا آخر قبل أن تؤكد. إن لم تصل خلال بضع دقائق، فتحقق من مجلد البريد المزعج، ثم أدخل عنوانك مرة أخرى لتصلك رسالة ثانية.",
+    waitlistJoinedDescription: "سنرسل إليك رسالة فيها رابط للتأكيد، ولن نرسل إليك شيئا آخر قبل أن تؤكد.",
     waitlistRetryTitle: "لم يضف العنوان",
     waitlistRetryBody: "تحقق من البريد الإلكتروني وحاول مرة أخرى. إذا أرسلت النموذج عدة مرات، فأعد المحاولة بعد ساعة.",
     waitlistBack: "العودة إلى قائمة الانتظار",
@@ -572,7 +573,7 @@ export const COPY = {
     titleRelease: "Sadim Browser from Saqr Tech, which blocks ads and trackers",
     description: "Sadim is a web browser from Saqr Tech for Windows and Linux, built on Firefox ESR, with ad blocking, a data saver, spaces, a Tor window, and Wasl.",
 
-    privacyDescription: "Sadim's privacy policy lists what stays on your device, every connection the browser makes on its own, who receives it and when, and the setting that turns it off.",
+    privacyDescription: "Sadim's privacy policy lists what stays on your device, every connection the browser makes on its own, who receives it, and the setting that turns it off.",
     logDescription: "Sadim's update log lists every version with its date, what it added and fixed, and the security fixes it includes. Each version has a page of its own.",
     waitlistDescription: "Sadim 1.0 opens soon. Join the waitlist for one email when it opens, and say which paid features you want to hear about.",
     shareBy: "by Saqr Tech",
@@ -637,7 +638,7 @@ export const COPY = {
     everythingTitle: "Everything in Sadim",
     everythingLead: "What Sadim does, each with a screenshot from the browser itself.",
     jumpLabel: "Features on this page",
-    everythingDescription: "Every Sadim feature, each with a screenshot from the browser: blocking, the site panel, the new tab, search, Wasl, tabs, the Tor window, your own VPN, the savers and updates.",
+    everythingDescription: "Every Sadim feature, each with a screenshot: blocking, the site panel, the new tab, search, Wasl, tabs, the Tor window, your own VPN, the savers and updates.",
 
     everything: [
       {
@@ -937,6 +938,7 @@ export const COPY = {
     waitlistArcBodyAfter: "Arc stopped working on 22 December. Sadim 1.0 is not out yet, so join the list below to hear when it opens, and keep Arc installed until you install Sadim: the import reads your spaces, pinned tabs and folders from the profile on your PC.",
     waitlistJoinedTitle: "Confirm your address",
     waitlistJoinedBody: "We will send you an email with a link to confirm, and nothing else until you confirm. If it has not arrived in a few minutes, check your spam folder, then enter your address again to have another sent.",
+    waitlistJoinedDescription: "We will send you an email with a link to confirm, and nothing else until you confirm.",
     waitlistRetryTitle: "The address was not added",
     waitlistRetryBody: "Check the email address and try again. If you sent the form several times, wait an hour.",
     waitlistBack: "Back to the waitlist",
