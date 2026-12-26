@@ -18,7 +18,7 @@
      /**
       * Set error description link in error details.
       * For example, the "reported as a deceptive site" link for
-@@ -144,6 +155,49 @@
+@@ -144,6 +155,52 @@
      doc.getElementById("advisory_provider").setAttribute("href", advisoryUrl);
    }
  
@@ -57,12 +57,15 @@
 +    } else {
 +      reportLink.remove();
 +    }
-+    doc
-+      .getElementById("learn_more_link")
-+      .setAttribute(
-+        "href",
-+        Services.prefs.getStringPref("sadim.shield.dangerous.sourceURL", "")
-+      );
++    const source = Services.prefs.getStringPref(
++      "sadim.shield.dangerous.sourceURL",
++      ""
++    );
++    if (source.startsWith("https://")) {
++      doc.getElementById("learn_more_link").setAttribute("href", source);
++    } else {
++      doc.getElementById("learn_more").remove();
++    }
 +  }
 +
    onClick(event) {

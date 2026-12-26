@@ -24,7 +24,7 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
 fetch() {
-  curl --fail --location --silent --show-error --retry 3 --proto '=https' --tlsv1.2 --output "$2" "$1"
+  curl --fail --location --silent --show-error --retry 3 --proto '=https' --proto-redir '=https' --tlsv1.2 --output "$2" "$1"
 }
 
 current="$(awk '$1 == "version" { print $2 }' "$pins")"

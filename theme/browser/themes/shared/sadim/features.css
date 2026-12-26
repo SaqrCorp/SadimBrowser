@@ -237,6 +237,10 @@
   cursor: pointer;
 }
 
+#sadim-qr-button[hidden] {
+  display: none;
+}
+
 #sadim-qr-button:is(:hover, :focus-visible) {
   background-color: var(--sadim-hover);
 }

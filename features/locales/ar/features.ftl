@@ -173,6 +173,7 @@ sadim-reader-time-minutes =
     { $slow ->
         [two] من { $fast } إلى دقيقتين
         [few] من { $fast } إلى { $slow } دقائق
+        [many] من { $fast } إلى { $slow } دقيقة
        *[other] من { $fast } إلى { $slow } دقيقة
     }
 sadim-reader-time-minutes-about =
@@ -181,12 +182,14 @@ sadim-reader-time-minutes-about =
         [one] نحو دقيقة
         [two] نحو دقيقتين
         [few] نحو { $slow } دقائق
+        [many] نحو { $slow } دقيقة
        *[other] نحو { $slow } دقيقة
     }
 sadim-reader-time-hours =
     { $slow ->
         [two] من { $fast } إلى ساعتين
         [few] من { $fast } إلى { $slow } ساعات
+        [many] من { $fast } إلى { $slow } ساعة
        *[other] من { $fast } إلى { $slow } ساعة
     }
 sadim-reader-time-hours-about =
@@ -194,6 +197,7 @@ sadim-reader-time-hours-about =
         [one] نحو ساعة
         [two] نحو ساعتين
         [few] نحو { $slow } ساعات
+        [many] نحو { $slow } ساعة
        *[other] نحو { $slow } ساعة
     }
 
@@ -397,5 +401,7 @@ sadim-settings-door =
 ## واللوحة التي يفتحها.
 sadim-qr-button =
     .tooltiptext = أظهر رمز QR لهذه الصفحة
-sadim-qr-panel-title = رمز QR لهذه الصفحة
+    .aria-label = أظهر رمز QR لهذه الصفحة
+sadim-qr-panel-title =
+    .aria-label = رمز QR لهذه الصفحة
 sadim-qr-panel-hint = وجّه كاميرا هاتفك إلى الرمز لتفتح هذه الصفحة هناك.

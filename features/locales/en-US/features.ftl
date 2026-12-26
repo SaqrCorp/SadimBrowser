@@ -419,5 +419,7 @@ sadim-settings-door =
 ## address bar, and the panel it opens.
 sadim-qr-button =
     .tooltiptext = Show a QR code for this page
-sadim-qr-panel-title = QR code for this page
+    .aria-label = Show a QR code for this page
+sadim-qr-panel-title =
+    .aria-label = QR code for this page
 sadim-qr-panel-hint = Point your phone's camera at the code to open this page there.

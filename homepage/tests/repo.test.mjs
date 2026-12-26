@@ -451,6 +451,10 @@ test("a hidden new tab draws no minute tick, and coming back draws at once", () 
   const listener = page.slice(page.indexOf('document.addEventListener("visibilitychange"'));
   assert.match(listener, /hello\(\);/, "coming back still tells the feed the tab is visible");
   assert.match(listener, /if \(state\.settings\) \{\n\s+draw\(\);/, "coming back draws at once");
+  // S-H1 follow-up: a hidden tab keeps no timer at all, and coming back starts it again.
+  assert.match(listener, /scheduleTick\(\);/, "coming back restarts the minute timer");
+  assert.match(listener, /clearTimeout\(tickTimer\);/, "hiding stops the minute timer");
+  assert.match(page, /tickTimer = setTimeout\(tick,/, "the minute timer is kept so it can be stopped");
 });
 
 test("a failed refresh is a log line, never an unhandled rejection", () => {

@@ -153,7 +153,11 @@ export const SadimTabs = {
     };
     const listener = {
       onLocationChange(webProgress) {
-        if (webProgress?.isTopLevel) {
+        const selected = gBrowser.selectedBrowser?.browsingContext;
+        if (
+          webProgress?.isTopLevel &&
+          (!webProgress.browsingContext || webProgress.browsingContext == selected)
+        ) {
           paint();
         }
       },

@@ -109,6 +109,57 @@ test("the button goes in the address bar, beside SShield's, with its panel", () 
   }
 });
 
+test("the button hides when the page cannot be read as a code", () => {
+  const { document, actions } = fakeDoc();
+  const listeners = {};
+  let currentURI = { spec: "https://a.example" };
+  const win = {
+    document,
+    gBrowser: {
+      get currentURI() {
+        return currentURI;
+      },
+      addProgressListener(fn) {
+        listeners.progress = fn;
+      },
+      removeProgressListener(fn) {
+        listeners.removedProgress = fn;
+      },
+      tabContainer: {
+        addEventListener(type, fn) {
+          listeners[type] = fn;
+        },
+        removeEventListener(type, fn) {
+          listeners.removedTab = fn;
+        },
+      },
+    },
+    addEventListener(type, fn) {
+      listeners[type] = fn;
+    },
+  };
+  SadimQrButton.init(win);
+  const button = actions.children[0];
+  assert.equal(button.hidden, false);
+  currentURI = { spec: "about:newtab" };
+  listeners.progress.onLocationChange({ isTopLevel: true });
+  assert.equal(button.hidden, true);
+  currentURI = { spec: "https://sadim.saqrcorp.tech" };
+  listeners.TabSelect();
+  assert.equal(button.hidden, false);
+  listeners.unload();
+  assert.equal(listeners.removedProgress, listeners.progress);
+  assert.equal(listeners.removedTab, listeners.TabSelect);
+});
+
+test("the QR strings label the button and panel without replacing the panel's contents", () => {
+  for (const locale of ["en-US", "ar"]) {
+    const ftl = read(`features/locales/${locale}/features.ftl`);
+    assert.match(ftl, /^sadim-qr-button =\n    \.tooltiptext = .+\n    \.aria-label = .+$/m, locale);
+    assert.match(ftl, /^sadim-qr-panel-title =\n    \.aria-label = .+$/m, locale);
+  }
+});
+
 test("a window without the address bar's action list is left alone", () => {
   const { document } = fakeDoc();
   document.getElementById = () => null;

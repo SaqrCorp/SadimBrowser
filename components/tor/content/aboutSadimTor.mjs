@@ -180,8 +180,12 @@ async function initTorInstance() {
   window.addEventListener("unload", () =>
     Services.obs.removeObserver(observer, "sadim-tor-status")
   );
-  $("retry").addEventListener("click", () => TorProcess.restart());
-  $("try-bridges").addEventListener("click", () => TorProcess.tryBridges());
+  $("retry").addEventListener("click", () =>
+    TorProcess.restart().catch(e => console.error("Sadim Tor:", e))
+  );
+  $("try-bridges").addEventListener("click", () =>
+    TorProcess.tryBridges().catch(e => console.error("Sadim Tor:", e))
+  );
   $("new-identity").addEventListener("click", () => {
     show("identity-confirm", true);
     $("identity-go").focus();
@@ -202,9 +206,13 @@ async function initTorInstance() {
   let auto = $("auto-bridges");
   auto.checked = (await TorWindow.readSettings()).autoBridges;
   auto.addEventListener("change", async () => {
-    await TorWindow.saveSettings({ autoBridges: auto.checked });
-    if (auto.checked && TorProcess.status.state == "blocked") {
-      TorProcess.tryBridges();
+    try {
+      await TorWindow.saveSettings({ autoBridges: auto.checked });
+      if (auto.checked && TorProcess.status.state == "blocked") {
+        TorProcess.tryBridges().catch(e => console.error("Sadim Tor:", e));
+      }
+    } catch (e) {
+      console.error("Sadim Tor:", e);
     }
   });
   update();
@@ -254,9 +262,26 @@ async function initMainInstance() {
       polling = false;
     }
   };
-  poll();
-  let timer = setInterval(poll, 2000);
-  window.addEventListener("unload", () => clearInterval(timer));
+  // Ask only while the tab is on screen; a hidden tab stays quiet until shown again.
+  let timer = 0;
+  let watch = () => {
+    if (document.hidden) {
+      clearInterval(timer);
+      timer = 0;
+      return;
+    }
+    if (timer) {
+      return;
+    }
+    poll();
+    timer = setInterval(poll, 2000);
+  };
+  document.addEventListener("visibilitychange", watch);
+  window.addEventListener("unload", () => {
+    clearInterval(timer);
+    document.removeEventListener("visibilitychange", watch);
+  });
+  watch();
 }
 
 async function initSettings(torInstance) {
@@ -268,8 +293,12 @@ async function initSettings(torInstance) {
   let noteFor = () =>
     l10n(note, torInstance ? "sadim-tor-security-note" : "sadim-tor-security-note-main");
   level.addEventListener("change", async () => {
-    settings = await TorWindow.saveSettings({ securityLevel: level.value });
-    noteFor();
+    try {
+      settings = await TorWindow.saveSettings({ securityLevel: level.value });
+      noteFor();
+    } catch (e) {
+      console.error("Sadim Tor:", e);
+    }
   });
 
   // English, or the interface language: only asked when they differ.
@@ -279,18 +308,26 @@ async function initSettings(torInstance) {
     show("page-language", !!settings.englishPages);
     pageLanguage.value = settings.englishPages || "yes";
     pageLanguage.addEventListener("change", async () => {
-      settings = await TorWindow.saveSettings({ englishPages: pageLanguage.value });
+      try {
+        settings = await TorWindow.saveSettings({ englishPages: pageLanguage.value });
+      } catch (e) {
+        console.error("Sadim Tor:", e);
+      }
     });
     // The question belongs to the Tor window, where it takes effect; a
     // normal window only shows the answer once there is one.
     if (!settings.englishPages && torInstance) {
       show("language", true);
       let answer = async value => {
-        settings = await TorWindow.saveSettings({ englishPages: value });
-        pageLanguage.value = value;
-        show("language", false);
-        show("page-language", true);
-        pageLanguage.focus();
+        try {
+          settings = await TorWindow.saveSettings({ englishPages: value });
+          pageLanguage.value = value;
+          show("language", false);
+          show("page-language", true);
+          pageLanguage.focus();
+        } catch (e) {
+          console.error("Sadim Tor:", e);
+        }
       };
       $("language-english").addEventListener("click", () => answer("yes"));
       $("language-own").addEventListener("click", () => answer("no"));
@@ -327,10 +364,7 @@ async function initBridges() {
   });
 }
 
-if (TorWindow.isTorInstance) {
-  initTorInstance();
-} else {
-  initMainInstance();
-}
-initSettings(TorWindow.isTorInstance);
-initBridges();
+const logError = e => console.error("Sadim Tor:", e);
+(TorWindow.isTorInstance ? initTorInstance() : initMainInstance()).catch(logError);
+initSettings(TorWindow.isTorInstance).catch(logError);
+initBridges().catch(logError);

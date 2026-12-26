@@ -11,7 +11,7 @@
          <div class="wordmark"></div>
 --- a/browser/components/privatebrowsing/content/aboutPrivateBrowsing.js
 +++ b/browser/components/privatebrowsing/content/aboutPrivateBrowsing.js
-@@ -239,6 +239,28 @@
+@@ -239,6 +239,34 @@
      return;
    }
  
@@ -28,12 +28,18 @@
 +      timeStyle: "short",
 +      numberingSystem: digits,
 +    });
++    let timer = 0;
 +    const tick = () => {
++      clearTimeout(timer);
++      if (document.hidden) {
++        return;
++      }
 +      const now = new Date();
 +      clock.textContent = format.format(now);
 +      clock.dateTime = now.toISOString();
-+      setTimeout(tick, 60000 - (now.getTime() % 60000) + 50);
++      timer = setTimeout(tick, 60000 - (now.getTime() % 60000) + 50);
 +    };
++    document.addEventListener("visibilitychange", tick);
 +    tick();
 +  });
 +
