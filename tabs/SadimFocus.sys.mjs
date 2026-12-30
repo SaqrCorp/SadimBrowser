@@ -90,6 +90,12 @@ export const FOCUS_BUTTON_ID = "sadim-focus-button";
 
 /** The root's attributes: the full line out ("true", or "leaving" while it folds) and the sidebar out. */
 const GROWN = "sadim-focus-grown";
+/**
+ * How long the line stays out after the mode is turned on (owner, 2026-12-30: "being shown nothing on entry is the part
+ * that reads as broken"). It is the same 2 s the page's title keeps on the line (FOCUS_LINE.TITLE), because both are
+ * the same kind of moment: something to read, then the window gets out of the way.
+ */
+const ENTER_REVEAL = 2000;
 const SIDE = "sadim-focus-side";
 
 /** What on the line does not bring the full line: its buttons, which the pointer goes to in order to press them. */
@@ -194,6 +200,13 @@ export const SadimFocus = {
     chip.setAttribute("aria-haspopup", "menu");
     chip.setAttribute("removable", "false");
     chip.addEventListener("command", event => {
+      // At rest the chip is the mode's only mark and its way in: a press brings the line out, without the wait the
+      // pointer's own reveal has (owner, 2026-12-30). With the line out the chip does what it always did, and opens the
+      // list of tabs.
+      if (!doc.documentElement.hasAttribute(GROWN)) {
+        this.revealLine(win);
+        return;
+      }
       win.gTabsPanel.init();
       win.PanelUI.showSubView(win.gTabsPanel.kElements.allTabsView, chip, event);
     });
@@ -219,6 +232,18 @@ export const SadimFocus = {
     doc.l10n.setAttributes(leave, "sadim-focus-leave", { shortcut: this.shortcut() });
     // Inside the main menu's item, so it stays beside the menu when Firefox moves the line's items between layouts.
     doc.getElementById("PanelUI-button").prepend(leave);
+  },
+
+  /**
+   * Brings the line out from the chip. The pointer's reveal waits for the pointer to rest at the top; a press is
+   * already the answer to "where am I", so it is not made to wait for anything.
+   */
+  revealLine(win) {
+    const root = win.document.documentElement;
+    if (!root.hasAttribute("sadim-focus")) {
+      return;
+    }
+    root.setAttribute(GROWN, "true");
   },
 
   /** "Focus mode", a checkbox showing its key, in the tab, page and toolbar context menus and in View. */
@@ -269,6 +294,8 @@ export const SadimFocus = {
     let revealing = null;
     let hideTimer = null;
     let leaveTimer = null;
+    // The line's moment on entry (ENTER_REVEAL).
+    let enterTimer = null;
     // Escape, or turning focus mode on, sends the frame away, and the top and the edge bring nothing in until the
     // pointer has left them: a pointer still on the focus button does not grow the line it just thinned.
     let held = false;
@@ -282,6 +309,10 @@ export const SadimFocus = {
     const hasSidebar = () => !!sidebar && !sidebar.hidden;
     const sidebarSide = () => ({ rtl: win.RTL_UI, positionEnd: !!sidebar?.hasAttribute("sidebar-positionend") });
     const inside = node => !!node && frame.some(part => part.contains(node));
+    // A field keeps Escape for itself: the address bar puts the address back, a search empties, a comment box stops
+    // editing. Anywhere else Escape is the window's, and in focus mode the window's Escape leaves the mode.
+    const fieldHasKey = node =>
+      !!node && (node.closest?.("input, textarea, [contenteditable], [contenteditable='true']") || win.gURLBar.focused);
     const popupOpen = () =>
       [...doc.querySelectorAll("menupopup, panel")].some(
         popup =>
@@ -488,15 +519,18 @@ export const SadimFocus = {
             pinned = true;
             show({ line: true, side: true });
           }
-        } else if (event.key == "Escape" && (out() || revealing) && !popupOpen() && !win.gURLBar.focused) {
-          cancelReveal();
-          // Escape in the field is the field's own: it puts the address back first.
-          const focused = inside(doc.activeElement);
-          hide();
+        } else if (event.key == "Escape" && !popupOpen() && !fieldHasKey(doc.activeElement)) {
+          // Escape leaves the mode (owner, 2026-12-30: the line folding back left a person with no visible way out, and
+          // the leave button lives inside the line that had just gone). A menu or a panel keeps its Escape, and so does
+          // a text field, where Escape is the field's own: it puts the address back, or empties the search.
+          event.preventDefault();
+          event.stopPropagation();
+          win.clearTimeout(enterTimer);
+          enterTimer = null;
+          hide({ instant: true });
           held = true;
-          if (focused) {
-            win.gBrowser.selectedBrowser.focus();
-          }
+          win.gBrowser.selectedBrowser.focus();
+          this.toggle();
         }
       },
       { capture: true }
@@ -606,6 +640,18 @@ export const SadimFocus = {
           }
           flip(before, active);
         }
+        if (active) {
+          // Entering, the line is out for a moment and then folds to the chip: a mode that shows nothing on entry can
+          // only be remembered, and the chip is what is left to recognise it by (owner, 2026-12-30).
+          win.clearTimeout(enterTimer);
+          root.setAttribute(GROWN, "true");
+          enterTimer = win.setTimeout(() => {
+            enterTimer = null;
+            if (!busy()) {
+              hide();
+            }
+          }, ENTER_REVEAL);
+        }
         if (active && !bool(PREFS.focusHintShown, false) && win == Services.wm.getMostRecentBrowserWindow()) {
           this.showHint(win, before ? FOCUS_MOTION.MOVE : 0);
         }
@@ -633,6 +679,7 @@ export const SadimFocus = {
         cancelReveal();
         cancelHide();
         win.clearTimeout(leaveTimer);
+        win.clearTimeout(enterTimer);
         strip.disconnect();
         attributes.disconnect();
         Services.prefs.removeObserver(PREFS.focus, onFocusPref);

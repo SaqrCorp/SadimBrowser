@@ -179,12 +179,25 @@
       display: none;
     }
 
-    /* At rest the line is the host alone: the tab count, the leave button and the menu come in with the line, where
-       the pointer at the top of the window brings it */
-    #sadim-focus-tabs,
+    /* At rest the leave button and the menu come in with the line, where the pointer at the top of the window brings
+       it. The chip stays: dimmed, at the line's start, with the tab count, because a mode that leaves nothing on screen
+       can only be remembered and not recognised (owner, 2026-12-30), and a press on it is the way back to the line. */
     #sadim-focus-leave,
     #PanelUI-button {
       display: none;
+    }
+
+    #sadim-focus-tabs {
+      display: flex;
+      opacity: 0.5;
+
+      &:is(:hover, :focus-visible) {
+        opacity: 1;
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+        transition: opacity 150ms cubic-bezier(0.3, 0, 1, 1);
+      }
     }
 
     /* Back and reload wait at the line's start, 1 px wide so the keyboard still reaches them, and come in near it */

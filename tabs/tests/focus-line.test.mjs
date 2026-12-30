@@ -152,7 +152,62 @@ test('the page takes the window: the line floats over it, and the line at rest i
   );
   assert.match(
     section,
-    /#sadim-focus-tabs,\s*#sadim-focus-leave,\s*#PanelUI-button \{\s*display: none;\s*\}/,
-    'at rest the line carries the host and nothing else; the buttons come in with the line'
+    /#sadim-focus-leave,\s*#PanelUI-button \{\s*display: none;\s*\}/,
+    'at rest the line carries the host and nothing else; the leave button and the menu come in with the line'
+  );
+});
+
+test('at rest the chip stays, dimmed: the mode has something to recognise it by, and a way back in', () => {
+  // Owner, 2026-12-30: a mode that leaves nothing on screen can only be remembered. The chip is the tab count, dimmed
+  // at the line's start, and a press on it brings the line out.
+  assert.match(
+    section,
+    /#sadim-focus-tabs \{\s*display: flex;\s*opacity: 0\.5;/,
+    'the chip is drawn at rest, dimmed'
+  );
+  assert.match(
+    section,
+    /#sadim-focus-tabs \{[\s\S]{0,400}?&:is\(:hover, :focus-visible\) \{\s*opacity: 1;/,
+    'and comes up to full strength under the pointer or the keyboard'
+  );
+  assert.match(
+    focus,
+    /if \(!doc\.documentElement\.hasAttribute\(GROWN\)\) \{\s*this\.revealLine\(win\);\s*return;/,
+    'a press on the chip brings the line out instead of opening the tab list'
+  );
+  assert.match(
+    focus,
+    /revealLine\(win\) \{[\s\S]{0,300}?root\.setAttribute\(GROWN, "true"\);/,
+    'and the line it brings out is the line the pointer would have brought'
+  );
+});
+
+test('Escape leaves the mode, and the fields and menus keep their own Escape', () => {
+  // Owner, 2026-12-30: the line folding back left a person in a mode with no visible way out - the leave control lives
+  // inside the line that had just gone. One press of Escape leaves; a menu, a panel or a text field keeps its Escape.
+  assert.match(
+    focus,
+    /event\.key == "Escape" && !popupOpen\(\) && !fieldHasKey\(doc\.activeElement\)/,
+    'Escape leaves when nothing else has it'
+  );
+  assert.match(
+    focus,
+    /fieldHasKey\(doc\.activeElement\)\) \{[\s\S]{0,1400}?this\.toggle\(\);/,
+    'and the mode goes off'
+  );
+  assert.match(
+    focus,
+    /const fieldHasKey = node =>[\s\S]{0,200}?closest\?\.\("input, textarea, \[contenteditable\]/,
+    'a text field keeps Escape: the address puts the address back, a search empties'
+  );
+});
+
+test('entering shows the line for a moment, then it folds to the chip', () => {
+  // Owner, 2026-12-30: being shown nothing on entry is the part that reads as broken.
+  assert.match(focus, /const ENTER_REVEAL = 2000;/, "the moment is the line's own 2 s");
+  assert.match(
+    focus,
+    /if \(active\) \{[\s\S]{0,400}?root\.setAttribute\(GROWN, "true"\);\s*enterTimer = win\.setTimeout\(\(\) => \{\s*enterTimer = null;\s*if \(!busy\(\)\) \{\s*hide\(\);/,
+    'entering brings the line out, and it folds again unless the pointer is on it'
   );
 });
