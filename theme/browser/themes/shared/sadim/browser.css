@@ -699,6 +699,23 @@
       }
     }
 
+    /* The Profiles row (appMenu-empty-profiles-button, or appMenu-profiles-button from the second profile on) is the
+       first row under the tiles, and the run's own top treatment above is keyed on a toolbarseparator standing before
+       the row in the document. This row has none: its previous sibling is the account row, which is hidden when nobody
+       is signed in, and the tiles are drawn above it by order: -1 rather than by standing there. So it met the tiles
+       flush, with a flat top and no gap (owner, 2026-12-30, from his crop of the menu). The same 4 px and the same
+       10 px corners the separator rule gives a run's first row, measured in a window: the gap goes from 0 to 4 px and
+       the corner from 0 to 10 px. */
+    > :is(#appMenu-empty-profiles-button, #appMenu-profiles-button):not([hidden]) {
+      margin-block-start: 4px;
+
+      &::before {
+        inset-block-start: -4px;
+        border-start-start-radius: 10px;
+        border-start-end-radius: 10px;
+      }
+    }
+
     > :is(#appMenu-zoom-controls, #appMenu-quit-button2) {
       margin-inline: 4px;
     }
