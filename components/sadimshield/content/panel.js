@@ -275,9 +275,19 @@ var gSadimShieldPanel = {
     // own openPopup shows the main view (it sets [visible] on it, and panelUI-shared.css collapses a panelview that
     // is not [visible]). Opened directly, the panel reached state=open with a 2x2 box and painted nothing while its
     // content was built and correct: build 153.9.0.1a0, measured 2026-12-22.
-    PanelMultiView.openPopup(panel, anchor, "bottomright topright", 0, 4, false, false, event).catch(e =>
-      console.error("SShield: the panel did not open", e)
-    );
+    // The options object, not the old positional arguments: in ESR 153 PanelMultiView.openPopup is
+    // (anchor, options, ...) and hands `options` straight to the panel's own openPopup, so a position string passed in
+    // that slot is dropped, the trigger event is dropped with it, and the main view is never marked visible. Measured
+    // on build 153.9.0.1a0, 2026-12-30: the shipped call left the panel at state "showing", 2x2 pixels, panelview
+    // [visible] false; this call on the same window left it open at 342x238 with the view visible.
+    PanelMultiView.openPopup(panel, anchor, {
+      position: "bottomright topright",
+      x: 0,
+      y: 4,
+      isContextMenu: false,
+      allowEvents: false,
+      triggerEvent: event,
+    }).catch(e => console.error("SShield: the panel did not open", e));
   },
 
   /** Everything SShield stopped on the page: the figure on the button, in the shield panel and in the site panel. */
