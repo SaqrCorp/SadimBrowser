@@ -87,6 +87,16 @@
     :has(#tabbrowser-tabs[orient="vertical"][expanded]) #nav-bar #new-tab-button {
     display: none;
   }
+
+  /* One new tab button at the top of the strip, which is where the owner put it (2026-12-30): the head's plus is the
+     window's, and Firefox's "+ New Tab" row at the end of the list goes while the head is drawn. Keyed on the same
+     state as the head, so a sidebar collapsed to its launcher keeps the list's row and the toolbar's + exactly as it
+     does today, and the window is never left without a new tab button. */
+  :root:not([customizing]):has(#sidebar-container[sidebar-launcher-expanded]:not([hidden]))
+    :has(#tabbrowser-tabs[orient="vertical"][expanded])
+    :is(#vertical-tabs-newtab-button, #tabbrowser-arrowscrollbox-periphery > #tabs-newtab-button) {
+    display: none;
+  }
 }
 
 /* ---------------------------------------------------------------------------------------------------------------
@@ -860,9 +870,11 @@
     }
   }
 
-  /* The head: the space's chip and, beside it, the button that adds a space. Both belong to the space switcher, not
-     to the list of tabs (owner, 2026-12-21: "الترتيب الطبيعي يعم"): a row that adds a tab lives with the tabs, a
-     control that changes which space you are in lives with the space. */
+  /* The head: the strip's top row, above the list. It holds the button that adds a tab and, beside it, the space's
+     chip (SadimSpaces.buildChips builds the row, buildNewTabButton makes the tab's plus; 2026-12-30: the tab plus
+     belongs at the top of the strip, in the row that already holds the chip, rather than at the end of a list that
+     grows downwards). Adding a space is not in this row: it is the card in the chip's panel, the owner's choice of
+     2026-12-22. */
   #sidebar-container[sidebar-launcher-expanded] > #sadim-space-head:not([hidden]) {
     display: flex;
     align-items: center;
@@ -981,13 +993,13 @@
 }
 
 @media -moz-pref("sidebar.verticalTabs") {
-  #sidebar-container[sidebar-launcher-expanded] > #sadim-space-head > #sadim-space-new:not([hidden]) {
+  #sidebar-container[sidebar-launcher-expanded] > #sadim-space-head > #sadim-space-head-newtab:not([hidden]) {
     display: flex;
   }
 }
 
 @media not ((forced-colors) or (prefers-contrast)) {
-  :root:not([lwtheme]) #sadim-space-head > #sadim-space-new:not([hidden]):hover {
+  :root:not([lwtheme]) #sadim-space-head > #sadim-space-head-newtab:not([hidden]):hover {
     background-color: var(--sadim-room-hover);
     color: var(--sadim-on-room);
   }
