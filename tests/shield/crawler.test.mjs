@@ -165,7 +165,7 @@ test("a list source can name a bearer token in the environment, and never writes
 });
 
 test("the Worker's README names its one-time steps", () => {
-  const readme = read("shield/crawler-worker/README.md");
+  const readme = read("docs/SHIELD-CRAWLER-WORKER.md");
   const deploy = read(".github/workflows/shield-crawler-deploy.yml");
   for (const name of ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID", "SHIELD_CRAWLER_TOKEN", "TURNSTILE_SECRET_KEY", "SHIELD_TURNSTILE_SITE_KEY", "SHIELD_CRAWLER_ENABLED"]) {
     assert.ok(readme.includes(name), `README: ${name}`);
