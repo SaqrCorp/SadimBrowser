@@ -1,0 +1,75 @@
+Sadim: the New space dialog names itself, its colour and icon rows hold their columns, and the empty grey slot is gone.
+Firefox draws the dialog's heading from the window that opens it as a subdialog with a header; Sadim opens it from the
+sidebar (tabs/SadimSpaces.sys.mjs, win.gDialogBox.open), where nothing draws one, so the dialog now carries a heading of
+its own in the words the space menu already uses (sadim-spaces-new-name, both languages). Its swatches were a
+space-between flex, so at this width nine sat in the first row and the rest were left over: ten colours made nine and
+one, thirteen icons nine and four. They now take a grid whose column count divides its list, five for the colours and
+six for the icons, and the icon named "circle", which drew as a plain disc with no glyph, is out of the service's list,
+leaving twelve (owner, 2026-12-30).
+
+--- a/browser/components/preferences/dialogs/containers.xhtml
++++ b/browser/components/preferences/dialogs/containers.xhtml
+@@ -29,6 +29,7 @@
+         href="chrome://browser/skin/preferences/containers-dialog.css"
+       />
+       <html:link rel="localization" href="browser/preferences/containers.ftl" />
++      <html:link rel="localization" href="browser/sadim/tabs.ftl" />
+     </linkset>
+ 
+     <script src="chrome://global/content/adjustableTitle.js" />
+@@ -43,6 +44,7 @@
+     <script src="chrome://browser/content/preferences/dialogs/containers.js" />
+ 
+     <html:form id="containerForm">
++      <html:h1 id="sadim-container-heading" data-l10n-id="sadim-spaces-new-name"/>
+       <html:moz-input-text
+         id="name"
+         name="name"
+--- a/browser/themes/shared/preferences/containers-dialog.css
++++ b/browser/themes/shared/preferences/containers-dialog.css
+@@ -4,6 +4,15 @@
+ 
+ @import url("chrome://browser/content/usercontext/usercontext.css");
+ 
++/* Sadim: the dialog's own heading. Firefox draws one from the window that opens the dialog as a subdialog with a
++   header; Sadim opens it from the sidebar, where nothing draws that header, so the dialog names itself (owner,
++   2026-12-30: "nothing on it says what it is for"). The words are the space menu's own, sadim-spaces-new-name. */
++#sadim-container-heading {
++  margin: 0;
++  font-size: 1.1em;
++  font-weight: var(--font-weight-semibold);
++}
++
+ #name::part(label) {
+   font-weight: var(--font-weight-semibold);
+ }
+@@ -16,8 +25,18 @@
+   gap: var(--space-large);
+ }
+ 
++/* Sadim: the swatches sit in a grid whose columns divide the list, so a row is never left with one item in it. Ten
++   colours go five and five, twelve icons six and six; Firefox's space-between flex put nine in the first row and the
++   remainder alone (owner, 2026-12-30). */
+ .swatches::part(inputs) {
+-  justify-content: space-between;
++  display: grid;
++  grid-template-columns: repeat(6, auto);
++  justify-content: start;
++  gap: var(--space-small);
++}
++
++#colorSwatches::part(inputs) {
++  grid-template-columns: repeat(5, auto);
+ }
+ 
+ .swatch {
+--- a/toolkit/components/contextualidentity/ContextualIdentityService.sys.mjs
++++ b/toolkit/components/contextualidentity/ContextualIdentityService.sys.mjs
+@@ -107,7 +107,6 @@
+   { name: "pet", l10nId: "user-context-icon-pet" },
+   { name: "tree", l10nId: "user-context-icon-tree" },
+   { name: "chill", l10nId: "user-context-icon-chill" },
+-  { name: "circle", l10nId: "user-context-icon-circle" },
+   { name: "fence", l10nId: "user-context-icon-fence" },
+ ];
+ 
