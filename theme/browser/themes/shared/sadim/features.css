@@ -227,6 +227,12 @@
  * fails on most cameras. The canvas is drawn at 240 device pixels and shown at 240 CSS pixels, so a module stays whole.
  */
 #sadim-qr-button {
+  /* A toolbarbutton, so the panel has a real anchor to hang from (SadimQrButton.sys.mjs `anchorFor`): these resets keep
+     the same 24 px mark the plain box drew, with no button chrome around it. */
+  appearance: none;
+  padding: 0;
+  border: none;
+  background: transparent;
   list-style-image: url(chrome://browser/skin/sadim/icons/scan.svg);
   -moz-context-properties: fill;
   fill: currentColor;

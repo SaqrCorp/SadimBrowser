@@ -65,6 +65,9 @@ function makePanel(doc) {
   const panel = doc.createXULElement("panel");
   panel.id = QR_PANEL_ID;
   panel.setAttribute("type", "arrow");
+  // Flip to the other side of the button when the panel would leave the window: the button sits at the address bar's
+  // inline end, so a panel drawn to its outer side is cut by the window edge (owner's screenshot, 2026-12-30).
+  panel.setAttribute("flip", "both");
   panel.setAttribute("role", "dialog");
   doc.l10n.setAttributes(panel, "sadim-qr-panel-title");
   const box = doc.createElementNS("http://www.w3.org/1999/xhtml", "div");
@@ -80,6 +83,17 @@ function makePanel(doc) {
   return { panel, canvas };
 }
 
+/**
+ * The element the panel hangs from. The button, once it has a box to measure; before that (a window still laying out,
+ * or an action bar that is hidden) the row it sits in, which is always drawn: an anchor with no box makes Firefox open
+ * the popup at the pointer instead, which is how it ends up outside the window.
+ */
+export function anchorFor(button, actions) {
+  const rect = button?.getBoundingClientRect?.();
+  const measured = rect && rect.width > 0 && rect.height > 0;
+  return measured ? button : (actions ?? button);
+}
+
 export const SadimQrButton = {
   init(win) {
     const doc = win?.document;
@@ -90,10 +104,12 @@ export const SadimQrButton = {
     if (!actions) {
       return;
     }
-    const button = doc.createXULElement("box");
+    // A real button, not a plain box: a box is not an anchor Firefox measures, so a panel opened on one can fall back
+    // to the pointer and run off the window edge (owner's screenshot, 2026-12-30). A toolbarbutton is what the other
+    // page actions beside it are, it carries the tooltip, and `openPopup` gets a box it can place against.
+    const button = doc.createXULElement("toolbarbutton");
     button.id = QR_BUTTON_ID;
     button.className = "sadim-qr-button";
-    button.setAttribute("role", "button");
     button.setAttribute("tabindex", "0");
     doc.l10n.setAttributes(button, "sadim-qr-button");
     const { panel, canvas } = makePanel(doc);
@@ -103,7 +119,7 @@ export const SadimQrButton = {
       if (!paint(canvas, url)) {
         return;
       }
-      panel.openPopup(button, "bottomright topright");
+      panel.openPopup(anchorFor(button, actions), "bottomright topright");
       event?.preventDefault();
     };
     button.addEventListener("command", open);
