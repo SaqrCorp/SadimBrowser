@@ -8,7 +8,7 @@ How decisions are made is described in [GOVERNANCE.md](GOVERNANCE.md).
 
 ## Before you start
 
-- Read [README.md](../README.md) and [docs/ENGINEERING.md](../docs/ENGINEERING.md).
+- Read [README.md](../README.md).
 - **Bugs and small fixes:** open a pull request directly. Link the issue if
   there is one.
 - **Features and larger changes** (a new dependency, a new top-level
@@ -29,7 +29,7 @@ How decisions are made is described in [GOVERNANCE.md](GOVERNANCE.md).
   result, the next action is one click. Text inside the browser is
   instructions and results, never selling Sadim. The website keeps Download
   one click away. Judge a change by the steps and seconds from opening Sadim
-  to being on the page. Details: `docs/DESIGN.md`, "Task first".
+  to being on the page.
 - Every public claim points to something that exists.
 - Every dependency gets a one-line reason in `docs/DEPENDENCIES.md`.
 - Report results honestly. Never claim something works that was not run.

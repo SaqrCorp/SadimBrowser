@@ -51,7 +51,7 @@ Token endpoints compare `SHIELD_CRAWLER_TOKEN` in constant time. With no token s
 
 Once `server.json` names the form's address on Saqr Tech's own domain (`canonical.reportURL`), `GET /report` on any other
 host answers 301 there with the same `?site=`. Every other path answers on every host, with no redirect: installed
-browsers and the GitHub jobs call them at the workers.dev host (`docs/LAUNCH-RUNBOOK.md`).
+browsers and the GitHub jobs call them at the workers.dev host.
 
 ### Reports
 

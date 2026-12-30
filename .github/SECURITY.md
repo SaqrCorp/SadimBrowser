@@ -40,8 +40,7 @@ first.
 
 ## Security model
 
-How Sadim is protected, its requirements and the latest audit's findings are in
-[docs/SECURITY.md](../docs/SECURITY.md). This file stays the reporting policy.
+This file is the reporting policy. How Sadim is protected, its requirements and the latest audit's findings are kept with the project's internal documentation.
 
 ## Supported versions
 

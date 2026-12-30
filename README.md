@@ -63,12 +63,6 @@ scripts/apply.sh engine linux-x86_64    # or windows-x86_64 (cross-compiled from
 cd engine && ./mach configure && ./mach build && ./mach package-multi-locale --locales en-US ar
 ```
 
-What each step does, and how to add a preference, a patch, a string or an icon:
-[docs/ENGINEERING.md](docs/ENGINEERING.md). How a release ships: [docs/RELEASING.md](docs/RELEASING.md) and
-[docs/RELEASING-UPDATES.md](docs/RELEASING-UPDATES.md). The website and its Worker:
-[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Launch steps:
-[docs/LAUNCH-RUNBOOK.md](docs/LAUNCH-RUNBOOK.md).
-
 ## Test
 
 Most checks need no browser build. CI runs them on every pull request that touches their folder:
@@ -82,7 +76,7 @@ node --test tests/shield/*.test.mjs                    # SShield (and cargo test
 node site/build.mjs && node --test site/tests/*.test.mjs   # the website
 ```
 
-The full list, by workflow, is in [docs/ENGINEERING.md](docs/ENGINEERING.md#tests). Checks that drive a built
+Checks that drive a built
 browser (`tests/shield/smoke.py`, `tests/performance/`, `tests/bench/`) run by hand.
 
 ## Repository layout
@@ -157,8 +151,7 @@ not licensed under the MPL.
 
 ### البناء من المصدر
 
-يحتاج البناء إلى لينكس وقرابة ٤٠ غيغابايت فارغة وبضع ساعات. الأوامر في قسم "Build from source" أعلاه، وشرح كل خطوة في
-[docs/ENGINEERING.md](docs/ENGINEERING.md).
+يحتاج البناء إلى لينكس وقرابة ٤٠ غيغابايت فارغة وبضع ساعات. الأوامر في قسم "Build from source" أعلاه.
 
 ### سياسة توقيع الشيفرة
 
