@@ -121,6 +121,21 @@ export const SadimWaslPanel = {
     // Crossing the threshold changes the mode, and Escape closes a floating panel: it has no splitter to grab and it
     // covers the page, so the keyboard is the way out that does not need a pointer.
     win.addEventListener("resize", () => this.layout(win));
+    // A sidebar that opens, closes or is dragged changes the room the panel has without resizing the window, so the
+    // panel measures again on the sidebar's own state and not only on the window's (owner, 2026-12-30: a panel opened
+    // beside the sidebar was cut at the edge, and the fix held only until the sidebar was toggled). One observer for
+    // both boxes, because the launcher strip and the sidebar each take width in the row the panel shares.
+    const sidebarObserver = new win.MutationObserver(() => this.layout(win));
+    for (const id of ["sidebar-box", "sidebar-container"]) {
+      const box = doc.getElementById(id);
+      if (box) {
+        sidebarObserver.observe(box, {
+          attributes: true,
+          attributeFilter: ["hidden", "style", "width", "sidebar-launcher-expanded"],
+        });
+      }
+    }
+    win.addEventListener("unload", () => sidebarObserver.disconnect(), { once: true });
     win.addEventListener("keydown", event => {
       // Escape closes the panel, docked or floating (owner, 2026-12-22: it left the docked one open, so a keyboard had
       // no way out). Same routine as the close icon and the toolbar button - there is one way to close, not two.
