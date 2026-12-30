@@ -332,11 +332,14 @@ class Critique(unittest.TestCase):
         self.assertNotIn('"browser_action"', manifest)
         self.assertNotIn('"commands"', manifest)
         self.assertFalse((REPO / "patches/0155-sadim-sidebar-wasl-icon.patch").exists())
-        css = (REPO / "theme/browser/themes/shared/sadim/browser.css").read_text(encoding="utf-8")
+        # 2026-12-30: the entry is Sadim's own widget now, so the mark is drawn by the toolbar's stylesheet (tabs.css)
+        # rather than over an add-on's button, and the rule that dressed that button left browser.css with it.
+        css = (REPO / "tabs/tabs.css").read_text(encoding="utf-8")
         self.assertRegex(
             css,
-            r'#wasl-button \{\s*list-style-image: url\("chrome://browser/skin/sadim/wasl\.svg"\);',
+            r'#sadim-wasl-button \{\s*list-style-image: url\("chrome://browser/skin/sadim/wasl\.svg"\);',
         )
+        self.assertNotIn("#wasl-button {", (REPO / "theme/browser/themes/shared/sadim/browser.css").read_text(encoding="utf-8"))
         for path in sorted(REPO.glob("patches/*.patch")):
             text = path.read_text(encoding="utf-8")
             self.assertNotIn('view="wasl_sadim-sidebar-action"]', text, f"{path.name} still dresses a sidebar Wasl button")
