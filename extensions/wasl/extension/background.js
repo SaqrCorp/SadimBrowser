@@ -198,12 +198,10 @@ async function accountRequest(request, windowId) {
 }
 
 /**
- * The button (owner, 2026-12-21): the panel is docked in Sadim's own sidebar, so the click asks the frame to open or
- * close it in that window rather than opening a popup. The frame owns the box; the add-on owns the page in it.
+ * No toolbar button here since 2026-12-30: Wasl's button is Sadim's own (SadimWaslPanel.initButton), so the manifest
+ * carries no browser_action and this file has no click handler to route. The frame still owns the box and this add-on
+ * still owns the page in it; the frame's togglePanel stays as the add-on's door to that box.
  */
-browser.browserAction.onClicked.addListener(tab => {
-  browser.sadimWasl.togglePanel({ windowId: tab?.windowId }).catch(() => {});
-});
 
 /* Requests from the panel */
 

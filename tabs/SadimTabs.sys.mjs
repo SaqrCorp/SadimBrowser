@@ -58,14 +58,17 @@ export { TABS_FTL };
  * true from the first tidy). Raise TIDY_VERSION whenever the order changes.
  */
 const TOOLBAR_TIDY_VERSION = "sadim.toolbar.tidyVersion";
-/** The current tidy: 4 takes the sidebar button out of the toolbar while vertical tabs are off (2026-12-30: the owner
+/** The current tidy: 5 is Wasl's own button at the row's end beside Sadim's menu, with the add-on's action dropped
+ * (2026-12-30: the owner asked for the button to stop being the add-on's, and an action placed by CustomizableUI's
+ * extension area came after the strip's buttons in vertical tabs). 4 takes the sidebar button out of the toolbar while
+ * vertical tabs are off (2026-12-30: the owner
  * asked why the button exists, and the widget behind it has no implementation in this build, so a click on it does
  * nothing - see tidyNavbar). 3 was the sidebar button at the row's start, ahead of Back, where
  * browser.uiCustomization.state lists it (owner, 2026-12-21: "رجع زرار ال sidebar مكانه القديم", "رجعه لمكانه الاصلي
  * الي علي الشمال"). 2 was the button at the row's end, ahead of the menu (owner, 2026-12-20), and the return to the
  * start changed tidyNavbar without raising this number, so a profile that had tidied at 2 - his, after the 2026-12-20
  * build - kept the row of 2 and would have shown the button in the wrong place again. */
-export const TIDY_VERSION = 4;
+export const TIDY_VERSION = 5;
 
 export const SadimTabs = {
   init(win) {
@@ -231,6 +234,8 @@ export const SadimTabs = {
     const { CustomizableUI } = win;
     const area = CustomizableUI.AREA_NAVBAR;
     const vertical = Services.prefs.getBoolPref(PREFS.verticalTabs, false);
+    // The button has to exist before the row is ordered: a widget the area has never seen cannot be moved into it.
+    SadimWaslPanel.initButton();
     this.placeSidebarButton(win, vertical);
     const placements = CustomizableUI.getWidgetIdsInArea(area);
     const tidy = tidyNavbar(placements, { vertical });

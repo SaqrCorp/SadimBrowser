@@ -626,6 +626,15 @@ export function nearLineStart({ x, y }, { left, right, top, bottom }, reach = FO
 /** The only widgets the toolbar may hold before the address bar. */
 export const NAVBAR_START = Object.freeze(["back-button", "forward-button", "stop-reload-button"]);
 
+/** Wasl's button, ours since 2026-12-30 (features/SadimWaslPanel.sys.mjs, initButton). */
+export const WASL_BUTTON = "sadim-wasl-button";
+/**
+ * The add-on's own toolbar action, which this build no longer has: Wasl's button is Sadim's, so the manifest carries no
+ * browser_action (extensions/wasl/extension/manifest.json). A profile that still lists the action in
+ * browser.uiCustomization.state drops it here rather than carrying a widget with nothing behind it.
+ */
+export const WASL_ACTION = "wasl_sadim-browser-action";
+
 const isSpacer = id => /^customizableui-special-(spring|spacer|separator)\d*$/.test(id) || id == "vertical-spacer";
 
 /**
@@ -642,8 +651,8 @@ export function tidyNavbar(placements, { vertical = false } = {}) {
   // above on the widget that is not there. Filtering only when it is present
   // keeps the identity of the array, which is how tidyToolbar knows that
   // nothing moved.
-  const dropSidebar = !vertical && placements.includes("sidebar-button");
-  const kept = dropSidebar ? placements.filter(id => id != "sidebar-button") : placements;
+  const drop = id => id == WASL_ACTION || (!vertical && id == "sidebar-button");
+  const kept = placements.some(drop) ? placements.filter(id => !drop(id)) : placements;
   const urlbar = kept.indexOf("urlbar-container");
   if (urlbar < 0) {
     return kept;
@@ -671,6 +680,15 @@ export function tidyNavbar(placements, { vertical = false } = {}) {
     ...moved,
     ...after.slice(spring),
   ];
+  // Wasl's button ends the row, beside Sadim's menu: the menu is outside the customizable area and stands at the row's
+  // end, so the last widget in the area is the one that reads as "beside the menu". Placed by this rule rather than by
+  // where an extension widget landed (owner, 2026-12-30: the add-on's action came after the strip's buttons in vertical
+  // tabs instead of at the row's edge).
+  const wasl = tidy.indexOf(WASL_BUTTON);
+  if (wasl >= 0 && wasl != tidy.length - 1) {
+    tidy.splice(wasl, 1);
+    tidy.push(WASL_BUTTON);
+  }
   // Same row, same array: tidyToolbar moves widgets only when this is a new one.
   const same = tidy.length === kept.length && tidy.every((id, index) => id === kept[index]);
   return same ? kept : tidy;

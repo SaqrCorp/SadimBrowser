@@ -104,8 +104,10 @@ Run and Skip); the background runs it on the active tab of the panel's window an
 
 ## Shortcut
 
-Ctrl+Alt+W opens and closes the panel (`commands._execute_browser_action`; Command+Option+W on macOS, where Firefox
-reads Ctrl in a manifest as Command; unchecked on a macOS build, which Sadim does not make yet). Ctrl+Alt+X, Firefox's chatbot key, is not free: `browser.xhtml` keeps
+Ctrl+Alt+W opens and closes the panel. The key is Sadim's, not this add-on's: `key_sadimWaslPanel` in
+`tabs/SadimTabs.sys.mjs` (accel+alt W) calls the panel's own toggle, so the add-on carries no command and no
+`browser_action` since 2026-12-30 - the toolbar's button is Sadim's widget too (`features/SadimWaslPanel.sys.mjs`,
+`initButton`). Ctrl+Alt+X, Firefox's chatbot key, is not free: `browser.xhtml` keeps
 `<key id="viewGenaiChatSidebarKb" modifiers="accel,alt">` (key X from `browserSets.ftl`) whatever
 `browser.ml.chat.enabled` says, its handler in `browser-sets.js` swallows the key and only checks the pref inside, and
 the add-ons manager calls such a key a browser shortcut (`ShortcutUtils.isSystem`), so an add-on can never have it.

@@ -53,29 +53,40 @@ test('the manifest opens no channel from a page', () => {
   assert.equal(manifest.browser_specific_settings.gecko.id, 'wasl@sadim');
   assert.equal(manifest.version, '2.0.0');
   assert.equal(manifest.background.type, 'module');
-  // The panel is docked in Sadim's own sidebar (owner, 2026-12-21): no sidebar_action, and no popup either. The
-  // button asks the frame to toggle the box, and the box loads panel/panel.html itself.
+  // The panel is docked in Sadim's own sidebar (owner, 2026-12-21): no sidebar_action, and no popup either. Since
+  // 2026-12-30 there is no browser_action at all either: the toolbar's button is Sadim's own
+  // (features/SadimWaslPanel.sys.mjs, initButton), so this add-on has no toolbar door and nothing to route a click
+  // from. The frame's togglePanel stays as the add-on's door to the box, and the box loads panel/panel.html itself.
   assert.equal(manifest.sidebar_action, undefined);
-  assert.equal(manifest.browser_action.default_popup, undefined);
-  assert.match(
+  assert.equal(manifest.browser_action, undefined);
+  assert.equal(manifest.commands, undefined);
+  assert.doesNotMatch(
     readFileSync(new URL('../extension/background.js', import.meta.url), 'utf8'),
-    /browserAction\.onClicked\.addListener\([^)]*=>[\s\S]*?sadimWasl\.togglePanel\(\{ windowId: tab\?\.windowId \}\)/
+    /browserAction/,
+    'nothing in the add-on reaches for a toolbar action it no longer has'
   );
 });
 
-test('the manifest asks for the toolbar, because that is what places the button', () => {
-  // An add-on's button is placed by its own default_area, not by the browser's defaultPlacements: ExtensionActions
-  // falls back to "menupanel" when the manifest is silent (ExtensionActions.sys.mjs, BrowserActionBase), which put
-  // Wasl's button in the extensions panel on artifact fb92f5f (2026-12-21). Without this line the button is in the
-  // toolbar only for someone who dragged it there, and gone on the next profile.
-  assert.equal(manifest.browser_action.default_area, 'navbar');
+test("the toolbar's Wasl button is Sadim's own, not the add-on's", () => {
+  // Until 2026-12-30 the door was the add-on's browser_action, placed by its own default_area (ExtensionActions falls
+  // back to "menupanel" when the manifest is silent, which put it in the extensions panel on artifact fb92f5f). The
+  // owner asked for a real button of Sadim's (2026-12-30): one that the toolbar's own ordering rule places beside
+  // Sadim's menu, that tabs.css draws, and that shows whether the panel is open. So the manifest carries no action,
+  // and a hidden action is not left behind for someone to find and re-place.
+  assert.equal(manifest.browser_action, undefined);
+  const panel = readFileSync(new URL('../../../features/SadimWaslPanel.sys.mjs', import.meta.url), 'utf8');
+  assert.match(panel, /const BUTTON_ID = "sadim-wasl-button";/, 'the button has an id of Sadim\'s');
+  assert.match(panel, /lazy\.CustomizableUI\.createWidget\(\{[\s\S]*?defaultArea: lazy\.CustomizableUI\.AREA_NAVBAR/, 'it is a toolbar widget in the nav-bar');
+  assert.match(panel, /onCommand: event => this\.toggle\(event\.target\.ownerDocument\.defaultView\)/, 'its press runs the panel\'s own toggle');
 });
 
-test('the one shortcut opens the panel, on a key Sadim leaves free', () => {
-  // Ctrl+Alt+X is Firefox's chatbot key (viewGenaiChatSidebarKb in browser.xhtml), kept even with the chatbot off;
-  // Ctrl+Alt+C, U, R, N, Z and PageUp/PageDown are taken too (README, "Shortcut").
-  assert.deepEqual(Object.keys(manifest.commands), ['_execute_browser_action']);
-  assert.deepEqual(manifest.commands._execute_browser_action.suggested_key, { default: 'Ctrl+Alt+W' });
+test('the shortcut that opens the panel is Sadim\'s key, not the add-on\'s command', () => {
+  // Ctrl+Alt+W is bound in the browser, beside the toolbar button and the panel's own close control, so the add-on
+  // needs no command of its own: one shortcut, one owner, and no second binding to keep in step.
+  assert.equal(manifest.commands, undefined);
+  const tabs = readFileSync(new URL('../../../tabs/SadimTabs.sys.mjs', import.meta.url), 'utf8');
+  assert.match(tabs, /key\.setAttribute\("key", "W"\);[\s\S]{0,200}?modifiers", "accel,alt"/, 'the browser binds Ctrl+Alt+W');
+  assert.match(tabs, /key_sadimWaslPanel[\s\S]{0,400}?SadimWaslPanel\.toggle\(win\)/, 'and it opens the panel');
 });
 
 test('no code listens to other extensions or pages', () => {

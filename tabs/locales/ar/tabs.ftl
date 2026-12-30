@@ -199,3 +199,10 @@ sadim-split-close =
     .title = أغلق هذا الجانب
     .aria-label = أغلق هذا الجانب
 
+
+## وصل
+
+# زر شريط الأدوات الذي يفتح لوحة وصل إلى جانب الصفحة (SadimWaslPanel.initButton). يظهر مضغوطًا ما دامت اللوحة مفتوحة.
+sadim-wasl-button =
+    .label = وصل
+    .tooltiptext = وصل: رسائلك إلى جانب الصفحة

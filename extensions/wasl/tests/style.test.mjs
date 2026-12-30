@@ -44,7 +44,9 @@ test('the popup adds no Firefox style sheet to the panel', () => {
   // an author sheet. Its `html, body { font: caption }` put the system font (DejaVu Sans) at line-height normal on
   // the body, so the Arabic face below never drew a letter, and `body * { text-align: start }` and
   // `user-select: none` undid the panel's centring and text selection.
-  assert.equal(manifest.browser_action.browser_style, false);
+  // There is no browser_action any more (2026-12-30: the toolbar's Wasl button is Sadim's own, so the manifest carries
+  // no action at all); the rule stays for the surfaces the manifest can still grow.
+  assert.equal(manifest.browser_action, undefined);
   for (const key of ['browser_action', 'page_action', 'options_ui']) {
     if (manifest[key]) assert.equal(manifest[key].browser_style, false, key);
   }

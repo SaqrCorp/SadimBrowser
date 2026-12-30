@@ -91,11 +91,16 @@ class FreshProfile(unittest.TestCase):
         self.assertNotIn("browser.ml.chat.providers", self.prefs)
         self.assertFalse((REPO / "patches/0003-wasl-provider.patch").exists())
         self.assertTrue((REPO / "patches/0041-wasl-builtin-addon.patch").exists())
-        # The panel is docked in Sadim's own box now (features/SadimWaslPanel.sys.mjs), so the add-on has a browser
-        # action and no sidebar_action: the button and Ctrl+Alt+W both go through that one command.
+        # The panel is docked in Sadim's own box (features/SadimWaslPanel.sys.mjs), and since 2026-12-30 both doors are
+        # Sadim's: the toolbar button is our own widget (initButton) and Ctrl+Alt+W is our own key, so the add-on has
+        # neither a toolbar action nor a command to carry one.
         manifest = json.loads((REPO / "extensions/wasl/extension/manifest.json").read_text(encoding="utf-8"))
-        self.assertEqual(manifest["commands"]["_execute_browser_action"]["suggested_key"]["default"], "Ctrl+Alt+W")
         self.assertNotIn("sidebar_action", manifest)
+        self.assertNotIn("browser_action", manifest)
+        self.assertNotIn("commands", manifest)
+        tabs = (REPO / "tabs/SadimTabs.sys.mjs").read_text(encoding="utf-8")
+        self.assertIn('key.setAttribute("key", "W")', tabs)
+        self.assertIn('"key_sadimWaslPanel"', tabs)
 
     def test_ask_once_and_no_mozilla_messages(self):
         # The first run asks for the default browser; nothing asks again, and Firefox's promos stay off.

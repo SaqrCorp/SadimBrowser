@@ -207,3 +207,11 @@ sadim-split-close =
     .title = Close this side
     .aria-label = Close this side
 
+
+## Wasl
+
+# The toolbar button that opens Wasl's panel beside the page (SadimWaslPanel.initButton). It shows as pressed while
+# the panel is open.
+sadim-wasl-button =
+    .label = Wasl
+    .tooltiptext = Wasl: your messages beside the page
