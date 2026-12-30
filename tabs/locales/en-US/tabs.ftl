@@ -106,6 +106,10 @@ sadim-spaces-new-button =
     .aria-label = New space
 # Under the address bar when one of the spaces' commands fails.
 sadim-spaces-failed = Sadim could not do that. Try again, or set the spaces up from the containers in Settings.
+# The button in the sidebar's head that opens a new tab: the plus alone, at the top of the strip, so its name is for a
+# screen reader.
+sadim-spaces-newtab-button =
+    .aria-label = New tab
 # In the menu a tab opens on a right-click: the spaces the tab is not in, to move it to one of them.
 sadim-tabs-move-to-space =
     .label = Move to Space

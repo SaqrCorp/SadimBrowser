@@ -651,8 +651,59 @@ export const SadimSpaces = {
         event.stopPropagation();
         this.openSpaceMenu(win, chip, event);
       });
-      parent.prepend(chip);
+      if (id == "sadim-space-chip-side") {
+        // The sidebar's head: the button that adds a tab and, beside it, the space's chip. The row is the strip's own
+        // top, above the list (owner, 2026-12-30: the tab's plus belongs at the top of the strip, in the row that
+        // already holds the chip, and not at the end of a list that grows downwards). tabs/tabs.css draws the row,
+        // hides it when the sidebar is collapsed to its launcher, and hides Firefox's own "+ New Tab" row while this
+        // one is drawn, so the window has one new-tab button in the sidebar and it is at the top.
+        //
+        // Adding a space is not here and is not meant to be: it lives in the chip's panel, on the card after the rail
+        // of spaces (openChipMenu, #sadim-space-panel-new), which is the design the owner chose on 2026-12-22 when
+        // main's panel replaced the branch's button beside the chip.
+        const head = doc.createElement("div");
+        head.id = "sadim-space-head";
+        head.append(this.buildNewTabButton(win), chip);
+        parent.prepend(head);
+      } else {
+        parent.prepend(chip);
+      }
     }
+    // The head row goes with the chip it holds: a window that switched to the toolbar's row would otherwise keep an
+    // empty row at the top of its sidebar, and the tab's plus in it with nothing to stand beside.
+    const head = doc.getElementById("sadim-space-head");
+    if (head && !head.querySelector("#sadim-space-chip-side")) {
+      head.remove();
+    }
+  },
+
+  /**
+   * A tab, from the sidebar's head: the plus at the strip's top, in the row that holds the space's chip (owner,
+   * 2026-12-30: "the tab plus goes at the top of the strip, in the row that already holds the chip"). It runs
+   * Firefox's own new-tab command, so the tab lands in the window's space and carries the container Ctrl+T would give
+   * it, and there is no second way to open a tab to keep in step. The name is on the button for a screen reader: the
+   * button itself is the plus alone, at the chip's height and corner.
+   */
+  buildNewTabButton(win) {
+    const doc = win.document;
+    const button = doc.createElement("button");
+    button.type = "button";
+    button.id = "sadim-space-head-newtab";
+    // The space's own button carries the same shape (tabs.css, .sadim-space-new), so the row has one kind of plus
+    button.className = "sadim-space-new sadim-space-newtab";
+    doc.l10n.setAttributes(button, "sadim-spaces-newtab-button");
+    const icon = doc.createElement("img");
+    icon.className = "sadim-space-new-icon";
+    icon.setAttribute("src", ICON_URL("plus"));
+    icon.setAttribute("alt", "");
+    button.append(icon);
+    button.addEventListener("click", () => this.run(win, "New tab", () => this.openNewTab(win)));
+    return button;
+  },
+
+  /** A new tab, as Ctrl+T and the strip's own row make one: Firefox's command, not a copy of what it does. */
+  openNewTab(win) {
+    win.document.getElementById("cmd_newNavigatorTab")?.doCommand();
   },
 
   /**

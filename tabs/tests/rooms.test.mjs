@@ -309,7 +309,7 @@ test("a spaces command that fails says which one, where a person can see it", ()
   assert.equal(
     spaces.split('this.run(win, "New space"').length - 1,
     3,
-    "the panel's add card, the sidebar's New space row, and the space menu's item"
+    "the panel's add card, the tab menu's item and the space menu's item"
   );
   assert.match(spaces, /async run\(win, what, task\) \{/);
   assert.match(spaces, /console\.error\(`Sadim spaces: \$\{what\} failed`, error\)/);

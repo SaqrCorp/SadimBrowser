@@ -33,6 +33,21 @@ function method(name) {
   return module.slice(at, next < 0 ? undefined : next);
 }
 
+
+/** The text from `marker` to the first `{` after it: one rule's selector. */
+function selectorAfter(text, marker) {
+  const at = text.indexOf(marker);
+  if (at < 0) {
+    return null;
+  }
+  const open = text.indexOf('{', at);
+  const close = text.indexOf('}', at);
+  if (open < 0 || (close >= 0 && close < open)) {
+    return null;
+  }
+  return text.slice(at, open);
+}
+
 test("the add card is built in the panel's own row, with the plus the panel card carries", () => {
   const panel = method('openChipMenu');
   assert.ok(panel, 'SadimSpaces opens the panel');
@@ -53,7 +68,7 @@ test('the natural order: the rail of spaces first, the add card after it, and no
 
 test('the add card runs the command the sidebar row and the menu item run', () => {
   const ways = module.split('this.run(win, "New space", () => this.addSpace(win))').length - 1;
-  assert.equal(ways, 3, "the panel's add card, the sidebar's New space row, and the space menu's item");
+  assert.equal(ways, 3, "the panel's add card, the tab menu's item and the space menu's item");
   assert.doesNotMatch(code, /\.catch\(console\.error\)/, 'no spaces command ends in a log nobody reads');
 });
 
@@ -106,4 +121,49 @@ test('one switcher per layout: the chip is built for the layout the window is in
     /@media -moz-pref\("sidebar\.verticalTabs"\) \{ #sidebar-container \{ flex-direction: column;/,
     'and on only where the sidebar is a column'
   );
+});
+
+test("the strip's head row is real: the chip and the tab's plus live in it", () => {
+  const chips = method('buildChips');
+  assert.match(chips, /head\.id = "sadim-space-head"/, 'the row the CSS describes is built');
+  assert.match(
+    chips,
+    /head\.append\(this\.buildNewTabButton\(win\), chip\)/,
+    "the row holds the tab's plus and the chip"
+  );
+  assert.match(chips, /parent\.prepend\(head\)/, "the row is what goes at the top of the sidebar");
+  assert.doesNotMatch(
+    chips,
+    /buildNewSpaceButton/,
+    "adding a space stays in the chip's panel (the owner's choice, 2026-12-22), not a button beside the chip"
+  );
+  assert.match(
+    chips,
+    /const head = doc\.getElementById\("sadim-space-head"\);\s*if \(head && !head\.querySelector\("#sadim-space-chip-side"\)\) \{\s*head\.remove\(\);/,
+    'the row goes with the chip, so the other layout leaves no empty head behind'
+  );
+
+  const tab = method('buildNewTabButton');
+  assert.ok(tab, 'SadimSpaces builds the tab\'s plus');
+  assert.match(tab, /button\.id = "sadim-space-head-newtab"/, 'the tab\'s plus has its own id');
+  assert.match(tab, /ICON_URL\("plus"\)/, "the tab's plus carries the same plus as the space's");
+  assert.match(tab, /"sadim-spaces-newtab-button"/, 'it carries a name for a screen reader');
+  assert.match(tab, /this\.openNewTab\(win\)/, "it runs the one new-tab method, not a second copy of what it does");
+  assert.match(method('openNewTab'), /cmd_newNavigatorTab/, "the command is the one Firefox's own row runs");
+});
+
+test('one new tab button in the sidebar, and it is at the top', () => {
+  // The head's plus is drawn while the sidebar is expanded, at the chip's size and corner
+  assert.match(
+    css,
+    /#sidebar-container\[sidebar-launcher-expanded\] > #sadim-space-head > #sadim-space-head-newtab:not\(\[hidden\]\) \{ display: flex; \}/,
+    'the head draws both buttons while the sidebar is expanded'
+  );
+  // Firefox's "+ New Tab" row at the end of the list goes while the head is drawn, keyed on the same state
+  const hide = selectorAfter(
+    css,
+    ':root:not([customizing]):has(#sidebar-container[sidebar-launcher-expanded]:not([hidden])) :has(#tabbrowser-tabs[orient="vertical"][expanded]) :is(#vertical-tabs-newtab-button'
+  );
+  assert.ok(hide, "the list's own row is hidden while the head is drawn");
+  assert.ok(hide.includes('#vertical-tabs-newtab-button'), "the rule names the list's row");
 });
