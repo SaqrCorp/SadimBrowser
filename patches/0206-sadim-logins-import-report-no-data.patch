@@ -1,0 +1,21 @@
+Sadim: the logins import report draws an empty report when the page is opened by
+address, instead of throwing. Mozilla's content script reads the report data
+with no guard, so about:loginsimportreport opened from the address bar throws a
+TypeError in its for-of loop and the page stays blank (audit S-N2,
+docs/AUDIT-STABILITY-2026-12.md). The import flow always sends an array, so its
+behaviour is unchanged.
+
+--- a/browser/components/aboutlogins/content/aboutLoginsImportReport.mjs
++++ b/browser/components/aboutlogins/content/aboutLoginsImportReport.mjs
+@@ -17,7 +17,10 @@ function importReportDataHandler(event) {
+ function importReportDataHandler(event) {
+   switch (event.detail.messageType) {
+     case "ImportReportData": {
+-      const logins = event.detail.value;
++      // Sadim: opened by address there is no import to report, and Mozilla's
++      // code throws on it (audit S-N2). An empty list draws the report with
++      // nothing in it, which is what the page is for.
++      const logins = event.detail.value ?? [];
+       const report = {
+         added: 0,
+         modified: 0,
