@@ -227,6 +227,12 @@
  * fails on most cameras. The canvas is drawn at 240 device pixels and shown at 240 CSS pixels, so a module stays whole.
  */
 #sadim-qr-button {
+  /* A toolbarbutton, so the panel has a real anchor to hang from (SadimQrButton.sys.mjs `anchorFor`): these resets keep
+     the same 24 px mark the plain box drew, with no button chrome around it. */
+  appearance: none;
+  padding: 0;
+  border: none;
+  background: transparent;
   list-style-image: url(chrome://browser/skin/sadim/icons/scan.svg);
   -moz-context-properties: fill;
   fill: currentColor;
@@ -260,11 +266,18 @@
   background: #ffffff;
   color: #14151b;
   border-radius: 12px;
+  /* A popup clamp keeps the panel inside the window, but nothing keeps a panel wider than the window inside it: below
+     the code's own width the box gives way and the canvas follows it (owner, 2026-12-30). */
+  max-inline-size: calc(100vw - 32px);
 }
 
 .sadim-qr-canvas {
   width: 240px;
   height: 240px;
+  /* The buffer is drawn at the code's own size; this is the box it is shown in, and it shrinks with the panel. */
+  max-inline-size: min(240px, calc(100vw - 64px));
+  block-size: auto;
+  aspect-ratio: 1;
   image-rendering: pixelated;
 }
 

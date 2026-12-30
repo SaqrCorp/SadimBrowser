@@ -8,7 +8,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { MAX_BYTES } from "../SadimQr.sys.mjs";
-import { QR_BUTTON_ID, QR_CANVAS_ID, QR_PANEL_ID, codeFor, paint, SadimQrButton } from "../SadimQrButton.sys.mjs";
+import { anchorFor, QR_BUTTON_ID, QR_CANVAS_ID, QR_PANEL_ID, codeFor, paint, SadimQrButton } from "../SadimQrButton.sys.mjs";
 
 const read = path => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 
@@ -91,11 +91,14 @@ test("the button goes in the address bar, beside SShield's, with its panel", () 
   assert.equal(actions.children.length, 1);
   const button = actions.children[0];
   assert.equal(button.id, QR_BUTTON_ID);
-  assert.equal(button.attributes.role, "button");
+  // A real button, not a plain box: that is what the panel hangs from.
+  assert.equal(button.tag, "toolbarbutton");
   assert.equal(typeof button.listeners.command, "function");
   assert.equal(typeof button.listeners.keydown, "function");
   const panel = made.xul.find(n => n.tag === "panel");
   assert.equal(panel.id, QR_PANEL_ID);
+  // It flips to the other side of the button rather than being cut by the window edge.
+  assert.equal(panel.attributes.flip, "both");
   assert.equal(root.children.includes(panel), true, "the panel is in the window, not in the button");
   const canvas = made.html.find(n => n.tag === "canvas");
   assert.equal(canvas.id, QR_CANVAS_ID);
@@ -107,6 +110,18 @@ test("the button goes in the address bar, beside SShield's, with its panel", () 
       assert.match(read(`features/locales/${locale}/features.ftl`), new RegExp(`^${id} =`, "m"), `${id} in ${locale}`);
     }
   }
+});
+
+test("the panel hangs from the button, or from its row while the button has no box", () => {
+  const button = { id: QR_BUTTON_ID, getBoundingClientRect: () => ({ width: 24, height: 24 }) };
+  const actions = { id: "page-action-buttons" };
+  assert.equal(anchorFor(button, actions), button);
+  // A window still laying out, or a hidden action bar: no box to measure, so the popup would open at the pointer.
+  const flat = { id: QR_BUTTON_ID, getBoundingClientRect: () => ({ width: 0, height: 0 }) };
+  assert.equal(anchorFor(flat, actions), actions);
+  const boxless = { id: QR_BUTTON_ID };
+  assert.equal(anchorFor(boxless, actions), actions);
+  assert.equal(anchorFor(undefined, actions), actions);
 });
 
 test("a window without the address bar's action list is left alone", () => {
@@ -121,6 +136,6 @@ test("the modules ship, and the button has an icon and a panel style", () => {
   assert.match(build, /"SadimQr\.sys\.mjs",/);
   assert.match(build, /"SadimQrButton\.sys\.mjs",/);
   const css = read("theme/browser/themes/shared/sadim/features.css");
-  assert.match(css, /#sadim-qr-button \{[\s\S]*?scan\.svg/);
+  assert.match(css, /#sadim-qr-button \{[\s\S]*?appearance: none;[\s\S]*?scan\.svg/);
   assert.match(css, /\.sadim-qr-canvas \{[\s\S]*?width: 240px;/);
 });

@@ -122,6 +122,18 @@
   color: var(--text-color-deemphasized);
 }
 
+/* What was blocked on this page is the panel's answer, not a footnote: the line that carries it leads the panel at
+   full strength and a step larger, the way Brave's shields panel leads with its figure (owner, 2026-12-30, who sent
+   that panel as the standard). Same words, same number, no new claim; the quiet note under the advanced box keeps the
+   muted tone, because that one is advice and this one is the count. */
+#sadim-shield-note:not([hidden]) {
+  margin-block-end: var(--space-small);
+  color: var(--text-color, inherit);
+  font-size: 1.15em;
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.35;
+}
+
 /* Cleaned addresses: a quiet line under the counts, apart from what was blocked. */
 #sadim-shield-cleaned {
   margin-block-start: var(--space-small);
