@@ -67,6 +67,10 @@ const NARROW_AT = 840;
 const FLOAT_MAX = 480;
 const FLOAT_WIDTH_PREF = "sadim.wasl.panel.floatWidth";
 
+/** The other half of NARROW_AT: what a page card needs beside the panel to stay readable. The panel floats when the
+ * room left beside the page is under this, and the docked width never grows past the room minus it. */
+const PAGE_MIN = NARROW_AT - MIN_WIDTH;
+
 export const SadimWaslPanel = {
   /** Builds the box in a window, closed. Nothing is loaded until the first open. */
   initWindow(win) {
@@ -181,8 +185,7 @@ export const SadimWaslPanel = {
     // Measured before the change, as patches/0195 does for Firefox's own panels: the move is from where the parts are
     // drawn now to where they land once the box is in the flow.
     lazy.SadimPanels.animate(win);
-    const width = Math.max(MIN_WIDTH, Services.prefs.getIntPref(WIDTH_PREF, DEFAULT_WIDTH));
-    panel.style.width = `${width}px`;
+    panel.style.width = `${this.widthFor(win, this.roomFor(win) < NARROW_AT)}px`;
     panel.hidden = false;
     splitter.hidden = false;
     this.layout(win);
@@ -240,7 +243,10 @@ export const SadimWaslPanel = {
     if (!panel || panel.hidden) {
       return;
     }
-    const floating = win.innerWidth < NARROW_AT;
+    // The room the panel shares with the page, not the window's own width: with the tabs strip and the sidebar
+    // open the two are far apart, and a panel that fits the window can still be cut at its edge (owner, 2026-12-30).
+    const floating = this.roomFor(win) < NARROW_AT;
+    panel.style.width = `${this.widthFor(win, floating)}px`;
     if (floating == panel.hasAttribute("sadim-wasl-floating")) {
       return;
     }
@@ -249,10 +255,44 @@ export const SadimWaslPanel = {
     doc.getElementById("browser")?.toggleAttribute("sadim-wasl-floating", floating);
     // The splitter drags the docked column only: a floating panel has its own width and no column to share.
     splitter.hidden = floating;
-    const width = floating
-      ? Math.min(FLOAT_MAX, Services.prefs.getIntPref(FLOAT_WIDTH_PREF, DEFAULT_WIDTH))
-      : Math.max(MIN_WIDTH, Services.prefs.getIntPref(WIDTH_PREF, DEFAULT_WIDTH));
-    panel.style.width = `${width}px`;
+  },
+
+  /**
+   * The width the panel takes in the mode it is in, capped by the room it has: docked, it may take what the page card
+   * does not need and never less than its floor; floating, its own width up to FLOAT_MAX.
+   */
+  widthFor(win, floating) {
+    const pref = floating
+      ? Services.prefs.getIntPref(FLOAT_WIDTH_PREF, DEFAULT_WIDTH)
+      : Services.prefs.getIntPref(WIDTH_PREF, DEFAULT_WIDTH);
+    if (floating) {
+      return Math.min(FLOAT_MAX, pref);
+    }
+    return Math.min(Math.max(MIN_WIDTH, this.roomFor(win) - PAGE_MIN), Math.max(MIN_WIDTH, pref));
+  },
+
+  /**
+   * The room the panel and the page share: the window less the tabs strip and the sidebar beside it, measured on the
+   * row they are all in rather than guessed from the window. A child that is hidden or drawn at no width takes
+   * nothing, and the page is the one child that takes what is left rather than a width of its own.
+   */
+  roomFor(win) {
+    const doc = win.document;
+    const row = doc.getElementById("browser");
+    if (!row) {
+      return win.innerWidth;
+    }
+    let room = row.clientWidth;
+    for (const child of row.children) {
+      if (child.id === PANEL_ID || child.id === SPLITTER_ID || child.id === "tabbrowser-tabbox") {
+        continue;
+      }
+      if (child.hidden || !child.getBoundingClientRect) {
+        continue;
+      }
+      room -= child.getBoundingClientRect().width;
+    }
+    return Math.max(0, room);
   },
 
   /** The panel takes the keyboard when it opens, and gives it back to the page when it closes. */
