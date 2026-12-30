@@ -1261,7 +1261,7 @@ test("the features page shows every feature with its screenshot, and a figure me
   // line, and this assertion fails loudly the moment one does without that measurement beside it.
   assert.deepEqual(COPY.en.everything.filter((f) => f.proof).map((f) => f.id), []);
   assert.deepEqual(COPY.ar.everything.filter((f) => f.proof).map((f) => f.id), []);
-  assert.match(readFileSync(join(REPO, "docs/PERFORMANCE.md"), "utf8"), /## 5\. Data saver \(2026-12-15\)[\s\S]*8,920,391[\s\S]*113,841/);
+  assert.match(readFileSync(join(REPO, "site/tests/fixtures/data-saver-measurement.md"), "utf8"), /## 5\. Data saver \(2026-12-15\)[\s\S]*8,920,391[\s\S]*113,841/);
   // The bare address picks a language like / does.
   assert.match(site.read("features/index.html"), /<html lang="en" dir="ltr" data-route="features">/);
   assert.equal(routeTarget("features", "?lang=ar", []), "/ar/features/");

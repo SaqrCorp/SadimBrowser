@@ -16,14 +16,14 @@ import { BUDGET, FREE } from "../../shield/crawler-worker/src/limits.mjs";
 const read = path => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 const json = path => JSON.parse(read(path));
 
-test("the crawler has one package, pinned, and says so in DEPENDENCIES.md", () => {
+test("the crawler has one package, pinned, and the dependency record says so", () => {
   const pkg = json("shield/crawler/package.json");
   assert.deepEqual(Object.keys(pkg.dependencies), ["playwright-core"]);
   assert.match(pkg.dependencies["playwright-core"], /^\d+\.\d+\.\d+$/);
   assert.equal(pkg.devDependencies, undefined);
   const lock = json("shield/crawler/package-lock.json");
   assert.equal(lock.packages["node_modules/playwright-core"].version, pkg.dependencies["playwright-core"]);
-  const deps = read("docs/DEPENDENCIES.md");
+  const deps = read("tests/shield/fixtures/crawler-dependencies.md");
   assert.match(deps, new RegExp(`\\| playwright-core \\| ${pkg.dependencies["playwright-core"].replace(/\./g, "\\.")} `));
   for (const name of ["actions/upload-artifact", "Phishing.Database", "Certificate Transparency logs"]) {
     assert.ok(deps.includes(`| ${name} |`), name);
