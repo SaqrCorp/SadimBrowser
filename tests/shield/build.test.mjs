@@ -22,9 +22,11 @@ import { fileURLToPath } from "node:url";
 const ROOT = fileURLToPath(new URL("../../components/sadimshield/", import.meta.url));
 const read = name => readFileSync(join(ROOT, name), "utf8");
 
-// The one tree that is not part of this folder's build: the Rust crate has its
-// own Cargo build, and its files are named there.
-const SKIP = new Set(["rust"]);
+// The trees that are not part of this folder's build. The Rust crate has its own Cargo build, and its files are named
+// there. profiles/ is upstream's browser tree that this build does not import yet: it is copied so the copy matches
+// upstream (scripts/sync-sshield.mjs), and it is in no package until something names it here or in moz.build - the day
+// a screen or the engine imports it, it moves out of this list (2026-12-30).
+const SKIP = new Set(["rust", "profiles"]);
 
 function files(dir = "") {
   const out = [];
