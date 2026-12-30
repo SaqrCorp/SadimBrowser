@@ -629,6 +629,15 @@
   }
 }
 
+/* Wasl's button, ours since 2026-12-30 (features/SadimWaslPanel.sys.mjs, initButton). Until then the door was the
+   add-on's browser_action, which carried the add-on's own padding and hover and which CustomizableUI placed in its
+   extension area - after the strip's own buttons in vertical tabs rather than at the row's edge. The mark is the one
+   the panel's header and the toolbar's other Wasl marks use, and [checked] is a toolbarbutton's own pressed state, so
+   the button shows that the panel is open and the next press closes it. */
+#sadim-wasl-button {
+  list-style-image: url("chrome://browser/skin/sadim/wasl.svg");
+}
+
 /* The focus button, at the toolbar's end; in focus mode the line's leave button stands in its place */
 #sadim-focus-button {
   list-style-image: url("chrome://browser/skin/sadim/icons/focus.svg");

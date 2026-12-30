@@ -7,10 +7,6 @@
     "message": "Wasl, Saqr Tech's assistant, in Sadim's sidebar. It reads a page only when you attach it or let it browse.",
     "description": "The add-on's description"
   },
-  "commandOpen": {
-    "message": "Open Wasl in the sidebar",
-    "description": "The keyboard shortcut's name in the add-ons manager"
-  },
   "signInTitle": {
     "message": "Use Wasl with your Saqr ID",
     "description": "Signed-out heading"

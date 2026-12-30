@@ -28,9 +28,14 @@ const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
   SadimPanels: "moz-src:///browser/components/sadimtabs/SadimPanels.sys.mjs",
+  CustomizableUI: "moz-src:///browser/components/customizableui/CustomizableUI.sys.mjs",
 });
 
 const PANEL_ID = "sadim-wasl-panel";
+/** Wasl's toolbar button, ours since 2026-12-30 (initButton). */
+export const BUTTON_ID = "sadim-wasl-button";
+/** The strings the button takes its name from: the tabs strings, where the toolbar's other buttons are named. */
+const FTL = "browser/sadim/tabs.ftl";
 const SPLITTER_ID = "sadim-wasl-splitter";
 const BROWSER_ID = "sadim-wasl-browser";
 /** The stand-in: shown only when the add-on is not in the build, never in place of its page. */
@@ -71,10 +76,14 @@ const FLOAT_WIDTH_PREF = "sadim.wasl.panel.floatWidth";
  * room left beside the page is under this, and the docked width never grows past the room minus it. */
 const PAGE_MIN = NARROW_AT - MIN_WIDTH;
 
+/** Set once the button is registered; CustomizableUI builds it in every window from then on. */
+let buttonMade = false;
+
 export const SadimWaslPanel = {
   /** Builds the box in a window, closed. Nothing is loaded until the first open. */
   initWindow(win) {
     const doc = win.document;
+    this.initButton();
     if (doc.getElementById(PANEL_ID) || !Services.prefs.getBoolPref(PREF, true)) {
       return;
     }
@@ -173,6 +182,48 @@ export const SadimWaslPanel = {
     return Services.prefs.getBoolPref(PREF, true);
   },
 
+  /**
+   * Wasl's button, our own (owner, 2026-12-30). Until now the door was the add-on's browser_action, and CustomizableUI
+   * places an add-on's action in its extension area: it carried the add-on's own padding and hover, in vertical tabs it
+   * landed after the strip's buttons instead of at the row's edge, and its click was the add-on's to route. This is a
+   * toolbarbutton like the toolbar's others, placed by the toolbar's own ordering rule beside Sadim's menu
+   * (tidyNavbar) and drawn by tabs.css, and it calls toggle() exactly as the keyboard does - so the panel still has one
+   * owner and the button is one more door to the same room, not a second panel.
+   */
+  initButton() {
+    if (buttonMade || !this.enabled()) {
+      return;
+    }
+    buttonMade = true;
+    lazy.CustomizableUI.createWidget({
+      id: BUTTON_ID,
+      type: "button",
+      defaultArea: lazy.CustomizableUI.AREA_NAVBAR,
+      l10nId: "sadim-wasl-button",
+      removable: true,
+      // A window opened later builds its toolbar before SadimTabs links these strings there.
+      onBeforeCreated: doc => doc.defaultView.MozXULElement.insertFTLIfNeeded(FTL),
+      onCreated: node => this.updateButton(node.ownerDocument.defaultView),
+      onCommand: event => this.toggle(event.target.ownerDocument.defaultView),
+    });
+  },
+
+  /**
+   * The button says whether the panel is open: pressed while it is, at rest while it is not (a toolbarbutton's
+   * [checked] is the toolbar's own pressed state, so the button looks like the window's other toggles). The owner could
+   * not tell from the button whether the panel was open and could not always close it from there (2026-12-30), so the
+   * state is drawn rather than left to the panel behind it.
+   */
+  updateButton(win) {
+    const button = win?.document.getElementById(BUTTON_ID);
+    if (!button) {
+      return;
+    }
+    const open = this.isOpen(win);
+    button.toggleAttribute("checked", open);
+    button.setAttribute("aria-pressed", open ? "true" : "false");
+  },
+
   isOpen(win) {
     const panel = win.document.getElementById(PANEL_ID);
     return !!panel && !panel.hidden;
@@ -191,6 +242,7 @@ export const SadimWaslPanel = {
     }
     if (!panel.hidden) {
       this.focus(win);
+      this.updateButton(win);
       return true;
     }
     // The add-on is not allowed in a private window: the box stays closed rather than showing its error page.
@@ -207,6 +259,7 @@ export const SadimWaslPanel = {
     // The page last: the box is in the flow by now, so the browser element has a frame to load into.
     this.load(win);
     this.focus(win);
+    this.updateButton(win);
     return true;
   },
 
@@ -240,6 +293,7 @@ export const SadimWaslPanel = {
     panel.hidden = true;
     splitter.hidden = true;
     win.gBrowser?.selectedBrowser?.focus();
+    this.updateButton(win);
     return true;
   },
 

@@ -245,14 +245,11 @@ Preferences.addSetting({
 });
 
 /**
- * Wasl's keys are the add-on's own, and the surface they open is ours. Wasl's button is the add-on's browser action
- * (`commands._execute_browser_action`, Ctrl+Alt+W, extensions/wasl/extension/manifest.json), the background turns a
- * click on it into `sadimWasl.togglePanel` (extension/background.js), and the API's parent script toggles the docked
- * panel with it (extension/api/parent.js; the panel is features/SadimWaslPanel.sys.mjs). Firefox builds one <key> per
- * add-on command into a keyset named after the add-on, and gives an id to a sidebar-action key only
- * (ExtensionShortcuts.sys.mjs in the build's omni.ja: `ext-keyset-id-${makeWidgetId(id)}` for the keyset, and
- * `ext-key-id-${makeWidgetId(id)}-sidebar-action` in buildKeyFromShortcut), so this key has no id of its own and is
- * found in that keyset. Wasl has one command, so the keyset holds one key.
+ * Wasl's doors are ours since 2026-12-30. The toolbar button is Sadim's own widget (features/SadimWaslPanel.sys.mjs,
+ * initButton, placed by tabs/SadimTabsModel.sys.mjs tidyNavbar beside Sadim's menu), and Ctrl+Alt+W is our key
+ * (key_sadimWaslPanel in tabs/SadimTabs.sys.mjs); both call the panel's toggle, so the add-on carries neither a
+ * browser_action nor a command. The add-on still owns the page inside the panel, and its `sadimWasl.togglePanel`
+ * (extension/api/parent.js) remains the add-on's own door to the box.
  */
 const WASL_KEYSET = "ext-keyset-id-wasl_sadim";
 

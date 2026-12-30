@@ -322,13 +322,15 @@ class Critique(unittest.TestCase):
 
     def test_one_wasl_entry_with_the_wasl_mark(self):
         # Round 2: the chatbot entry and its icon patch are gone. Round 3 (2026-12-21): the sidebar's Wasl button went
-        # with the sidebar, so the 20 px shadow-root rule (patches/0155) is gone too, and the one Wasl entry left is the
-        # toolbar button beside the menu, drawing the same Wasl mark in the toolbar's ink (patches/0197,
-        # theme/browser/themes/shared/sadim/browser.css). The guard follows the entry rather than the file it used to
-        # live in, so a later change that puts a second Wasl entry back still fails here.
+        # with the sidebar, so the 20 px shadow-root rule (patches/0155) is gone too. Round 4 (2026-12-30): the toolbar
+        # button is Sadim's own widget (features/SadimWaslPanel.sys.mjs, initButton), so the add-on carries no action
+        # and no command, and the one mark it still ships is the add-on's own icon. The guard follows the entry rather
+        # than the file it used to live in, so a later change that puts a second Wasl entry back still fails here.
         self.assertFalse((REPO / "patches/0003-wasl-provider.patch").exists())
         manifest = (REPO / "extensions/wasl/extension/manifest.json").read_text(encoding="utf-8")
-        self.assertRegex(manifest, r'"default_icon": "icons/wasl-16\.svg"')
+        self.assertRegex(manifest, r'"icons": \{\s*"48": "icons/wasl\.svg"')
+        self.assertNotIn('"browser_action"', manifest)
+        self.assertNotIn('"commands"', manifest)
         self.assertFalse((REPO / "patches/0155-sadim-sidebar-wasl-icon.patch").exists())
         css = (REPO / "theme/browser/themes/shared/sadim/browser.css").read_text(encoding="utf-8")
         self.assertRegex(

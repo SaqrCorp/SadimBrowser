@@ -24,20 +24,6 @@
     ],
     "type": "module"
   },
-  "browser_action": {
-    "default_title": "__MSG_extensionName__",
-    "browser_style": false,
-    "default_icon": "icons/wasl-16.svg",
-    "default_area": "navbar"
-  },
-  "commands": {
-    "_execute_browser_action": {
-      "suggested_key": {
-        "default": "Ctrl+Alt+W"
-      },
-      "description": "__MSG_commandOpen__"
-    }
-  },
   "icons": {
     "48": "icons/wasl.svg"
   },

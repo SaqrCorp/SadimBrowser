@@ -219,14 +219,20 @@ test('Back, Forward and Reload stand alone in the toolbar', () => {
   assert.deepEqual(tidyNavbar(fresh, { vertical: true }), ['sidebar-button', 'back-button', 'forward-button', 'stop-reload-button', 'customizableui-special-spring1', 'vertical-spacer', 'urlbar-container', 'customizableui-special-spring2', 'downloads-button', 'unified-extensions-button']);
   // A button next to Reload, as the first beta's sidebar layout showed, moves after the address bar.
   const crowded = ['back-button', 'forward-button', 'stop-reload-button', 'wasl_sadim-browser-action', 'tab-groups-button', 'customizableui-special-spring1', 'urlbar-container', 'customizableui-special-spring2', 'downloads-button', 'sidebar-button'];
+  // The add-on's own action is not in this build: Wasl's button is Sadim's (SadimWaslPanel.initButton), so a profile
+  // that still lists the action drops it here rather than carrying a widget with nothing behind it.
   assert.deepEqual(
     tidyNavbar(crowded, { vertical: true }),
-    ['sidebar-button', 'back-button', 'forward-button', 'stop-reload-button', 'customizableui-special-spring1', 'urlbar-container', 'customizableui-special-spring2', 'wasl_sadim-browser-action', 'tab-groups-button', 'downloads-button']
+    ['sidebar-button', 'back-button', 'forward-button', 'stop-reload-button', 'customizableui-special-spring1', 'urlbar-container', 'customizableui-special-spring2', 'tab-groups-button', 'downloads-button']
   );
   assert.deepEqual(
     tidyNavbar(crowded),
-    ['back-button', 'forward-button', 'stop-reload-button', 'customizableui-special-spring1', 'urlbar-container', 'customizableui-special-spring2', 'wasl_sadim-browser-action', 'tab-groups-button', 'downloads-button']
+    ['back-button', 'forward-button', 'stop-reload-button', 'customizableui-special-spring1', 'urlbar-container', 'customizableui-special-spring2', 'tab-groups-button', 'downloads-button']
   );
+  // Wasl's own button ends the row, beside Sadim's menu, whichever order it was put in
+  const withWasl = ['back-button', 'sadim-wasl-button', 'urlbar-container', 'downloads-button', 'tab-groups-button'];
+  assert.deepEqual(tidyNavbar(withWasl), ['back-button', 'urlbar-container', 'downloads-button', 'tab-groups-button', 'sadim-wasl-button']);
+  assert.deepEqual(tidyNavbar(withWasl, { vertical: true }), ['back-button', 'urlbar-container', 'downloads-button', 'tab-groups-button', 'sadim-wasl-button']);
   // Home, before Back, moves too; while vertical tabs are on the sidebar button starts the row after it.
   assert.deepEqual(
     tidyNavbar(['home-button', 'back-button', 'urlbar-container', 'sidebar-button'], { vertical: true }),

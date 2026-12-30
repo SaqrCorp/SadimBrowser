@@ -7,10 +7,6 @@
     "message": "وصل، مساعد صقر تك، في الشريط الجانبي لسديم. لا يقرأ صفحة إلا عندما ترفقها أو تسمح له بالتصفح.",
     "description": "The add-on's description"
   },
-  "commandOpen": {
-    "message": "افتح وصل في الشريط الجانبي",
-    "description": "The keyboard shortcut's name in the add-ons manager"
-  },
   "signInTitle": {
     "message": "استخدم وصل بحساب Saqr ID",
     "description": "Signed-out heading"
