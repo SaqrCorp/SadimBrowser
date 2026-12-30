@@ -126,8 +126,11 @@ export function isPrivateAddress(address) {
       (w[0] == 0x64 && w[1] == 0xff9b && w[2] == 1) ||
       // 100::/64, discard only
       (w[0] == 0x100 && w.slice(1, 4).every(g => g == 0)) ||
-      // 2001::/32 Teredo, whose client address is hidden, and 2001:db8::/32
-      (w[0] == 0x2001 && (w[1] == 0 || w[1] == 0xdb8)) ||
+      // 2001::/32 Teredo, whose client address is hidden, 2001:2::/48
+      // benchmarking, 2001:20::/28 ORCHIDv2, and 2001:db8::/32
+      (w[0] == 0x2001 && (w[1] == 0 || w[1] == 0x2 || (w[1] & 0xfff0) == 0x20 || w[1] == 0xdb8)) ||
+      // 3fff::/20, documentation
+      (w[0] == 0x3fff && w[1] < 0x1000) ||
       // fc00::/7 unique local, fe80::/10 link-local, fec0::/10 site-local, ff00::/8 multicast
       (w[0] & 0xfe00) == 0xfc00 ||
       (w[0] & 0xffc0) == 0xfe80 ||
@@ -150,6 +153,11 @@ export function isPrivateAddress(address) {
     (x == 192 && y == 168) ||
     (x == 192 && y == 0) ||
     (x == 198 && (y == 18 || y == 19)) ||
-    x >= 224
+    x >= 224 ||
+    // Addresses that answer nothing on the public internet: the three
+    // documentation ranges, and the 6to4 relay anycast prefix.
+    (x == 198 && y == 51 && p[2] == 100) ||
+    (x == 203 && y == 0 && p[2] == 113) ||
+    (x == 192 && y == 88 && p[2] == 99)
   );
 }
