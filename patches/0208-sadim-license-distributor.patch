@@ -1,0 +1,29 @@
+Sadim: about:license says who builds and distributes this copy, and where its
+source is. Mozilla's notice named the source only through the build
+configuration page and left the maker to be inferred, which is not true of this
+build: Sadim is built and distributed by Saqr Tech, not by Mozilla. The licence
+texts themselves are untouched, and the attribution to Mozilla's source and its
+community is unchanged; MPL 2.0 section 3.4 allows a notice to be corrected
+where it is factually inaccurate.
+
+--- a/toolkit/content/license.html
++++ b/toolkit/content/license.html
+@@ -23,12 +23,15 @@
+     </div>
+   </div>
+   <div>
+-    <p>All of the <b>source code</b> to this product is
++    <p>This copy of Sadim was built and is distributed by Saqr Tech, not by
++       Mozilla. All of the <b>source code</b> to this product is
+        available under licenses which are both
+        <a href="https://www.gnu.org/philosophy/free-sw.html">free</a> and
+        <a href="https://www.opensource.org/docs/definition.php">open source</a>.
+-       A URL identifying the specific source code used to create this copy can be found
+-       on the <a href="about:buildconfig">build configuration page</a>, and you can read
++       The source code for this copy is at
++       <a href="https://github.com/SaqrCorp/SadimBrowser">github.com/SaqrCorp/SadimBrowser</a>.
++       The <a href="about:buildconfig">build configuration page</a> names the revision
++       it was built from, and you can read
+        <a href="https://firefox-source-docs.mozilla.org/contributing/contribution_quickref.html">instructions
+        on how to download and build the code for yourself</a>.
+     </p>

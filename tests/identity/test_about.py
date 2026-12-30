@@ -269,6 +269,14 @@ class Links(unittest.TestCase):
             self.assertIn("Mozilla", brand["trademarkInfo"], locale)
         self.assertNotRegex(CSS.read_text(encoding="utf-8"), r"#(trademark|bottomBox|bottomLinks?)[^{]*\{[^}]*display: none")
 
+    def test_the_source_link_is_there(self):
+        # MPL 2.0 section 3.2: the About window has to say how to obtain the source (patches/0207).
+        added = "\n".join(added_lines(REPO / "patches/0207-sadim-about-source.patch"))
+        self.assertIn('data-l10n-id="sadim-about-source"', added)
+        for locale in ("en-US", "ar"):
+            strings = messages(REPO / f"l10n/{locale}/browser/browser/sadim/aboutDialog.ftl")
+            self.assertIn("sadim-about-source", strings, locale)
+
     def test_help_link_to_mozilla_support_is_hidden(self):
         # Firefox's help link opens app.support.baseURL (support.mozilla.org); Sadim has no help site yet.
         self.assertRegex(CSS.read_text(encoding="utf-8"), r"#aboutDialogHelpLink \{\s*display: none;")

@@ -1,0 +1,17 @@
+Sadim: the About window offers the source code. MPL 2.0 section 3.2 asks that
+recipients be told how to obtain the Source Code Form, and the only address for
+it was on about:buildconfig, one page away with nothing in About pointing at it
+(compliance check, 2026-12-30). The string is Sadim's own, in both languages,
+in l10n/<locale>/browser/browser/sadim/aboutDialog.ftl, which
+patches/0172-sadim-about-dialog.patch loads.
+
+--- a/browser/base/content/aboutDialog.xhtml
++++ b/browser/base/content/aboutDialog.xhtml
+@@ -138,6 +138,7 @@
+     <vbox id="bottomBox">
+       <hbox pack="center">
+         <label is="text-link" class="bottom-link" useoriginprincipal="true" href="about:license" data-l10n-id="bottomLinks-license"/>
++        <label is="text-link" class="bottom-link" href="https://github.com/SaqrCorp/SadimBrowser" data-l10n-id="sadim-about-source"/>
+         <label is="text-link" class="bottom-link" useoriginprincipal="true" href="about:preferences#privacy" data-l10n-id="bottom-links-privacy"/>
+       </hbox>
+       <description id="trademark" data-l10n-id="trademarkInfo"></description>

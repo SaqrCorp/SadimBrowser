@@ -18,3 +18,7 @@ sadim-about-release-esr = Extended Support Release
 # (docs/RELEASING-UPDATES.md), so "up to date" would claim more than is known
 # (patches/0199-sadim-update-state.patch).
 aboutdialog-update-not-checked = Not checked: this build does not receive updates.
+
+# MPL 2.0 section 3.2: recipients are told how to obtain the source, and the
+# About window is where they look for it (patches/0207-sadim-about-source.patch).
+sadim-about-source = Get the source code

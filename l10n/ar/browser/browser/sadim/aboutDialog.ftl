@@ -12,3 +12,6 @@ sadim-about-release-esr = إصدار الدعم الممتد
 # (docs/RELEASING-UPDATES.md)، فقول «محدَّث» يدّعي أكثر مما نُعرف
 # (patches/0199-sadim-update-state.patch).
 aboutdialog-update-not-checked = لم يُفحَص: هذه نسخة اختبار، ولا تصلها التحديثات.
+
+# رابط الشيفرة المصدرية (patches/0207-sadim-about-source.patch).
+sadim-about-source = احصل على الشيفرة المصدرية
