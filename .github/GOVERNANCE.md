@@ -12,9 +12,9 @@ makes decisions and how.
 
 ### Maintainers
 
-| GitHub | Area |
+| Who | Area |
 |---|---|
-| [@iiGreenFOXYT](https://github.com/iiGreenFOXYT) | Whole repository, releases |
+| **The maintainer**: one role, held by Saqr Tech's owner, who is the only maintainer | Whole repository, releases |
 
 Code review routing is defined in [CODEOWNERS](CODEOWNERS).
 

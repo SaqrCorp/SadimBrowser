@@ -63,6 +63,12 @@ scripts/apply.sh engine linux-x86_64    # or windows-x86_64 (cross-compiled from
 cd engine && ./mach configure && ./mach build && ./mach package-multi-locale --locales en-US ar
 ```
 
+What each step does, and how to add a preference, a patch, a string or an icon:
+[docs/ENGINEERING.md](docs/ENGINEERING.md). How a release ships: [docs/RELEASING.md](docs/RELEASING.md) and
+[docs/RELEASING-UPDATES.md](docs/RELEASING-UPDATES.md). The website and its Worker:
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Launch steps:
+[docs/LAUNCH-RUNBOOK.md](docs/LAUNCH-RUNBOOK.md).
+
 ## Test
 
 Most checks need no browser build. CI runs them on every pull request that touches their folder:
@@ -76,7 +82,7 @@ node --test tests/shield/*.test.mjs                    # SShield (and cargo test
 node site/build.mjs && node --test site/tests/*.test.mjs   # the website
 ```
 
-Checks that drive a built
+The full list, by workflow, is in [docs/ENGINEERING.md](docs/ENGINEERING.md#tests). Checks that drive a built
 browser (`tests/shield/smoke.py`, `tests/performance/`, `tests/bench/`) run by hand.
 
 ## Repository layout
@@ -104,7 +110,7 @@ cost, once it accepts Sadim. Until then, installers are unsigned. Once it is, ev
   ([`release.yml`](.github/workflows/release.yml)); nothing built elsewhere is signed.
 - Each release is approved by hand before it is signed.
 - Roles: committers and reviewers are the [maintainers](.github/GOVERNANCE.md#maintainers); approvers are the
-  maintainers listed there with release rights ([@iiGreenFOXYT](https://github.com/iiGreenFOXYT)). Every member
+  maintainers listed there with release rights (the owner, who is the sole maintainer). Every member
   uses two-factor authentication.
 - Privacy: [docs/PRIVACY.md](docs/PRIVACY.md) lists everything Sadim sends and how to turn it off.
 
@@ -151,7 +157,8 @@ not licensed under the MPL.
 
 ### البناء من المصدر
 
-يحتاج البناء إلى لينكس وقرابة ٤٠ غيغابايت فارغة وبضع ساعات. الأوامر في قسم "Build from source" أعلاه.
+يحتاج البناء إلى لينكس وقرابة ٤٠ غيغابايت فارغة وبضع ساعات. الأوامر في قسم "Build from source" أعلاه، وشرح كل خطوة في
+[docs/ENGINEERING.md](docs/ENGINEERING.md).
 
 ### سياسة توقيع الشيفرة
 
@@ -161,7 +168,7 @@ not licensed under the MPL.
 - يُبنى كل ملف موقَّع في GitHub Actions من فرع `main` في هذا المستودع ([`release.yml`](.github/workflows/release.yml))، ولا يُوقَّع ما بُني في مكان آخر.
 - يُوافَق على كل إصدار يدويًا قبل توقيعه.
 - الأدوار: المساهمون والمراجعون هم [المشرفون](.github/GOVERNANCE.md#maintainers)، والموافقون هم المشرفون المخوّلون بالإصدار
-  ([@iiGreenFOXYT](https://github.com/iiGreenFOXYT)). ويستخدم كل عضو التحقق بخطوتين.
+  (المالك، وهو المشرف الوحيد). ويستخدم كل عضو التحقق بخطوتين.
 - الخصوصية: [docs/PRIVACY.md](docs/PRIVACY.md#سياسة-الخصوصية-في-سديم) يذكر كل ما يرسله سديم وكيف توقفه.
 
 ### المساهمة
