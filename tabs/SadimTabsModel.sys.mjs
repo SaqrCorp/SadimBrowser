@@ -608,6 +608,19 @@ export function nearLineStart({ x, y }, { left, right, top, bottom }, reach = FO
  * row, before the main menu, because the sidebar it opens is at the window's
  * end too ("the button is on the left and the sidebar opens on the right,
  * which is an interface disaster", 2026-12-20).
+ *
+ * The sidebar button is placed only while vertical tabs are on (2026-12-30).
+ * It opens the container that hosts the vertical tab strip; with the tabs back
+ * in the toolbar's row it opens a sidebar the window no longer uses, and the
+ * owner asked why it exists at all. It is also a widget with no implementation
+ * in this build: CustomizableUI.getWidget("sidebar-button") answers with no
+ * provider and no implementation, so the button draws with nothing behind it
+ * and a click does nothing at all (measured in the draft build, 2026-12-30:
+ * clicking it leaves the sidebar hidden, while SidebarController.show on the
+ * same window opens it at 360 px). No module in the tree registers it. Do not
+ * place it without the thing behind it, and do not answer this by registering a
+ * second door to the same room: the tab context menu's "Turn on vertical tabs"
+ * and the sidebar's own launcher both switch the layout.
  * ------------------------------------------------------------------------ */
 
 /** The only widgets the toolbar may hold before the address bar. */
@@ -624,24 +637,30 @@ const isSpacer = id => /^customizableui-special-(spring|spacer|separator)\d*$/.t
  * @param {string[]} placements
  * @returns {string[]}
  */
-export function tidyNavbar(placements) {
-  const urlbar = placements.indexOf("urlbar-container");
+export function tidyNavbar(placements, { vertical = false } = {}) {
+  // The sidebar button leaves the row while vertical tabs are off: see the note
+  // above on the widget that is not there. Filtering only when it is present
+  // keeps the identity of the array, which is how tidyToolbar knows that
+  // nothing moved.
+  const dropSidebar = !vertical && placements.includes("sidebar-button");
+  const kept = dropSidebar ? placements.filter(id => id != "sidebar-button") : placements;
+  const urlbar = kept.indexOf("urlbar-container");
   if (urlbar < 0) {
-    return placements;
+    return kept;
   }
-  // The sidebar button is placed here too, and it is not an ordinary widget: it
-  // opens the container that hosts the vertical tab strip, and it stays at the
-  // nav-bar's start, where browser.uiCustomization.state puts it and where the
-  // owner wants the vertical tabs toggle (2026-12-21). It was moved to the row's
-  // end on 2026-12-20 and that is withdrawn with the panel.
-  const hasSidebar = placements.includes("sidebar-button");
-  const without = hasSidebar ? placements.filter(id => id != "sidebar-button") : placements;
+  // While vertical tabs are on it is not an ordinary widget: it opens the
+  // container that hosts the vertical tab strip, and it stays at the nav-bar's
+  // start, where browser.uiCustomization.state puts it and where the owner wants
+  // the vertical tabs toggle (2026-12-21). It was moved to the row's end on
+  // 2026-12-20 and that is withdrawn with the panel.
+  const hasSidebar = vertical && kept.includes("sidebar-button");
+  const without = hasSidebar ? kept.filter(id => id != "sidebar-button") : kept;
   const at = without.indexOf("urlbar-container");
   const before = without.slice(0, at);
   const moved = before.filter(id => !NAVBAR_START.includes(id) && !isSpacer(id));
   const after = without.slice(at + 1);
   const spring = after.length && isSpacer(after[0]) ? 1 : 0;
-  return [
+  const tidy = [
     // Back at the row's start, ahead of Back, as browser.uiCustomization.state
     // lists it (owner, 2026-12-21: the vertical tabs toggle returns to where it
     // was; the panel it used to sit beside is gone).
@@ -652,6 +671,9 @@ export function tidyNavbar(placements) {
     ...moved,
     ...after.slice(spring),
   ];
+  // Same row, same array: tidyToolbar moves widgets only when this is a new one.
+  const same = tidy.length === kept.length && tidy.every((id, index) => id === kept[index]);
+  return same ? kept : tidy;
 }
 
 /* ---------------------------------------------------------------------------

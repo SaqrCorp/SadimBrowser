@@ -58,12 +58,14 @@ export { TABS_FTL };
  * true from the first tidy). Raise TIDY_VERSION whenever the order changes.
  */
 const TOOLBAR_TIDY_VERSION = "sadim.toolbar.tidyVersion";
-/** The current tidy: 3 is the sidebar button at the row's start, ahead of Back, where browser.uiCustomization.state
- * lists it (owner, 2026-12-21: "رجع زرار ال sidebar مكانه القديم", "رجعه لمكانه الاصلي الي علي الشمال"). 2 was the
- * button at the row's end, ahead of the menu (owner, 2026-12-20), and the return to the start changed tidyNavbar
- * without raising this number, so a profile that had tidied at 2 - his, after the 2026-12-20 build - kept the row of
- * 2 and would have shown the button in the wrong place again. */
-export const TIDY_VERSION = 3;
+/** The current tidy: 4 takes the sidebar button out of the toolbar while vertical tabs are off (2026-12-30: the owner
+ * asked why the button exists, and the widget behind it has no implementation in this build, so a click on it does
+ * nothing - see tidyNavbar). 3 was the sidebar button at the row's start, ahead of Back, where
+ * browser.uiCustomization.state lists it (owner, 2026-12-21: "رجع زرار ال sidebar مكانه القديم", "رجعه لمكانه الاصلي
+ * الي علي الشمال"). 2 was the button at the row's end, ahead of the menu (owner, 2026-12-20), and the return to the
+ * start changed tidyNavbar without raising this number, so a profile that had tidied at 2 - his, after the 2026-12-20
+ * build - kept the row of 2 and would have shown the button in the wrong place again. */
+export const TIDY_VERSION = 4;
 
 export const SadimTabs = {
   init(win) {
@@ -74,6 +76,7 @@ export const SadimTabs = {
     // Once per window: the focus button, which CustomizableUI may build first, links the same file (SadimFocus).
     win.MozXULElement.insertFTLIfNeeded(TABS_FTL);
     this.tidyToolbar(win);
+    this.watchLayout(win);
     this.removeSidePanel(win);
     this.trackSizes(win);
     this.addKeys(win);
@@ -214,10 +217,11 @@ export const SadimTabs = {
 
   /**
    * Once per profile and tidy version, Back, Forward and Reload are left
-   * standing alone: any other button before the address bar moves after it and
-   * the sidebar button goes first (tidyNavbar). A layout the user makes
-   * afterwards is theirs until the next tidy version, which is how a change of
-   * order reaches a profile that already had an older one.
+   * standing alone: any other button before the address bar moves after it and,
+   * while vertical tabs are on, the sidebar button goes first (tidyNavbar). A
+   * layout the user makes afterwards is theirs until the next tidy version,
+   * which is how a change of order reaches a profile that already had an older
+   * one.
    */
   tidyToolbar(win) {
     if (Services.prefs.getIntPref(TOOLBAR_TIDY_VERSION, 0) >= TIDY_VERSION) {
@@ -226,8 +230,10 @@ export const SadimTabs = {
     Services.prefs.setIntPref(TOOLBAR_TIDY_VERSION, TIDY_VERSION);
     const { CustomizableUI } = win;
     const area = CustomizableUI.AREA_NAVBAR;
+    const vertical = Services.prefs.getBoolPref(PREFS.verticalTabs, false);
+    this.placeSidebarButton(win, vertical);
     const placements = CustomizableUI.getWidgetIdsInArea(area);
-    const tidy = tidyNavbar(placements);
+    const tidy = tidyNavbar(placements, { vertical });
     if (tidy === placements) {
       return;
     }
@@ -237,6 +243,48 @@ export const SadimTabs = {
     } finally {
       CustomizableUI.endBatchUpdate();
     }
+  },
+
+  /**
+   * The sidebar button's place follows the layout, every time the layout
+   * changes and not only at the next tidy version: it is in the toolbar while
+   * the tabs are a column in the sidebar, and out of it while they are the
+   * toolbar's own row, where there is no vertical strip for it to open. See
+   * tidyNavbar for the widget that has no implementation in this build; taking
+   * the button out is what the owner asked for ("why does this button exist",
+   * 2026-12-30), and it is the half of the answer that needs no widget behind it.
+   *
+   * @param {Window} win
+   * @param {boolean} [vertical] The layout, when the caller has just read it.
+   */
+  placeSidebarButton(win, vertical = Services.prefs.getBoolPref(PREFS.verticalTabs, false)) {
+    const { CustomizableUI } = win;
+    const area = CustomizableUI.AREA_NAVBAR;
+    const there = CustomizableUI.getWidgetIdsInArea(area).includes("sidebar-button");
+    if (vertical === there) {
+      return;
+    }
+    if (vertical) {
+      // At the row's start, ahead of Back, where browser.uiCustomization.state
+      // lists it (owner, 2026-12-21).
+      CustomizableUI.addWidgetToArea("sidebar-button", area, 0);
+    } else {
+      CustomizableUI.removeWidgetFromArea("sidebar-button");
+    }
+  },
+
+  /**
+   * The layout pref, watched for the sidebar button's place (placeSidebarButton).
+   * Registered with the window's other observers and removed with them.
+   */
+  watchLayout(win) {
+    const onLayout = () => this.placeSidebarButton(win);
+    Services.prefs.addObserver(PREFS.verticalTabs, onLayout);
+    win.addEventListener(
+      "unload",
+      () => Services.prefs.removeObserver(PREFS.verticalTabs, onLayout),
+      { once: true }
+    );
   },
 
   trackSizes(win) {
