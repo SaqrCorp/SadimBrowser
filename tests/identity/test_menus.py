@@ -430,5 +430,27 @@ class NoEmoji(unittest.TestCase):
                 self.assertIsNone(EMOJI.search(path.read_text(encoding="utf-8")), path)
 
 
+    def test_profiles_row_starts_its_run(self):
+        """The Profiles row is the first row under the tiles, and it starts a run there.
+
+        The tiles are drawn above it by order: -1, not by standing above it in the document, so the run rule keyed on
+        a toolbarseparator before the row never reaches it: its previous sibling is the account row, hidden when nobody
+        is signed in. Measured in a window (2026-12-30, the owner's crop of the menu): the row met the tiles flush with
+        a flat top, and with this rule the gap is 4 px and the corner 10 px, the same as any other run's first row.
+        """
+        css = BROWSER.read_text(encoding="utf-8")
+        rule = re.search(
+            r"> :is\(#appMenu-empty-profiles-button, #appMenu-profiles-button\):not\(\[hidden\]\) \{\s*"
+            r"margin-block-start: 4px;\s*"
+            r"&::before \{\s*inset-block-start: -4px;\s*"
+            r"border-start-start-radius: 10px;\s*"
+            r"border-start-end-radius: 10px;",
+            css,
+        )
+        self.assertIsNotNone(rule, "the Profiles row takes the run's 4 px gap and 10 px top corners")
+        # The same numbers as the separator rule, so the two cannot drift apart
+        self.assertIn("toolbarseparator + &,\n      toolbarseparator + [hidden] + & {\n        margin-block-start: 4px;", css)
+
+
 if __name__ == "__main__":
     unittest.main()
