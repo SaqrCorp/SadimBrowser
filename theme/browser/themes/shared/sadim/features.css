@@ -266,11 +266,18 @@
   background: #ffffff;
   color: #14151b;
   border-radius: 12px;
+  /* A popup clamp keeps the panel inside the window, but nothing keeps a panel wider than the window inside it: below
+     the code's own width the box gives way and the canvas follows it (owner, 2026-12-30). */
+  max-inline-size: calc(100vw - 32px);
 }
 
 .sadim-qr-canvas {
   width: 240px;
   height: 240px;
+  /* The buffer is drawn at the code's own size; this is the box it is shown in, and it shrinks with the panel. */
+  max-inline-size: min(240px, calc(100vw - 64px));
+  block-size: auto;
+  aspect-ratio: 1;
   image-rendering: pixelated;
 }
 
