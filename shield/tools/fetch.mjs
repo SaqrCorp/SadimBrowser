@@ -62,6 +62,9 @@ export const MAX_REDIRECTS = 5;
 
 const REDIRECTS = new Set([301, 302, 303, 307, 308]);
 
+// Distinct from a chunk, which is always a Uint8Array.
+const TIMED_OUT = Symbol("timed out");
+
 /** The bytes a list may be as downloaded, before it is cleaned. */
 function sourceLimit(source) {
   return source.category == "dangerous" ? LIMITS.dangerousSourceBytes : LIMITS.listBytes;
@@ -73,7 +76,7 @@ function sourceLimit(source) {
  * declared, so the count is of what was received, and the stream is cancelled
  * the moment it passes the cap.
  */
-export async function readCapped(response, limit, id) {
+export async function readCapped(response, limit, id, { deadline = 0, startedAt = Date.now() } = {}) {
   if (!response?.body || typeof response.body.getReader != "function") {
     const text = await response.text();
     if (Buffer.byteLength(text) > limit) {
@@ -85,7 +88,14 @@ export async function readCapped(response, limit, id) {
   const chunks = [];
   let total = 0;
   for (;;) {
-    const { done, value } = await reader.read();
+    const chunk = deadline
+      ? await Promise.race([reader.read(), new Promise((resolve) => setTimeout(() => resolve(TIMED_OUT), Math.max(0, deadline - Date.now())))])
+      : await reader.read();
+    if (chunk === TIMED_OUT) {
+      await reader.cancel().catch(() => {});
+      throw new Error(`${id}: no answer within ${Math.round((deadline - startedAt) / 1000)} s`);
+    }
+    const { done, value } = chunk;
     if (done) {
       break;
     }
@@ -122,7 +132,8 @@ function redirectTarget(location, from, id) {
  * (docs/SHIELD.md 4.2). The body is read against the size cap as it arrives
  * (readCapped), so a compressed answer cannot expand past it.
  */
-async function get(url, source, { etag = "", fetchImpl = fetch, env = process.env } = {}) {
+async function get(url, source, { etag = "", fetchImpl = fetch, env = process.env, timeoutMs = 60_000 } = {}) {
+  const startedAt = Date.now();
   const token = source.tokenEnv ? (env[source.tokenEnv] ?? "") : "";
   if (source.tokenEnv && !token) {
     throw new Error(`${source.id}: ${source.tokenEnv} is not set`);
@@ -136,11 +147,28 @@ async function get(url, source, { etag = "", fetchImpl = fetch, env = process.en
     if (refusedHost(address)) {
       throw new Error(`${source.id}: lists from ${refusedHost(address)} are not shipped`);
     }
-    const response = await fetchImpl(address, {
-      redirect: "manual",
-      headers: { "User-Agent": USER_AGENT, ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(etag ? { "If-None-Match": etag } : {}) },
-      signal: AbortSignal.timeout(60_000),
-    });
+    // The timeout covers the answer's headers only. Aborting a request while
+    // its body is being read makes undici assert inside its parser
+    // ("assert(!this.paused)" from Parser.finish) instead of raising
+    // AbortError, which is how the publish job failed on 2026-12-31; the body
+    // is held to the same budget by readCapped's deadline instead.
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    let response;
+    try {
+      response = await fetchImpl(address, {
+        redirect: "manual",
+        headers: { "User-Agent": USER_AGENT, ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(etag ? { "If-None-Match": etag } : {}) },
+        signal: controller.signal,
+      });
+    } catch (error) {
+      if (controller.signal.aborted) {
+        throw new Error(`${source.id}: no answer within ${Math.round(timeoutMs / 1000)} s`);
+      }
+      throw error;
+    } finally {
+      clearTimeout(timer);
+    }
     if (REDIRECTS.has(response.status)) {
       if (hop >= MAX_REDIRECTS) {
         throw new Error(`${source.id}: more than ${MAX_REDIRECTS} redirects`);
@@ -158,7 +186,7 @@ async function get(url, source, { etag = "", fetchImpl = fetch, env = process.en
     }
     return {
       status: response.status,
-      text: await readCapped(response, limit, source.id),
+      text: await readCapped(response, limit, source.id, { deadline: startedAt + timeoutMs, startedAt }),
       etag: response.headers?.get?.("etag") ?? "",
     };
   }
@@ -210,14 +238,14 @@ export async function fetchShards(source, options = {}) {
   return asList(source, texts.join("\n"));
 }
 
-export async function fetchList(source, etag = "", fetchImpl = fetch, env = process.env) {
+export async function fetchList(source, etag = "", fetchImpl = fetch, env = process.env, options = {}) {
   if (!source.url.startsWith("https://")) {
     throw new Error(`${source.id}: the address must be https`);
   }
   if (refusedHost(source.url)) {
     throw new Error(`${source.id}: lists from ${refusedHost(source.url)} are not shipped`);
   }
-  const response = await get(source.url, source, { etag, fetchImpl, env });
+  const response = await get(source.url, source, { etag, fetchImpl, env, ...options });
   if (response.status == 304) {
     return { unchanged: true };
   }
