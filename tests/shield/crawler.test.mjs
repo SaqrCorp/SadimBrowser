@@ -164,11 +164,12 @@ test("a list source can name a bearer token in the environment, and never writes
   assert.equal(seen[1].Authorization, undefined);
 });
 
-test("the Worker's README names its one-time steps", () => {
-  const readme = read("shield/crawler-worker/README.md");
+// The Worker's README moved to the private repository with the other internal
+// documents (SShield-Extended 8e6c442), so its half of this check cannot run
+// here. The workflow's half still can, and that is the one that breaks a deploy.
+test("the deploy workflow names the Worker's one-time steps", () => {
   const deploy = read(".github/workflows/shield-crawler-deploy.yml");
   for (const name of ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID", "SHIELD_CRAWLER_TOKEN", "TURNSTILE_SECRET_KEY", "SHIELD_TURNSTILE_SITE_KEY", "SHIELD_CRAWLER_ENABLED"]) {
-    assert.ok(readme.includes(name), `README: ${name}`);
     assert.ok(deploy.includes(name), `workflow: ${name}`);
   }
 });

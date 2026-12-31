@@ -21,6 +21,7 @@
 // What it never does: change anything, or read the browser repository over the
 // network. Without --sadim it checks this repository alone.
 
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -45,6 +46,22 @@ export function rootEntries(root = ROOT) {
   return readdirSync(root)
     .filter(name => name != ".git")
     .sort();
+}
+
+/**
+ * The names at the top of the repository, as git has them. A checkout also
+ * holds folders that are nobody's business but the machine's: an agent's
+ * .agents/, an editor's cache. A contract checked against those would demand an
+ * exemption for a file that is not part of the repository. Where there is no
+ * git, the folder is the best answer available.
+ */
+export function trackedEntries(root = ROOT) {
+  try {
+    const out = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8" });
+    return new Set(out.split("\0").filter(Boolean).map(path => path.split("/")[0]));
+  } catch {
+    return null;
+  }
 }
 
 const IMPORTS = /(?:^|[^.\w])(?:from|import)\s*\(?\s*["']([^"']+)["']/g;
@@ -74,16 +91,20 @@ export function check(root = ROOT) {
   // did not have: accounts/ sat here for a release with no client taking it.
   const taken = new Set(c.trees.map(t => t.from));
   const never = new Set(c.never);
-  for (const name of rootEntries(root)) {
+  const tracked = trackedEntries(root);
+  for (const name of tracked ?? rootEntries(root)) {
     if (taken.has(name) || taken.has(`${name}/`) || never.has(name) || never.has(`${name}/`)) {
       continue;
     }
     problems.push(`browser.json: "${name}" is neither copied to the browser nor listed in never: say which it is`);
   }
   for (const name of never) {
-    if (!has(root, name)) {
-      problems.push(`browser.json: never names "${name}", which is not in this repository`);
-    }
+    if (has(root, name)) continue;
+    // An exemption for a folder git does not have is a machine's own business,
+    // not a dead exemption: .agents/ lives in a checkout and in no commit. An
+    // exemption for a file this repository deleted is the case worth catching.
+    if (tracked && !tracked.has(name.replace(/\/$/, ""))) continue;
+    problems.push(`browser.json: never names "${name}", which is not in this repository`);
   }
 
   for (const path of c.loads) {
