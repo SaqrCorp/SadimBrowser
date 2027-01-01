@@ -2,9 +2,10 @@
 
 [العربية](#تثبيت-سديم)
 
-The newest build is the beta 153.9.0.1b1 of 14 December 2026, on the
-[releases page](https://github.com/SaqrCorp/SadimBrowser/releases) and on the website's download page with each
-file's size and SHA-256. Every build of a pull request also puts test packages on the draft release
+Beta builds are on the [releases page](https://github.com/SaqrCorp/SadimBrowser/releases), each file with its size
+and SHA-256. The sizes and requirements below were measured on 153.9.0.1b1 of 14 December 2026; later betas are on
+the same page. The website's download page opens at 1.0 and takes your email for the waitlist meanwhile. Every
+build of a pull request also puts test packages on the draft release
 **Test build: &lt;branch&gt;** (Releases page, visible to people with write access). Files are unsigned, so Windows
 SmartScreen stops the installer with "Windows protected your PC": choose **More info**, then **Run anyway**.
 What that window is saying, and the three steps past it, are on
@@ -112,9 +113,10 @@ its own engine (MSHTML), so the real look on Windows is checked by the CI build 
 
 # تثبيت سديم
 
-أحدث بناء هو النسخة التجريبية 153.9.0.1b1 الصادرة في ١٤ ديسمبر ٢٠٢٦، في
-[صفحة الإصدارات](https://github.com/SaqrCorp/SadimBrowser/releases) وفي صفحة التنزيل على الموقع، مع حجم كل ملف وبصمته
-SHA-256. وكل بناء لطلب دمج يضع أيضًا حِزمًا تجريبية على المسودة **Test build: &lt;الفرع&gt;** في صفحة الإصدارات، ولا
+تجد البناءات التجريبية في [صفحة الإصدارات](https://github.com/SaqrCorp/SadimBrowser/releases)، مع حجم كل ملف وبصمته
+SHA-256. والقياسات والشروط أدناه أُخذت من 153.9.0.1b1 الصادرة في ١٤ ديسمبر ٢٠٢٦؛ والبناءات الأحدث في الصفحة نفسها.
+وصفحة التنزيل على الموقع تفتح عند الإصدار 1.0 وتأخذ بريدك في قائمة الانتظار حتى ذلك الحين. وكل بناء لطلب دمج يضع
+أيضًا حِزمًا تجريبية على المسودة **Test build: &lt;الفرع&gt;** في صفحة الإصدارات، ولا
 يراها إلا من له صلاحية الكتابة. الملفات غير موقّعة، لذا يوقف Windows SmartScreen المثبّت بنافذة «قام Windows بحماية جهاز
 الكمبيوتر الخاص بك»: اختر **مزيد من المعلومات**، ثم **تشغيل على أي حال**. وشرح النافذة والخطوات الثلاث التي
 تتجاوزها على [sadim.saqrcorp.tech/ar/why-windows-warns](https://sadim.saqrcorp.tech/ar/why-windows-warns/).

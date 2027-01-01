@@ -98,11 +98,13 @@ export const SadimQrButton = {
     doc.l10n.setAttributes(button, "sadim-qr-button");
     const { panel, canvas } = makePanel(doc);
     doc.documentElement.append(panel);
+    let painted = "";
     const open = event => {
       const url = win.gBrowser.currentURI?.spec ?? "";
       if (!paint(canvas, url)) {
         return;
       }
+      painted = url;
       panel.openPopup(button, "bottomright topright");
       event?.preventDefault();
     };
@@ -113,6 +115,32 @@ export const SadimQrButton = {
         open(event);
       }
     });
+    const update = () => {
+      const url = win.gBrowser.currentURI?.spec ?? "";
+      const usable = !!codeFor(url);
+      button.hidden = !usable;
+      if (panel.state && panel.state != "closed" && (!usable || painted != url)) {
+        panel.hidePopup();
+      }
+    };
+    const listener = {
+      onLocationChange(webProgress) {
+        if (webProgress?.isTopLevel) {
+          update();
+        }
+      },
+    };
+    win.gBrowser.addProgressListener?.(listener);
+    win.gBrowser.tabContainer?.addEventListener?.("TabSelect", update);
+    win.addEventListener?.(
+      "unload",
+      () => {
+        win.gBrowser.removeProgressListener?.(listener);
+        win.gBrowser.tabContainer?.removeEventListener?.("TabSelect", update);
+      },
+      { once: true }
+    );
     actions.append(button);
+    update();
   },
 };

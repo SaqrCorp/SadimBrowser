@@ -551,6 +551,20 @@
     }
   }
 
+  /* In the horizontal layout the launcher sits at the window's end (browser.css, Rooms) even while Firefox's own
+     position pref says start, so it comes in from the end, where the sidebar button is (SadimFocus.sys.mjs). */
+  @media not -moz-pref("sidebar.verticalTabs") {
+    #sidebar-container {
+      inset-inline-start: auto;
+      inset-inline-end: var(--sadim-inset, 0px);
+      translate: calc(100% + var(--sadim-inset, 0px) + 1px) 0;
+
+      &:-moz-locale-dir(rtl) {
+        translate: calc(-100% - var(--sadim-inset, 0px) - 1px) 0;
+      }
+    }
+  }
+
   &[sadim-focus-side] #sidebar-container {
     translate: 0 0;
   }
@@ -900,9 +914,10 @@
  * Both layouts: tab states in Saqr Icons and Sadim's colours, where Firefox draws its own art.
  * ------------------------------------------------------------------------------------------------------------ */
 
-/* Loading: a still loader in the muted text colour, the accent once the page answers ([progress]). Firefox's moving
- * dots (and their #84c1ff on dark tabs), its reduced-motion spinner and the burst when a page finishes do not show.
- * The loader keeps 5:1 or more on the frame and the deck, light and dark. */
+/* Loading: the rotor in the muted text colour, turning while the page loads and turning in the accent once the page
+ * answers ([progress]). Firefox's moving dots (and their #84c1ff on dark tabs), its reduced-motion spinner and the
+ * burst when a page finishes do not show. The rotor is still with reduced motion. The loader keeps 5:1 or more on the
+ * frame and the deck, light and dark. */
 #tabbrowser-tabs .tab-throbber[busy] {
   background: url("chrome://browser/content/sadim/tabs/icons/loader-circle.svg") center / 16px no-repeat;
   -moz-context-properties: fill;
@@ -946,10 +961,28 @@
   transition: none;
 }
 
-/* The same loader and Saqr Icons' speaker in the list of all tabs */
+/* The same rotor and Saqr Icons' speaker in the list of all tabs */
 .tab-throbber-tabslist[busy] {
   list-style-image: url("chrome://browser/content/sadim/tabs/icons/loader-circle.svg");
   opacity: 1;
+}
+
+/* A loading rotor turns, in both the tab and the list of all tabs; reduced motion keeps it still. */
+@media (prefers-reduced-motion: no-preference) {
+  #tabbrowser-tabs .tab-throbber[busy],
+  .tab-throbber-tabslist[busy] {
+    animation: sadim-loader-spin 1s linear infinite;
+  }
+}
+
+@keyframes sadim-loader-spin {
+  from {
+    rotate: 0deg;
+  }
+
+  to {
+    rotate: 360deg;
+  }
 }
 
 .all-tabs-mute-button[soundplaying] {

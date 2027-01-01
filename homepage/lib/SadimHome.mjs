@@ -943,11 +943,19 @@ async function start() {
       renderBar();
       place();
     });
+  let tickTimer = 0;
+  const scheduleTick = () => {
+    clearTimeout(tickTimer);
+    tickTimer = setTimeout(tick, 60000 - (Date.now() % 60000) + 50);
+  };
   const tick = () => {
+    tickTimer = 0;
     if (state.settings && document.visibilityState === "visible") {
       draw();
     }
-    setTimeout(tick, 60000 - (Date.now() % 60000) + 50);
+    if (document.visibilityState === "visible") {
+      scheduleTick();
+    }
   };
   tick();
   document.addEventListener("visibilitychange", () => {
@@ -956,6 +964,11 @@ async function start() {
       if (state.settings) {
         draw();
       }
+      scheduleTick();
+    } else {
+      // Hidden: stop the timer. Coming back draws at once and starts it again.
+      clearTimeout(tickTimer);
+      tickTimer = 0;
     }
   });
 }

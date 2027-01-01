@@ -7,7 +7,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { DOOR_ID, DOOR_L10N, DOOR_PANE, addDoor, doorRow } from "../SadimSettingsDoor.sys.mjs";
+import { DOOR_ID, DOOR_L10N, DOOR_PANE, SadimSettingsDoor, addDoor, doorRow } from "../SadimSettingsDoor.sys.mjs";
 
 const read = path => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 
@@ -24,8 +24,9 @@ function fakeWindow({ row = true } = {}) {
     },
   };
   const created = [];
+  const shadowRoot = { querySelector: () => rowNode };
   const document = {
-    querySelector: selector => (selector === "sidebar-main" && row ? { shadowRoot: { querySelector: () => rowNode } } : null),
+    querySelector: selector => (selector === "sidebar-main" && row ? { shadowRoot } : null),
     createElement: tag => {
       const node = { tag, id: "", attributes: {}, listeners: {}, setAttribute(k, v) { this.attributes[k] = v; }, addEventListener(type, fn) { this.listeners[type] = fn; } };
       created.push(node);
@@ -35,7 +36,25 @@ function fakeWindow({ row = true } = {}) {
     documentElement: {},
   };
   const opened = [];
-  return { window: { document, openPreferences: pane => opened.push(pane), MutationObserver: class { observe() {} } }, rowNode, created, opened };
+  const observed = [];
+  const listeners = {};
+  let disconnected = false;
+  const win = {
+    document,
+    openPreferences: pane => opened.push(pane),
+    MutationObserver: class {
+      observe(node, options) {
+        observed.push([node, options]);
+      }
+      disconnect() {
+        disconnected = true;
+      }
+    },
+    addEventListener(type, fn) {
+      listeners[type] = fn;
+    },
+  };
+  return { window: win, rowNode, created, opened, shadowRoot, observed, listeners, get disconnected() { return disconnected; } };
 }
 
 test("the door opens Sadim's own section, not Settings' front page", () => {
@@ -67,6 +86,18 @@ test("a window without the sidebar's bottom row is left alone", () => {
   assert.equal(doorRow(window), null);
   assert.equal(addDoor(window), false);
   assert.equal(created.length, 0);
+});
+
+test("init watches the sidebar's shadow root, where the bottom row is rebuilt", () => {
+  const ctx = fakeWindow();
+  SadimSettingsDoor.init(ctx.window);
+  assert.equal(ctx.rowNode.children.length, 1);
+  const entry = ctx.observed.find(([node]) => node === ctx.shadowRoot);
+  assert.ok(entry, "the shadow root is observed");
+  assert.deepEqual(entry[1], { childList: true, subtree: true });
+  assert.equal(typeof ctx.listeners.unload, "function");
+  ctx.listeners.unload();
+  assert.equal(ctx.disconnected, true);
 });
 
 test("the tooltip string exists in both languages", () => {

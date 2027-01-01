@@ -41,7 +41,7 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
 fetch() {
-  curl --fail --location --silent --show-error --retry 3 --proto '=https' --tlsv1.2 --output "$2" "$1"
+  curl --fail --location --silent --show-error --retry 3 --proto '=https' --proto-redir '=https' --tlsv1.2 --output "$2" "$1"
 }
 
 if [ -n "${TOR_BUNDLE_DIR:-}" ]; then

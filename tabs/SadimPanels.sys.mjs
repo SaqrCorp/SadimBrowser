@@ -231,6 +231,10 @@ export const SadimPanels = {
    * @returns {Promise<void>} Settles when the move ends, or at once when nothing moves.
    */
   animate(win) {
+    // Expand on hover moves the launcher itself (browser-sidebar.js); a second move on the same parts would fight it.
+    if (win.document.documentElement.hasAttribute("sidebar-expand-on-hover")) {
+      return Promise.resolve();
+    }
     const state = stateOf(win);
     if (state.pending) {
       return state.pending;
@@ -258,10 +262,14 @@ export const SadimPanels = {
     const root = doc.documentElement;
     const area = doc.getElementById("browser");
     const page = doc.getElementById("tabbrowser-tabbox");
+    const controller = win.SidebarController;
     for (const animation of state.running) {
       animation.cancel();
     }
     state.running = [];
+    if (controller?._ongoingAnimations) {
+      controller._ongoingAnimations = [];
+    }
     releaseAll(state);
     area.style.clipPath = "";
     markMoving(win, state, false);
@@ -381,7 +389,6 @@ export const SadimPanels = {
     }
 
     state.running = animations;
-    const controller = win.SidebarController;
     if (controller) {
       controller._ongoingAnimations = animations;
     }
