@@ -726,6 +726,54 @@
     display: none;
   }
 }
+/* ---------------------------------------------------------------------------------------------------------------
+ * Tab groups in the tab strip read as folders, the way the sidebar's do: the group's colour on a folder glyph and on
+ * the rule under the group, the name in the window's own text colour and bold, no filled pill. Firefox fills the label
+ * with the group's colour and sets the name in its pale tint, so in a strip of tabs the label reads as a second, louder
+ * kind of tab (owner, 2026-12-30: "the groups looks disgusting design", and then "the groups needs more customizations
+ * and colors same with spaces"). Zen draws its folders this way (src/zen/folders/zen-folders.css: transparent label,
+ * folder glyph at the inline start, semibold name, and .tab-group-line hidden). The rule stays here: once the label is
+ * no longer a block of colour, the rule under the group is what holds its tabs together. The colour still comes from
+ * the group itself, so the editor's swatches stay the one place a group's colour is chosen.
+ * ------------------------------------------------------------------------------------------------------------ */
+
+#tabbrowser-tabs[orient="horizontal"] tab-group > .tab-group-label-container .tab-group-label {
+  background-color: transparent;
+  color: var(--toolbox-text-color);
+  outline-color: transparent;
+  padding-inline-start: calc(16px + var(--space-small));
+  background-image: url("chrome://browser/content/sadim/tabs/icons/folder-open.svg");
+  background-repeat: no-repeat;
+  background-position: center left;
+  background-size: 16px;
+  -moz-context-properties: fill;
+  fill: light-dark(var(--tab-group-color), var(--tab-group-color-invert));
+  font-weight: var(--font-weight-bold);
+  text-align: start;
+  border-radius: var(--border-radius-medium);
+}
+
+#tabbrowser-tabs[orient="horizontal"] tab-group > .tab-group-label-container .tab-group-label:-moz-locale-dir(rtl) {
+  background-position: center right;
+}
+
+#tabbrowser-tabs[orient="horizontal"] tab-group > .tab-group-label-container .tab-group-label:hover {
+  background-color: var(--tab-background-color-hover);
+}
+
+/* A folded group keeps the pale fill, because in a strip it is the one mark that says the group is folded, and loses
+   the outline, which drew a second edge around a fill that already has one. Its glyph is the closed folder. */
+#tabbrowser-tabs[orient="horizontal"] tab-group[collapsed] > .tab-group-label-container .tab-group-label {
+  background-color: light-dark(var(--tab-group-color-pale), var(--tab-group-color));
+  color: light-dark(var(--tab-group-color), var(--tab-group-color-pale));
+  outline-color: transparent;
+  background-image: url("chrome://browser/content/sadim/tabs/icons/folder.svg");
+}
+
+#tabbrowser-tabs[orient="horizontal"] tab-group[collapsed] > .tab-group-label-container .tab-group-label:hover {
+  background-color: light-dark(var(--tab-group-color-pale), var(--tab-group-color));
+}
+
 
  * The spaces switcher (SadimSpaces.sys.mjs): a row of icon buttons at the bottom of the sidebar, one per space,
  * each icon in the room's text colour, the chosen one on the hover tone. Shown only with vertical tabs and from the
