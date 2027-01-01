@@ -388,7 +388,7 @@ export const ACTIONS = {
   },
   "sadim-top-tabs": {
     name: "top-tabs",
-    icon: ICONS + "panel-top.svg",
+    icon: ICONS + "layout-panel-top.svg",
     isVisible: () => verticalTabs(),
     onPick: (_queryContext, controller) => {
       controller.browserWindow.SidebarController.toggleVerticalTabs();
@@ -397,7 +397,7 @@ export const ACTIONS = {
   // Focus mode (tabs/SadimFocus.sys.mjs): on and off by its pref, which every window follows.
   "sadim-focus-on": {
     name: "focus-on",
-    icon: ICONS + "focus.svg",
+    icon: ICONS + "panel-top.svg",
     isVisible: () => !focusMode(),
     onPick: () => {
       Services.prefs.setBoolPref(FOCUS_PREF, true);
