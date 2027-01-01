@@ -32,7 +32,7 @@
 Sadim is a web browser by Saqr Tech, built on Firefox ESR.
 
 - **SShield** stops ads and trackers before a page loads. Built in, nothing to install
-  ([docs/SHIELD.md](https://github.com/SaqrCorp/SadimBrowser-internal/blob/main/docs/SHIELD.md)).
+  ([docs/SHIELD.md](docs/SHIELD.md)).
 - **Wasl** opens in the sidebar with Ctrl+Alt+W. It reads a page only after you attach it.
 - **Saqr ID** signs you in once, from the welcome screens or Settings, for the Wasl panel and Saqr Tech's sites.
   Private and Tor windows never sign in on their own.
@@ -46,10 +46,12 @@ Sadim is in beta. Builds are not signed yet, so Windows SmartScreen warns once b
 
 ## Download
 
-Get it from the [website](https://sadim.saqrcorp.tech/en/#download): an installer for Windows 10 and 11
-(64-bit, per user, no administrator rights) and an archive for Linux x64. Every file is listed with its size and
-SHA-256. Installing, silent options and uninstalling: [docs/INSTALL.md](https://github.com/SaqrCorp/SadimBrowser-internal/blob/main/docs/INSTALL.md). Sadim updates itself
-from this repository's [releases](https://github.com/SaqrCorp/SadimBrowser/releases).
+**No version has been released yet.** The [website](https://sadim.saqrcorp.tech/en/) takes your email for the
+waitlist; it offers no file to download, and this repository has no published release. Builds made by CI go on
+draft releases and are for people with write access. When 1.0 ships, the installers for Windows 10 and 11
+(64-bit, per user, no administrator rights) and the archive for Linux x64 will appear there, each with its size and
+SHA-256, and Sadim will update itself from this repository's [releases](https://github.com/SaqrCorp/SadimBrowser/releases).
+What a package will ask and how to remove it: [docs/INSTALL.md](docs/INSTALL.md).
 
 ## Build from source
 
@@ -63,10 +65,10 @@ scripts/apply.sh engine linux-x86_64    # or windows-x86_64 (cross-compiled from
 cd engine && ./mach configure && ./mach build && ./mach package-multi-locale --locales en-US ar
 ```
 
-What each step does, and how to add a preference, a patch, a string or an icon:
-[docs/ENGINEERING.md](https://github.com/SaqrCorp/SadimBrowser-internal/blob/main/docs/ENGINEERING.md). How a release ships: [docs/RELEASING.md](https://github.com/SaqrCorp/SadimBrowser-internal/blob/main/docs/RELEASING.md) and
-[docs/RELEASING-UPDATES.md](https://github.com/SaqrCorp/SadimBrowser-internal/blob/main/docs/RELEASING-UPDATES.md). The website and its Worker:
-[docs/DEPLOYMENT.md](https://github.com/SaqrCorp/SadimBrowser-internal/blob/main/docs/DEPLOYMENT.md).
+What each step does, and how to add a preference, a patch, a string or an icon is written out in
+Saqr Tech's engineering notes (`docs/ENGINEERING.md`), which are **not published**; the commands above and the
+CI workflows in `.github/workflows/` are the whole public procedure. The same goes for the release notes
+(`docs/RELEASING.md`, `docs/RELEASING-UPDATES.md`) and the website's Worker (`docs/DEPLOYMENT.md`).
 Why these documents are not in this repository, and where the map and the change
 log are: [AGENTS.md](AGENTS.md).
 
@@ -83,7 +85,7 @@ node --test tests/shield/*.test.mjs                    # SShield (and cargo test
 node site/build.mjs && node --test site/tests/*.test.mjs   # the website
 ```
 
-The full list, by workflow, is in [docs/ENGINEERING.md](https://github.com/SaqrCorp/SadimBrowser-internal/blob/main/docs/ENGINEERING.md). Checks that drive a built
+The full list, by workflow, is in `.github/workflows/`. Checks that drive a built
 browser (`tests/shield/smoke.py`, `tests/performance/`, `tests/bench/`) run by hand.
 
 ## Repository layout
@@ -127,7 +129,7 @@ Everyone taking part follows the [Code of Conduct](.github/CODE_OF_CONDUCT.md); 
 Sadim's code is under the [Mozilla Public License 2.0](LICENSE), the same licence as Firefox. Third-party parts
 keep their own licences: the full list ships with the browser and is in
 [licenses/sadim-licenses.html](licenses/sadim-licenses.html); icon notices are in
-[docs/ICON-LICENSES.md](https://github.com/SaqrCorp/SadimBrowser-internal/blob/main/docs/ICON-LICENSES.md) and dependencies in [docs/DEPENDENCIES.md](https://github.com/SaqrCorp/SadimBrowser-internal/blob/main/docs/DEPENDENCIES.md).
+[docs/ICON-LICENSES.md](docs/ICON-LICENSES.md) and every dependency and its licence is declared in the tree (the version pins are in `scripts/requirements.txt`, `extensions/wasl/package.json` and `components/sadimshield/rust/core/Cargo.lock`).
 
 Firefox and Mozilla are trademarks of the Mozilla Foundation. Sadim is not officially associated with Mozilla and
 does not use its names or logos. The names Sadim, Saqr Tech, Wasl and Nour and their marks are Saqr Tech's and are
@@ -152,14 +154,16 @@ not licensed under the MPL.
 
 ### التنزيل
 
-من [الموقع](https://sadim.saqrcorp.tech/ar/#download): مثبّت لويندوز 10 و11 (64&nbsp;بت، للمستخدم الحالي
-بلا صلاحيات المدير)، وأرشيف للينكس. بجانب كل ملف حجمه وبصمته SHA-256. خطوات التثبيت والإزالة في
-[docs/INSTALL.md](https://github.com/SaqrCorp/SadimBrowser-internal/blob/main/docs/INSTALL.md). ويحدّث سديم نفسه من [إصدارات هذا المستودع](https://github.com/SaqrCorp/SadimBrowser/releases).
+**لم يصدر أي إصدار بعد.** [الموقع](https://sadim.saqrcorp.tech/ar/) يأخذ بريدك لقائمة الانتظار، ولا يعرض ملفًا
+للتنزيل، ولا يوجد في هذا المستودع إصدار منشور. بناءات CI تذهب إلى مسودّات الإصدارات، وهي لمن لديه صلاحية الكتابة.
+وحين يصدر 1.0 ستظهر هناك مثبّتات ويندوز 10 و11 (64&nbsp;بت، للمستخدم الحالي بلا صلاحيات المدير) وأرشيف لينكس،
+بجانب كل ملف حجمه وبصمته SHA-256، وسيحدّث سديم نفسه من [إصدارات هذا المستودع](https://github.com/SaqrCorp/SadimBrowser/releases).
+وما سيسأل عنه المثبّت وكيف يُزال: [docs/INSTALL.md](docs/INSTALL.md).
 
 ### البناء من المصدر
 
-يحتاج البناء إلى لينكس وقرابة ٤٠ غيغابايت فارغة وبضع ساعات. الأوامر في قسم "Build from source" أعلاه، وشرح كل خطوة في
-[docs/ENGINEERING.md](https://github.com/SaqrCorp/SadimBrowser-internal/blob/main/docs/ENGINEERING.md).
+يحتاج البناء إلى لينكس وقرابة ٤٠ غيغابايت فارغة وبضع ساعات. الأوامر كاملة في قسم "Build from source" أعلاه،
+وملفات CI في `.github/workflows/` هي الإجراء العلني كله. أما شرح كل خطوة (`docs/ENGINEERING.md`) فلم يُنشر بعد.
 
 ### سياسة توقيع الشيفرة
 

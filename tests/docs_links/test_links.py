@@ -61,3 +61,26 @@ class DocsLinks(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PrivateRepositoryLinks(unittest.TestCase):
+    """A public README must not link into a repository nobody outside can open.
+
+    A link to SaqrCorp/SadimBrowser-internal is a 404 for every reader without
+    write access, which is every reader (2027-01-01 audit): the documents live
+    there, so the README names them as plain paths and says they are not
+    published. A document that is in this repository is linked to here.
+    """
+
+    PRIVATE = ("https://github.com/SaqrCorp/SadimBrowser-internal",
+               "github.com/SaqrCorp/SadimBrowser-internal")
+
+    def test_readme_links_no_private_repository(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        for line_number, line in enumerate(readme.splitlines(), 1):
+            for prefix in self.PRIVATE:
+                self.assertNotIn(
+                    prefix,
+                    line,
+                    f"README.md:{line_number} links into a private repository: {line.strip()[:80]}",
+                )
