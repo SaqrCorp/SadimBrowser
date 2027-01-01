@@ -199,58 +199,85 @@ async function accountRequest(request, windowId) {
 
 /* Requests from the panel */
 
+// One function per request, so the router is a lookup and each request reads
+// its own fields in one place. A request this file does not know answers null.
+const REQUESTS = {
+  state: (_request, _ctx, state) => view(state),
+
+  async setServer(request, _ctx, state) {
+    const server = serverFor(request.server);
+    if (!server) {
+      throw waslError('invalid_server', 'Use an https address, or http only for this computer.');
+    }
+    // A new address drops the session, which only the old server can honour, and any sign-in on the old one.
+    if (server !== state.server) {
+      endConnect(connecting, true);
+      await saveSession(null, { server });
+    }
+    return view(await load());
+  },
+
+  async connect(request, _ctx, state) {
+    await startConnect(state.server, request.windowId);
+    return view(state);
+  },
+
+  cancelConnect(_request, _ctx, state) {
+    endConnect(connecting, true);
+    return view(state);
+  },
+
+  async signOut(_request, _ctx, state) {
+    await endSession(state);
+    return view(await load());
+  },
+
+  async openWasl(request, _ctx, state) {
+    const windowId = Number.isSafeInteger(request.windowId) ? { windowId: request.windowId } : {};
+    await browser.tabs.create({ url: `${state.server}/`, ...windowId });
+    return true;
+  },
+
+  attach(request, _ctx, state) {
+    const kind = request.kind === 'selection' ? 'selection' : 'page';
+    return attach(request.windowId, kind, state.server);
+  },
+
+  takeAction(request) {
+    // Handed over once, to the panel of the window the action was picked in.
+    const entry = picked.get(request.windowId) ?? null;
+    picked.delete(request.windowId);
+    return entry;
+  },
+
+  setBrowse(request, ctx) {
+    // Per panel and per chat: a new chat, another chat id or a closed panel turns it off.
+    const chatId = request.on === true && typeof request.chatId === 'string' ? request.chatId : '';
+    ctx.browse = chatId ? { chatId } : null;
+    ctx.lastRead = null;
+    return { on: Boolean(ctx.browse) };
+  },
+
+  chat(request, ctx, state, port) {
+    return chat(request, state, port, ctx);
+  },
+
+  stepAnswer(request, ctx) {
+    const waiting = ctx.runs.get(request.id)?.waiting;
+    if (waiting && waiting.stepId === request.stepId) waiting.resolve(request.run === true);
+    return true;
+  },
+
+  stop(request, ctx) {
+    ctx.runs.get(request.id)?.controller.abort();
+    return true;
+  },
+};
+
 async function handle(request, port, ctx) {
   const state = await load();
-  switch (request.type) {
-    case 'state':
-      return view(state);
-    case 'setServer': {
-      const server = serverFor(request.server);
-      if (!server) throw waslError('invalid_server', 'Use an https address, or http only for this computer.');
-      // A new address drops the session, which only the old server can honour, and any sign-in on the old one.
-      if (server !== state.server) {
-        endConnect(connecting, true);
-        await saveSession(null, { server });
-      }
-      return view(await load());
-    }
-    case 'connect':
-      await startConnect(state.server, request.windowId);
-      return view(state);
-    case 'cancelConnect':
-      endConnect(connecting, true);
-      return view(state);
-    case 'signOut':
-      await endSession(state);
-      return view(await load());
-    case 'openWasl':
-      await browser.tabs.create({ url: `${state.server}/`, ...(Number.isSafeInteger(request.windowId) ? { windowId: request.windowId } : {}) });
-      return true;
-    case 'attach':
-      return attach(request.windowId, request.kind === 'selection' ? 'selection' : 'page', state.server);
-    case 'takeAction': {
-      // Handed over once, to the panel of the window the action was picked in.
-      const entry = picked.get(request.windowId) ?? null;
-      picked.delete(request.windowId);
-      return entry;
-    }
-    case 'setBrowse':
-      // Per panel and per chat: a new chat, another chat id or a closed panel turns it off.
-      ctx.browse = request.on === true && typeof request.chatId === 'string' && request.chatId ? { chatId: request.chatId } : null;
-      ctx.lastRead = null;
-      return { on: Boolean(ctx.browse) };
-    case 'chat':
-      return chat(request, state, port, ctx);
-    case 'stepAnswer': {
-      const waiting = ctx.runs.get(request.id)?.waiting;
-      if (waiting && waiting.stepId === request.stepId) waiting.resolve(request.run === true);
-      return true;
-    }
-    case 'stop':
-      ctx.runs.get(request.id)?.controller.abort();
-      return true;
-  }
-  return null;
+  const handler = REQUESTS[request.type];
+  return handler ? handler(request, ctx, state, port) : null;
 }
 
 /** The active tab of a window. */

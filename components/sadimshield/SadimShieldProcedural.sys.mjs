@@ -162,102 +162,110 @@ function cssValueMatcher(arg) {
   return match && { property, match };
 }
 
-function runStep(doc, nodes, step) {
-  const out = new Set();
-  const win = doc.defaultView;
-  switch (step.op) {
-    case "css": {
-      const sel = step.arg.trim();
-      for (const node of nodes) {
-        // A descendant or child combinator continues from the matches.
-        // Sibling combinators would leave the subtree; they match nothing.
-        for (const found of node.querySelectorAll(`:scope ${sel}`)) {
+function upwardFrom(node, arg, n) {
+  if (Number.isInteger(n) && n > 0 && n < 256) {
+    let up = node;
+    for (let k = 0; k < n && up; k++) {
+      up = up.parentElement;
+    }
+    return up;
+  }
+  if (!arg) {
+    return null;
+  }
+  return node.parentElement?.closest(arg) ?? null;
+}
+
+function matchesCss({ nodes, step, out, win }) {
+  const m = cssValueMatcher(step.arg);
+  const pseudo = step.op.endsWith("before")
+    ? "::before"
+    : step.op.endsWith("after")
+      ? "::after"
+      : null;
+  for (const node of nodes) {
+    if (m && m.match(win.getComputedStyle(node, pseudo).getPropertyValue(m.property))) {
+      out.add(node);
+    }
+  }
+}
+
+// One handler per step, so the dispatcher is a lookup and each step reads its
+// argument in one place. A step this file does not know adds nothing.
+const STEPS = {
+  css({ nodes, step, out }) {
+    const sel = step.arg.trim();
+    for (const node of nodes) {
+      // A descendant or child combinator continues from the matches.
+      // Sibling combinators would leave the subtree; they match nothing.
+      for (const found of node.querySelectorAll(`:scope ${sel}`)) {
+        out.add(found);
+      }
+    }
+  },
+  "has-text"({ nodes, step, out }) {
+    const match = textMatcher(step.arg);
+    for (const node of nodes) {
+      if (match && match(node.textContent)) {
+        out.add(node);
+      }
+    }
+  },
+  "min-text-length"({ nodes, step, out }) {
+    const n = Number(step.arg);
+    for (const node of nodes) {
+      if (node.textContent.length >= n) {
+        out.add(node);
+      }
+    }
+  },
+  upward({ doc, nodes, step, out }) {
+    const n = Number(step.arg);
+    for (const node of nodes) {
+      const up = upwardFrom(node, step.arg, n);
+      if (up && up != doc.documentElement && up != doc.body) {
+        out.add(up);
+      }
+    }
+  },
+  xpath({ doc, nodes, step, out, win }) {
+    for (const node of nodes) {
+      const result = doc.evaluate(
+        step.arg,
+        node,
+        null,
+        win.XPathResult.ORDERED_NODE_SNAPSHOT_TYPE,
+        null
+      );
+      for (let k = 0; k < result.snapshotLength; k++) {
+        const found = result.snapshotItem(k);
+        if (found.nodeType == 1) {
           out.add(found);
         }
       }
-      break;
     }
-    case "has-text": {
-      const match = textMatcher(step.arg);
-      for (const node of nodes) {
-        if (match && match(node.textContent)) {
+  },
+  "matches-css": matchesCss,
+  "matches-css-before": matchesCss,
+  "matches-css-after": matchesCss,
+  "matches-attr"({ nodes, step, out }) {
+    const at = step.arg.indexOf("=");
+    const nameMatch = textMatcher(at < 0 ? step.arg : step.arg.slice(0, at));
+    const valueMatch = at < 0 ? () => true : textMatcher(step.arg.slice(at + 1));
+    for (const node of nodes) {
+      for (const attr of node.attributes) {
+        if (nameMatch?.(attr.name) && valueMatch?.(attr.value)) {
           out.add(node);
+          break;
         }
       }
-      break;
     }
-    case "min-text-length": {
-      const n = Number(step.arg);
-      for (const node of nodes) {
-        if (node.textContent.length >= n) {
-          out.add(node);
-        }
-      }
-      break;
-    }
-    case "upward": {
-      const n = Number(step.arg);
-      for (const node of nodes) {
-        let up = null;
-        if (Number.isInteger(n) && n > 0 && n < 256) {
-          up = node;
-          for (let k = 0; k < n && up; k++) {
-            up = up.parentElement;
-          }
-        } else if (step.arg) {
-          up = node.parentElement?.closest(step.arg) ?? null;
-        }
-        if (up && up != doc.documentElement && up != doc.body) {
-          out.add(up);
-        }
-      }
-      break;
-    }
-    case "xpath": {
-      for (const node of nodes) {
-        const result = doc.evaluate(
-          step.arg,
-          node,
-          null,
-          win.XPathResult.ORDERED_NODE_SNAPSHOT_TYPE,
-          null
-        );
-        for (let k = 0; k < result.snapshotLength; k++) {
-          const found = result.snapshotItem(k);
-          if (found.nodeType == 1) {
-            out.add(found);
-          }
-        }
-      }
-      break;
-    }
-    case "matches-css":
-    case "matches-css-before":
-    case "matches-css-after": {
-      const m = cssValueMatcher(step.arg);
-      const pseudo = step.op.endsWith("before") ? "::before" : step.op.endsWith("after") ? "::after" : null;
-      for (const node of nodes) {
-        if (m && m.match(win.getComputedStyle(node, pseudo).getPropertyValue(m.property))) {
-          out.add(node);
-        }
-      }
-      break;
-    }
-    case "matches-attr": {
-      const at = step.arg.indexOf("=");
-      const nameMatch = textMatcher(at < 0 ? step.arg : step.arg.slice(0, at));
-      const valueMatch = at < 0 ? () => true : textMatcher(step.arg.slice(at + 1));
-      for (const node of nodes) {
-        for (const attr of node.attributes) {
-          if (nameMatch?.(attr.name) && valueMatch?.(attr.value)) {
-            out.add(node);
-            break;
-          }
-        }
-      }
-      break;
-    }
-  }
+  },
+};
+
+function runStep(doc, nodes, step) {
+  const out = new Set();
+  STEPS[step.op]?.({ doc, nodes, step, out, win: doc.defaultView });
   return [...out];
 }
 
