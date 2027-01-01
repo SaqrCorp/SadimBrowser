@@ -58,7 +58,10 @@ export { TABS_FTL };
  * true from the first tidy). Raise TIDY_VERSION whenever the order changes.
  */
 const TOOLBAR_TIDY_VERSION = "sadim.toolbar.tidyVersion";
-/** The current tidy: 5 is Wasl's own button at the row's end beside Sadim's menu, with the add-on's action dropped
+/** The current tidy: 6 is the same row as 5, run again for every profile, because 5 could stamp itself without ordering
+ * the row (2027-01-02: the version was written before the button was placed and the row moved, so a throw between the
+ * two left the profile stamped with an order it never got - the sidebar button at the row's end beside Wasl in his
+ * window). 5 is Wasl's own button at the row's end beside Sadim's menu, with the add-on's action dropped
  * (2026-12-30: the owner asked for the button to stop being the add-on's, and an action placed by CustomizableUI's
  * extension area came after the strip's buttons in vertical tabs). 4 takes the sidebar button out of the toolbar while
  * vertical tabs are off (2026-12-30: the owner
@@ -68,7 +71,7 @@ const TOOLBAR_TIDY_VERSION = "sadim.toolbar.tidyVersion";
  * الي علي الشمال"). 2 was the button at the row's end, ahead of the menu (owner, 2026-12-20), and the return to the
  * start changed tidyNavbar without raising this number, so a profile that had tidied at 2 - his, after the 2026-12-20
  * build - kept the row of 2 and would have shown the button in the wrong place again. */
-export const TIDY_VERSION = 5;
+export const TIDY_VERSION = 6;
 
 export const SadimTabs = {
   init(win) {
@@ -230,24 +233,34 @@ export const SadimTabs = {
     if (Services.prefs.getIntPref(TOOLBAR_TIDY_VERSION, 0) >= TIDY_VERSION) {
       return;
     }
-    Services.prefs.setIntPref(TOOLBAR_TIDY_VERSION, TIDY_VERSION);
     const { CustomizableUI } = win;
     const area = CustomizableUI.AREA_NAVBAR;
     const vertical = Services.prefs.getBoolPref(PREFS.verticalTabs, false);
     // The button has to exist before the row is ordered: a widget the area has never seen cannot be moved into it.
-    SadimWaslPanel.initButton();
-    this.placeSidebarButton(win, vertical);
+    // Each step stands on its own. One widget this build cannot build must not stop the row from being ordered, and
+    // the version is written at the end and only there: written first, as it was until 2027-01-02, a throw between it
+    // and the moves stamped the profile as tidied while the row kept the old order for good. That is how his window
+    // came to show the sidebar button at the row's end beside Wasl, the order tidy 2 left (owner, 2026-12-30: "on the
+    // vertical tabs mode the side bar button is behind wasl and not on the other side left").
+    for (const step of [() => SadimWaslPanel.initButton(), () => this.placeSidebarButton(win, vertical)]) {
+      try {
+        step();
+      } catch (e) {
+        console.error("Sadim: a step of the toolbar's tidy did not run", e);
+      }
+    }
     const placements = CustomizableUI.getWidgetIdsInArea(area);
     const tidy = tidyNavbar(placements, { vertical });
-    if (tidy === placements) {
-      return;
+    if (tidy !== placements) {
+      CustomizableUI.beginBatchUpdate();
+      try {
+        tidy.forEach((id, index) => CustomizableUI.moveWidgetWithinArea(id, index));
+      } finally {
+        CustomizableUI.endBatchUpdate();
+      }
     }
-    CustomizableUI.beginBatchUpdate();
-    try {
-      tidy.forEach((id, index) => CustomizableUI.moveWidgetWithinArea(id, index));
-    } finally {
-      CustomizableUI.endBatchUpdate();
-    }
+    // The row is ordered, so this profile is done with this version, and only now.
+    Services.prefs.setIntPref(TOOLBAR_TIDY_VERSION, TIDY_VERSION);
   },
 
   /**
@@ -265,6 +278,11 @@ export const SadimTabs = {
   placeSidebarButton(win, vertical = Services.prefs.getBoolPref(PREFS.verticalTabs, false)) {
     const { CustomizableUI } = win;
     const area = CustomizableUI.AREA_NAVBAR;
+    // A widget this build has not registered cannot be moved into an area: addWidgetToArea throws, and a throw here
+    // used to take the row's ordering with it. It is a no-op when there is nothing to place.
+    if (!CustomizableUI.getWidget("sidebar-button")) {
+      return;
+    }
     const there = CustomizableUI.getWidgetIdsInArea(area).includes("sidebar-button");
     if (vertical === there) {
       return;
