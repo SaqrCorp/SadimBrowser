@@ -58,6 +58,11 @@ jobs:
           python3 -m unittest discover -s tests/defaults -v
           python3 -m unittest discover -s tests/search -v
 
+      - name: Documentation links (tests/docs_links)
+        # A README link with no file behind it answered 404 for two days after
+        # the documents moved to the hub (competitive review, 2027-01-01).
+        run: python3 -m unittest discover -s tests/docs_links -v
+
       - name: Identity (tests/identity)
         # No Saqr Tech colour, the bundled faces, the 1 px focus line, the plain mark.
         run: python3 -m unittest discover -s tests/identity -v

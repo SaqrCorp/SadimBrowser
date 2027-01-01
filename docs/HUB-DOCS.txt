@@ -1,0 +1,24 @@
+Documents that live in SaqrCorp/SadimBrowser-internal/docs, which this
+repository's README links to. tests/docs_links checks that every such link
+names a file on this list, so a rename is caught here and not by a reader.
+
+ARCHITECTURE.md
+AUDIT-2026-12.md
+DEPENDENCIES.md
+DEPLOYMENT.md
+DESIGN.md
+ENGINEERING.md
+GALLERY.md
+ICON-LICENSES.md
+INSTALL.md
+MONETIZATION.md
+NETWORK.md
+PERFORMANCE.md
+RELEASE_ENGINEERING.md
+RELEASING-UPDATES.md
+RELEASING.md
+RESEARCH.md
+ROADMAP.md
+SECURITY.md
+SHIELD.md
+VISION.md
