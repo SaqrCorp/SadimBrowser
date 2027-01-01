@@ -245,3 +245,7 @@ sadim-shield-advanced =
 sadim-shield-broken-hint = لو الموقع باين إنه باظ، أوقف { -sshield-brand } عليه. ساعتها الإعلانات والمتتبعات فيه هتتحمّل.
 sadim-shield-popup-close =
     .aria-label = إغلاق
+
+# تظهر بدل «متوقف» حين يعمل حاجب آخر: القارئ لم يوقف سديم، وحاجبان في الصفحة
+# نفسها يكسر كلٌّ منهما الآخر.
+sadim-shield-status-stood-down = متوقف ما دام { $name } مفعّلًا. حاجبان في الصفحة نفسها يكسر كلٌّ منهما الآخر.

@@ -238,3 +238,7 @@ sadim-shield-advanced =
 sadim-shield-broken-hint = If this site seems broken, turn { -sshield-brand } off for it. Ads and trackers on it will load.
 sadim-shield-popup-close =
     .aria-label = Close
+
+# Shown instead of "Off" when another blocker is running: the reader did not
+# turn SShield off, and two blockers on one page break each other.
+sadim-shield-status-stood-down = Off while { $name } is turned on. Two blockers on one page break each other.

@@ -36,6 +36,7 @@ import { SadimShieldStore } from "moz-src:///browser/components/sadimshield/Sadi
 import { missingLists } from "moz-src:///browser/components/sadimshield/SadimShieldStatus.sys.mjs";
 import { SadimShieldUpdater } from "moz-src:///browser/components/sadimshield/SadimShieldBundle.sys.mjs";
 import { SadimShieldFingerprinting } from "moz-src:///browser/components/sadimshield/SadimShieldFingerprinting.sys.mjs";
+import { detectStandDown } from "moz-src:///browser/components/sadimshield/SadimShieldStandDown.sys.mjs";
 import {
   FLUSH_MS,
   COUNT_FILE,
@@ -60,6 +61,9 @@ ChromeUtils.defineESModuleGetters(lazy, {
   clearInterval: "resource://gre/modules/Timer.sys.mjs",
   setInterval: "resource://gre/modules/Timer.sys.mjs",
 });
+XPCOMUtils.defineLazyGetter(lazy, "AddonManager", () =>
+  ChromeUtils.importESModule("resource://gre/modules/AddonManager.sys.mjs").then(m => m.AddonManager)
+);
 XPCOMUtils.defineLazyServiceGetter(
   lazy,
   "service",
@@ -78,6 +82,9 @@ export const PREFS = Object.freeze({
   dangerous: "sadim.shield.dangerous",
   // Settings' "Warn me about look-alike sign-in pages" (section 12.7).
   lookalike: "sadim.shield.lookalike",
+  // Waterfox turns its blocker off when uBlock Origin is installed; so does
+  // SShield unless the reader says otherwise (SadimShieldStandDown.sys.mjs).
+  standDown: "sadim.shield.standDownForAddons",
   testKey: "sadim.shield.testKey",
   bucket: "sadim.shield.bucket",
 });
@@ -152,6 +159,8 @@ function emptyRecord(innerWindowId) {
 
 class Shield {
   #started = false;
+  // The add-on SShield yielded to, or null (SadimShieldStandDown.sys.mjs).
+  #stoodDown = null;
   #store = null;
   #updater = null;
   #timer = null;
@@ -209,6 +218,10 @@ class Shield {
     Services.obs.addObserver(this, "window-global-created");
     Services.prefs.addObserver("sadim.shield.", this);
     this.#applyEnabled();
+    this.#checkCompetingAddons();
+    try {
+      lazy.AddonManager.then(m => m.addAddonListener(this)).catch(() => {});
+    } catch {}
     SadimShieldFingerprinting.init();
     this.#updater
       .loadSaved()
@@ -299,10 +312,50 @@ class Shield {
     return totals(keepWeeks(mergeCounts(mergeCounts(emptyCount(), saved), this.#pending), now), now, period);
   }
 
+  /**
+   * Ask AddonManager whether another blocker is active and step aside if so.
+   * A failure counts as absent: an unreadable add-on list must never leave
+   * SShield switched off (SadimShieldStandDown.detectStandDown).
+   */
+  async #checkCompetingAddons() {
+    const { enabled } = prefs();
+    const allowed = Services.prefs.getBoolPref(PREFS.standDown, true);
+    let reason = null;
+    try {
+      const manager = await lazy.AddonManager;
+      reason = await detectStandDown(manager, { enabled, allowed });
+    } catch (e) {
+      console.warn("SShield: could not read the add-on list:", e.message);
+    }
+    if (reason?.id === this.#stoodDown?.id) {
+      return;
+    }
+    this.#stoodDown = reason;
+    if (this.#started) {
+      this.#applyEnabled();
+    }
+  }
+
+  // AddonManager listener: an add-on installed, enabled, disabled or removed
+  // changes the answer, so ask again. The listener lives as long as the module.
+  onInstalled() {
+    this.#checkCompetingAddons();
+  }
+  onUninstalled() {
+    this.#checkCompetingAddons();
+  }
+  onEnabled() {
+    this.#checkCompetingAddons();
+  }
+  onDisabled() {
+    this.#checkCompetingAddons();
+  }
+
   #applyEnabled() {
     const { enabled } = prefs();
-    lazy.service.enabled = enabled;
-    if (enabled && lazy.service.current) {
+    const blocking = enabled && !this.#stoodDown;
+    lazy.service.enabled = blocking;
+    if (blocking && lazy.service.current) {
       this.#registerActor();
     } else {
       this.#unregisterActor();
@@ -468,6 +521,8 @@ class Shield {
       case "nsPref:changed":
         if (data == PREFS.enabled) {
           this.#applyEnabled();
+        } else if (data == PREFS.standDown) {
+          this.#checkCompetingAddons();
         } else if (data == PREFS.lookalike) {
           this.#applyLookalike();
         } else if (
@@ -699,9 +754,17 @@ class Shield {
     });
   }
 
-  /** Whether SShield works at all: on, with lists installed. */
+  /**
+   * The add-on SShield stepped aside for, or null. Settings shows why the
+   * blocker is quiet instead of claiming the reader turned it off.
+   */
+  get stoodDown() {
+    return this.#stoodDown;
+  }
+
+  /** Whether SShield works at all: on, with lists installed, not stood down. */
   get active() {
-    return prefs().enabled && !!lazy.service.current;
+    return prefs().enabled && !this.#stoodDown && !!lazy.service.current;
   }
 
   get level() {
@@ -819,6 +882,7 @@ class Shield {
     } catch {}
     return {
       enabled: prefs().enabled,
+      stoodDown: this.#stoodDown,
       level: prefs().level,
       serial: installed?.manifest.serial ?? 0,
       issued: installed?.manifest.issued ?? "",

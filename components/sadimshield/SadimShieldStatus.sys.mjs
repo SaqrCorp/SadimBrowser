@@ -32,7 +32,9 @@ export function missingLists(manifest) {
 /**
  * The status line's string and arguments.
  *
- * Missing comes before stale and after expired: a list that is not in the
+ * Stood down comes first: it is the only state in which SShield is quiet for
+ * a reason the reader did not choose here. Missing comes before stale and
+ * after expired: a list that is not in the
  * bundle is a fact about what the reader has, where stale is about the last
  * check and expired is about the date. Two states cannot share one line, and
  * the wrong date is the one to fix first.
@@ -48,6 +50,12 @@ export function statusLine(state, busy, locale) {
   }
   if (!state) {
     return { l10nId: "sadim-shield-status-none" };
+  }
+  if (state.stoodDown) {
+    return {
+      l10nId: "sadim-shield-status-stood-down",
+      l10nArgs: { name: state.stoodDown.name },
+    };
   }
   if (!state.enabled) {
     return { l10nId: "sadim-shield-status-off" };
