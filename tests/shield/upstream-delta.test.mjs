@@ -92,7 +92,10 @@ test("an empty leave-out does not stop the reference check", () => {
   assert.equal(leaveOut(dir).size, 0);
   // The repository's own files: the leave-out names the list tonight, and the
   // reference still knows what the browsers hold.
-  assert.ok(leaveOut(ROOT).has("phishing-links"));
-  assert.ok(reference(ROOT).get("phishing-links") > 500000);
+  // 2027-01-02: the list is back in the bundle at the size its source carries
+  // now, and no bundle in the field has carried it since 23 December, so it is
+  // in neither file: nothing keeps it out and nothing holds it to its old size.
+  assert.equal(leaveOut(ROOT).has("phishing-links"), false, "the list is back in the bundle");
+  assert.equal(reference(ROOT).has("phishing-links"), false, "no baseline for a list no browser holds");
   assert.ok(reference(ROOT).get("phishing-domains") > 300000);
 });

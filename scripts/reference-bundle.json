@@ -7,7 +7,10 @@
     "(docs/SHIELD.md section 6.6). The build's own --previous is whatever the last",
     "run deployed, which any publish can move; this file moves only when a person",
     "moves it. 2026-12-23: taken from serial 1797866899, the bundle issued at",
-    "2026-12-21T15:28:19Z."
+    "2026-12-21T15:28:19Z. 2027-01-02: phishing-links is gone from it, because the",
+    "bundle in the field has not carried that list since 23 December, and a",
+    "baseline for a list no browser holds would keep the list out for good. Every",
+    "other count stays as it was taken, so the floor still holds each list here."
   ],
   "serial": 1797866899,
   "issued": "2026-12-21T15:28:19.281Z",
@@ -24,7 +27,6 @@
     "ubo-cookies": 2409,
     "ubo-annoyances": 3518,
     "sshield-params": 17,
-    "phishing-domains": 378354,
-    "phishing-links": 557634
+    "phishing-domains": 378354
   }
 }

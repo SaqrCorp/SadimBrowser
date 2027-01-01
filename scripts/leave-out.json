@@ -5,9 +5,11 @@
     "here when its source shrank below the 30% floor every browser enforces: the",
     "build's drop guard only compares lists the previous bundle also carries, so a",
     "bundle that already left the list out stops the guard from firing on the next",
-    "one (2026-12-23). Remove an entry when its source is whole again."
+    "one (2026-12-23). Remove an entry when its source is whole again.",
+    "2027-01-02: phishing-links left this list and is back in the bundle at the",
+    "20,978 rules its source now carries. No bundle since 23 December has carried",
+    "the list, so no browser compares it with the 557,634 rules it once had, and",
+    "the floor has nothing to refuse."
   ],
-  "lists": {
-    "phishing-links": "phishing-links: its source shrank from 557634 rules to 20978, below the 30% floor every browser enforces on a list it already has; left out of this bundle rather than published smaller"
-  }
+  "lists": {}
 }
