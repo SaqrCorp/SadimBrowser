@@ -651,9 +651,18 @@
   list-style-image: url("chrome://browser/skin/sadim/wasl.svg");
 }
 
-/* The focus button, at the toolbar's end; in focus mode the line's leave button stands in its place */
+/* The focus button, at the toolbar's end; in focus mode the line's leave button stands in its place.
+   The glyph is Saqr Icons' panel-top, a window and its top bar, because what focus mode folds away is the frame around
+   the page, and the toolbar is the part of it that goes in both layouts. It replaces Saqr Icons' focus, a corner frame
+   around a centre dot: that is Saqr Icons' scan frame with a dot in it, so it read as a screenshot button (owner,
+   2026-12-30: "the focus mode icon looks like screenshot icon"). Saqr Icons' maximize, four corners opening, was the
+   other candidate and is still a frame of four corners, the same silhouette at 16 px; it is not used here. Zen draws
+   its compact-mode toggle with the glyph of the thing it hides (src/browser/themes/shared/zen-icons/icons.css,
+   #zen-toggle-compact-mode is sidebar.svg, and sidebar-right.svg when the sidebar is on the right); ours hides the
+   frame, so ours draws the frame. The row's own pair stays whole: leaving focus mode is minimize-2 in the quick
+   actions, and the quick actions' focus row draws this same glyph. */
 #sadim-focus-button {
-  list-style-image: url("chrome://browser/skin/sadim/icons/focus.svg");
+  list-style-image: url("chrome://browser/skin/sadim/icons/panel-top.svg");
 }
 
 :root[sadim-focus] #sadim-focus-button {
