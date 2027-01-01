@@ -532,6 +532,9 @@ pref("sadim.regional.hijri.enabled", false, sticky);
 // dangerous is Settings' "Warn me about dangerous sites": a page on the
 // bundle's phishing lists gets the deceptive-site page (docs/SHIELD.md 12).
 pref("sadim.shield.enabled", true);
+// Waterfox turns its blocker off when uBlock Origin is installed; SShield does
+// the same unless the reader says otherwise (SadimShieldStandDown.sys.mjs).
+pref("sadim.shield.standDownForAddons", true);
 pref("sadim.shield.level", "standard");
 pref("sadim.shield.server", "https://sadim-shield.sqr.workers.dev/");
 pref("sadim.shield.checkHours", 6);
