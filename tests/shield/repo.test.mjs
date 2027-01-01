@@ -148,6 +148,11 @@ test("the look-alike warning is on, local, and registered apart from the lists",
   for (const file of ["SadimShieldLoginChild", "SadimShieldLoginParent", "SadimShieldLookalike"]) {
     assert.doesNotMatch(read(`components/sadimshield/${file}.sys.mjs`), /fetch\(|XMLHttpRequest|sendBeacon|Telemetry|ChromeUtils\.import.*Http/, file);
   }
+  // A password field revealed by a style, class or hidden attribute change
+  // still warns: childList alone missed it (CodeRabbit, #10).
+  const child = read("components/sadimshield/SadimShieldLoginChild.sys.mjs");
+  assert.match(child, /attributes: true/);
+  assert.match(child, /attributeFilter: \["style", "class", "hidden", "type", "name", "id"\]/);
   // The child sends a bare message: the parent reads the address itself.
   assert.match(read("components/sadimshield/SadimShieldLoginChild.sys.mjs"), /sendAsyncMessage\("Lookalike"\)/);
   // ESR 153 has no Element.ownerGlobal (it is documentGlobal): reading it gave

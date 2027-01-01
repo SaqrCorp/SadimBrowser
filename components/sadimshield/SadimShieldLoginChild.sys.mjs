@@ -78,7 +78,15 @@ export class SadimShieldLoginChild extends JSWindowActorChild {
         }, DEBOUNCE_MS);
       }
     });
-    this.#observer.observe(doc.documentElement, { childList: true, subtree: true });
+    // A field hidden at load can be revealed by an attribute change (style,
+    // class, hidden) or become eligible (type, name), so watch those too; the
+    // debounce and the deadline bound the work as before.
+    this.#observer.observe(doc.documentElement, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["style", "class", "hidden", "type", "name", "id"],
+    });
     this.#stop = lazy.setTimeout(() => this.#end(), WATCH_MS);
   }
 
