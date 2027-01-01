@@ -33,6 +33,8 @@ import {
   verifyEnvelope,
 } from "moz-src:///browser/components/sadimshield/SadimShieldRules.sys.mjs";
 
+import { readCapped } from "moz-src:///browser/components/sadimshield/SadimShieldCapped.sys.mjs";
+
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   clearTimeout: "resource://gre/modules/Timer.sys.mjs",
@@ -76,8 +78,10 @@ async function download(url, { etag = "", maxBytes, signal }) {
   if (length > maxBytes) {
     throw new UpdateRefused("too-large", url);
   }
-  const bytes = new Uint8Array(await response.arrayBuffer());
-  if (bytes.length > maxBytes) {
+  // Read the body through the cap: a server that sends no Content-Length cannot
+  // make the browser hold an unbounded body in memory.
+  const bytes = await readCapped(response, maxBytes);
+  if (!bytes) {
     throw new UpdateRefused("too-large", url);
   }
   return { bytes, etag: response.headers.get("etag") || "" };

@@ -55,6 +55,7 @@ MOZ_SRC_FILES += [
     "SadimShield.sys.mjs",
     "SadimShieldBrands.sys.mjs",
     "SadimShieldBundle.sys.mjs",
+    "SadimShieldCapped.sys.mjs",
     "SadimShieldChild.sys.mjs",
     "SadimShieldCount.sys.mjs",
     "SadimShieldFingerprinting.sys.mjs",
