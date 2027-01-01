@@ -387,12 +387,12 @@ export const COPY = {
       },
       {
         title: "تأكد أن الملف هو ملفنا",
-        body: `بصمة الملف على صفحة التنزيل، وأمر واحد يطابقها ويطبع ${iso("True")}. لا تحتاج أن تقرأ البصمة بنفسك.`,
+        body: `حين يفتح 1.0، ستكون بصمة كل ملف على صفحة التنزيل، وأمر واحد يطابقها ويطبع ${iso("True")}. لا تحتاج أن تقرأ البصمة بنفسك.`,
       },
     ],
     windowsWarnSigningTitle: "لماذا لا نوقّعه الآن",
     windowsWarnSigning: `التوقيع شهادة باسم المشروع. الشهادة التجارية ثمنها سنوي وتطلب شركة مسجلة، أما مؤسسة ${iso("SignPath")} فتوقّع المشاريع مفتوحة المصدر دون ذلك، وسديم في انتظار جوابها. والتوقيع وحده لا يمنع التحذير في أول أيام الملف، لأن ويندوز لا يعرف الملف الجديد بعد. لذلك تبقى هذه الصفحة بعد التوقيع أيضًا.`,
-    windowsWarnDownload: "نزّل سديم",
+    windowsWarnDownload: "انضم إلى قائمة الانتظار",
     windowsWarnCheck: "تحقق من بصمة الملف قبل أن تفتحه",
     // What to do once a download finishes, shown under the link that started
     // it (pages.mjs nextStep): {file} is the file's name on the download page
@@ -829,12 +829,12 @@ export const COPY = {
       },
       {
         title: "Check the file is ours",
-        body: "The file's fingerprint is on the download page, and one command compares them and prints True. You don't have to read the fingerprint yourself.",
+        body: "When 1.0 opens, the download page will list each file's fingerprint, and one command compares them and prints True. You don't have to read the fingerprint yourself.",
       },
     ],
     windowsWarnSigningTitle: "Why we don't sign it yet",
     windowsWarnSigning: "Signing needs a certificate in the project's name. A commercial certificate costs every year and asks for a registered company; SignPath Foundation signs projects without a commercial certificate, and Sadim is waiting on its answer. Signing alone doesn't stop the warning in a file's first days either, because Windows hasn't seen the new file yet. So this page stays after we sign too.",
-    windowsWarnDownload: "Download Sadim",
+    windowsWarnDownload: "Join the waitlist",
     windowsWarnCheck: "Check the file's fingerprint before you open it",
     nextInstallerCheck: "When the download finishes, open PowerShell in the folder that holds {file} and run {check}. Open the file only if the command prints True. If Windows stops it, choose More info, then Run anyway.",
     nextPortableCheck: "When the download finishes, open PowerShell in the folder that holds {file} and run {check}. Extract the file only if the command prints True. Then open sadim.exe in the sadim folder. If Windows stops it, choose More info, then Run anyway.",
@@ -985,4 +985,3 @@ export const COPY = {
     footer: "Sadim is built on Firefox ESR and is not officially associated with Mozilla. Firefox is a trademark of the Mozilla Foundation. Sadim is released under the Mozilla Public License 2.0.",
   },
 };
-
