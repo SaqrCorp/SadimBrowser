@@ -1138,8 +1138,7 @@ ${steps}
 <p>${esc(t.windowsWarnSigning)}</p>
 </section>
 <div class="cta-row">
-<a class="button" href="/${lang}/download/">${icon("download")}<span>${esc(t.windowsWarnDownload)}</span></a>
-<a class="button button-quiet" href="/${lang}/download/">${esc(t.windowsWarnCheck)}</a>
+<a class="button" href="/${lang}/waitlist/">${esc(t.windowsWarnDownload)}</a>
 </div>`;
   return layout(lang, {
     title: titled(t, t.windowsWarnTitle),
@@ -1684,4 +1683,3 @@ ${section("en")}
 ${section("ar")}
 `;
 }
-
