@@ -1,5 +1,5 @@
 {
-  "comment": "The lists SShield ships, in compile order (docs/SHIELD.md section 4). Each is a separate data file in the bundle, never compiled into the browser. category decides the level: standard compiles ads, trackers, harmful and fixes; strict adds annoyances. dangerous lists (hosts or links, see entries) have their own switch and are cleaned by tools/dangerous.mjs before they ship (docs/SHIELD.md section 12); notice is carried in each cleaned file. A list with `file` instead of `url` is SShield's own, kept in filters/ (tools/fetch.mjs). trusted lists may use scriptlets that need trust. Licences checked 2026-12-11 (docs/SHIELD.md section 4.2). Lists whose data comes from abuse.ch or OpenPhish are refused by tools/build.mjs (docs/SHIELD.md section 4.3).",
+  "comment": "The lists SShield ships, in compile order (docs/SHIELD.md section 4). Each is a separate data file in the bundle, never compiled into the browser. category decides the level: standard compiles ads, trackers, harmful and fixes; strict adds annoyances. dangerous lists (hosts or links, see entries) have their own switch and are cleaned by tools/dangerous.mjs before they ship (docs/SHIELD.md section 12); notice is carried in each cleaned file. A list with `file` instead of `url` is SShield's own, kept in filters/ (tools/fetch.mjs). trusted lists may use scriptlets that need trust. Licences checked 2026-12-11, and NoCoin's MIT licence read at its own LICENSE file on 2027-01-02 (docs/SHIELD.md section 4.2). Lists whose data comes from abuse.ch or OpenPhish are refused by tools/build.mjs (docs/SHIELD.md section 4.3).",
   "lists": [
     {
       "id": "easylist",
@@ -70,6 +70,16 @@
       "source": "https://github.com/uBlockOrigin/uAssets",
       "licence": "GPL-3.0",
       "licenceUrl": "https://github.com/uBlockOrigin/uAssets/blob/master/LICENSE"
+    },
+    {
+      "id": "nocoin",
+      "title": "NoCoin (cryptojacking)",
+      "category": "harmful",
+      "trusted": false,
+      "url": "https://raw.githubusercontent.com/hoshsadiq/adblock-nocoin-list/master/nocoin.txt",
+      "source": "https://github.com/hoshsadiq/adblock-nocoin-list",
+      "licence": "MIT",
+      "licenceUrl": "https://github.com/hoshsadiq/adblock-nocoin-list/blob/master/LICENSE"
     },
     {
       "id": "ubo-unbreak",
