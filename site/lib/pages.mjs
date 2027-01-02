@@ -190,6 +190,12 @@ const OG_LOCALE = { ar: "ar_AR", en: "en_GB" };
 // none (owner, 2026-12-15). Every other node names it as its publisher by
 // that @id with its name and address (owner, 2026-12-18).
 const COMPANY_ORIGIN = `https://${HOSTS.family.company}`;
+// sameAs names the one profile Saqr Tech runs, the GitHub organisation that
+// owns this repository and the same one the company site's node names (owner,
+// 2026-12-15: the organisation, never a social account). A product site that
+// points at its maker, and a maker node that points at the organisation, is
+// how a search engine joins Sadim to Saqr Tech instead of reading a browser by
+// a name it does not know (2026-12-24, entity work).
 export const ORGANIZATION = {
   "@type": "Organization",
   "@id": `${COMPANY_ORIGIN}/#organization`,
@@ -197,6 +203,7 @@ export const ORGANIZATION = {
   alternateName: [OPERATOR.ar, "SaqrCorp", "Saqr Corp"],
   url: `${COMPANY_ORIGIN}/`,
   logo: { "@type": "ImageObject", url: `${COMPANY_ORIGIN}/brand/icon-512.png`, width: 512, height: 512 },
+  sameAs: ["https://github.com/SaqrCorp"],
 };
 const ORGANIZATION_REF = { "@id": ORGANIZATION["@id"], name: ORGANIZATION.name, url: ORGANIZATION.url };
 
